@@ -18,12 +18,13 @@
     for (let i = 1; i < v.length; i++) {
       const [k, x] = v[i], d = v[i][2] ?? dur;
       if (t < k) break;
-      cur = t >= k + d ? x : cur + (x - cur) * ease((t - k) / d);
+      cur = t >= k + d ? x : cur + (x - cur) * (v[i][3] ? (window.MK_EASE?.[v[i][3]] ?? ease) : ease)((t - k) / d);
     }
     return cur;
   }
-  const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const [k, x] of Object.entries(attrs)) if (x !== undefined && x !== null) n.setAttribute(k, x); parent.appendChild(n); return n; };
-  const C = window.MK_COLORS = { bg: "#F7F1E3", ink: "#1E2A4A", soft: "#6B7390", teal: "#2A9D8F", red: "#D9534F", yellow: "#F2B33D", green: "#8CC084", purple: "#7B5EA7", grid: "#D9D1BE", chip: "#2B3557", paper: "#FFFDF7" };
+  const MK = window.MK = { W, H, NS, ease, val };
+  const el = MK.el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const [k, x] of Object.entries(attrs)) if (x !== undefined && x !== null) n.setAttribute(k, x); parent.appendChild(n); return n; };
+  const C = window.MK_COLORS = { bg: "#F7F1E3", ink: "#1E2A4A", soft: "#6B7390", teal: "#2A9D8F", red: "#D9534F", yellow: "#F2B33D", green: "#8CC084", purple: "#7B5EA7", grid: "#D9D1BE", chip: "#2B3557", paper: "#FFFDF7", ...(window.MK_THEME?.colors ?? {}) };
 
   // ── Stil 2 (8 Kasım 2026) ─────────────────────────────────────────────────────────────────
   // Sahip: "çocuk çizmiş gibi". Sebep tek tek derslerde değil ortak dilde: her şekilde 4–8 px koyu
@@ -31,6 +32,7 @@
   // ince ve açık kontur, kartlarda yumuşak gölge, dolu dairelerde hafif ışık, degrade zemin.
   // Yerleşim (konum, boyut, yazı) değişmez; yalnız çizim dili. window.MK_STYLE === 2 ile açılır.
   const S2 = () => window.MK_STYLE === 2;
+  const TH = window.MK_THEME ?? {};
   const hexRGB = (h) => { const m = /^#?([0-9a-f]{6})$/i.exec(String(h ?? "").trim()); if (!m) return null; const n = parseInt(m[1], 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
   const lum = (h) => { const c = hexRGB(h); return c ? (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255 : null; };
   const mix = (h, w, k) => { const a = hexRGB(h), b = hexRGB(w); if (!a || !b) return h; return "#" + a.map((v, i) => Math.round(v + (b[i] - v) * k).toString(16).padStart(2, "0")).join(""); };
@@ -130,15 +132,16 @@
   }
   function credit(o, g) {
     if (!o.credit) return;
-    const n = el("text", { x: W - 20, y: o.creditY ?? H - 16, "font-size": o.creditSize ?? 15, "font-weight": 500, fill: "#fff", "fill-opacity": 0.92, "text-anchor": "end", stroke: "#050914", "stroke-opacity": 0.85, "stroke-width": 4, "paint-order": "stroke" }, g); n.textContent = o.credit;
+    const n = el("text", { x: W - 20, y: o.creditY ?? H - 16, "font-size": o.creditSize ?? 15, "font-weight": 500, fill: "#fff", "fill-opacity": 0.92, "text-anchor": "end", stroke: "#050914", "stroke-opacity": 0.85, "stroke-width": 4, "paint-order": "stroke", "data-mk-credit": 1 }, g); n.textContent = o.credit;
   }
   function glass(text, x, y, size, g, op = 1, color = "#fff", accent) {
     const n = el("text", { x, y, "font-size": size, "font-weight": 750, fill: color, "text-anchor": "middle", "dominant-baseline": "central", opacity: op }, g); n.textContent = text;
     const w = n.getComputedTextLength() + 44, h = size * 1.9;
-    const box = el("rect", { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: 14, fill: "#0A1122", "fill-opacity": 0.78, stroke: accent ?? "#FFFFFF", "stroke-opacity": accent ? 0.9 : 0.25, "stroke-width": accent ? 2.5 : 1.5, opacity: op }, g);
+    const box = el("rect", { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: 14, fill: TH.glass ?? "#0A1122", "fill-opacity": 0.78, stroke: accent ?? "#FFFFFF", "stroke-opacity": accent ? 0.9 : 0.25, "stroke-width": accent ? 2.5 : 1.5, opacity: op }, g);
     g.insertBefore(box, n);
   }
 
+  Object.assign(MK, { C, mix, lum, hexRGB, glass, pointOn, fillOf });
   const draw = {
     text(o, t, g) {
       const n = el("text", { x: val(o.x, t), y: val(o.y, t), "font-size": val(o.size ?? 34, t), "font-weight": o.weight ?? 700, fill: o.color ?? C.ink, "text-anchor": o.anchor ?? "start", "dominant-baseline": "middle", "font-family": o.font ?? null, "letter-spacing": o.tracking ?? null }, g);
@@ -386,7 +389,7 @@
     },
     // pin: fotoğraftaki noktayı gösteren işaretçi: nokta + ince çizgi + cam etiket. { x, y, lx, ly, text } ya da { on: görselin id'si, u, v (0–1), lx, ly, text }: fotoğrafla birlikte kayar. (tx/ty öğe kaydırmasıdır, kullanma)
     pin(o, t, g) {
-      const [x, y] = o.on ? pointOn(o.on, o.u, o.v, t) : [val(o.x, t), val(o.y, t)], tx = val(o.lx, t), ty = val(o.ly, t), c = o.color ?? "#FFC94A", size = o.size ?? 28;
+      const [x, y] = o.on ? pointOn(o.on, o.u, o.v, t) : [val(o.x, t), val(o.y, t)], tx = val(o.lx, t), ty = val(o.ly, t), c = o.color ?? TH.pin ?? "#FFC94A", size = o.size ?? 28;
       const p = ease(Math.max(0, Math.min(1, (t - (o.show?.[0] ?? 0)) / 0.7)));
       el("circle", { cx: x, cy: y, r: 8 + 10 * ((t * 0.7) % 1), fill: "none", stroke: c, "stroke-width": 2, opacity: 1 - ((t * 0.7) % 1) }, g);
       el("circle", { cx: x, cy: y, r: 6, fill: c }, g);
@@ -427,15 +430,18 @@
       { const f = el("filter", { id: "mkcard", x: "-10%", y: "-15%", width: "120%", height: "140%" }, defs); el("feDropShadow", { dx: 0, dy: 5, stdDeviation: 7, "flood-color": "#3A2F1A", "flood-opacity": 0.10 }, f); }
       { const f = el("filter", { id: "mkchip", x: "-10%", y: "-30%", width: "120%", height: "170%" }, defs); el("feDropShadow", { dx: 0, dy: 2, stdDeviation: 2.5, "flood-color": "#000", "flood-opacity": 0.16 }, f); }
     }
+    // fx.js kancaları (1.2): görünüm kökü, geçiş katmanları, giriş/çıkış hareketleri. Kullanılmayan sahnede DOM aynı kalır.
+    const FX = window.MKFX, root = FX?.root(svg, defs, t) ?? svg;
     let world;
     const c = cam(t);
-    if (!c) world = el("g", {}, svg);
+    MK.cam = c ? [`translate(${W / 2} ${H / 2}) scale(${c.z}) translate(${-c.x} ${-c.y})`, `translate(${c.x} ${c.y}) scale(${1 / c.z}) translate(${-W / 2} ${-H / 2})`] : null;
+    if (!c) world = el("g", {}, root);
     else {
       const p = cam(Math.max(0, t - 1 / 30)), vx = Math.abs(c.x - p.x) * 30 * c.z, vy = Math.abs(c.y - p.y) * 30 * c.z;
       const blur = Math.min(18, vx / 260), blurY = Math.min(18, vy / 260);
       let filter = null;
       if (blur > 0.4 || blurY > 0.4) { const f = el("filter", { id: "mkblur", x: "-10%", y: "-10%", width: "120%", height: "120%" }, defs); el("feGaussianBlur", { stdDeviation: `${blur.toFixed(2)} ${blurY.toFixed(2)}` }, f); filter = "url(#mkblur)"; }
-      world = el("g", { transform: `translate(${W / 2} ${H / 2}) scale(${c.z}) translate(${-c.x} ${-c.y})`, filter }, svg);
+      world = el("g", { transform: `translate(${W / 2} ${H / 2}) scale(${c.z}) translate(${-c.x} ${-c.y})`, filter }, root);
     }
     if (window.MK_SKETCH) {
       const seed = Math.floor(t / 0.14) % 6, f = el("filter", { id: "mksketch", filterUnits: "userSpaceOnUse", x: -4000, y: -4000, width: 16000, height: 10000 }, defs);
@@ -445,17 +451,22 @@
     // Parıltı (glow: true) ve yumuşak gölge (shadow: true) filtreleri.
     { const f = el("filter", { id: "mkglow", x: "-30%", y: "-60%", width: "160%", height: "220%" }, defs); el("feGaussianBlur", { in: "SourceGraphic", stdDeviation: 5, result: "b0" }, f); const ct = el("feComponentTransfer", { in: "b0", result: "b" }, f); el("feFuncA", { type: "linear", slope: 0.55 }, ct); const m = el("feMerge", {}, f); el("feMergeNode", { in: "b" }, m); el("feMergeNode", { in: "SourceGraphic" }, m); }
     { const f = el("filter", { id: "mkshadow", x: "-20%", y: "-20%", width: "140%", height: "160%" }, defs); el("feDropShadow", { dx: 0, dy: 4, stdDeviation: 6, "flood-color": "#000", "flood-opacity": 0.55 }, f); }
-    const hud = el("g", {}, svg);
+    const hud = el("g", {}, root), tr = FX?.active(t) ?? null;
     for (const o of window.MK_SCENE) {
-      if (o.show && (t < o.show[0] || t > o.show[1])) continue;
+      // Geçiş sürerken biten sahnenin öğeleri "A", başlayanınkiler "B" katmanına girer; gösterim pencereleri geçiş boyunca uzar.
+      const side = tr ? (o.__cutOut === tr ? "A" : o.__cutIn === tr ? "B" : null) : null;
+      if (o.show && (t < o.show[0] || t > o.show[1]) && !side) continue;
       // dyn: zamandan özellik hesaplayan JS gövdesi (ör. "const a = …; return { d: … }"); t, val, C, ease erişilebilir.
       // dyn, saydamlıktan önce çalışır: dyn saydamlığı bir kez 0 yaparsa öğe bir daha hesaplanmıyordu (1.1).
       if (o.dyn) { o.__dyn ??= new Function("t", "val", "C", "ease", o.dyn); Object.assign(o, o.__dyn(t, val, C, ease)); }
-      const op = opacityAt(o, t);
+      const op = FX?.opacity(o, t, side) ?? opacityAt(o, t);
       if (op <= 0.001) continue;
-      const parent = o.hud ? hud : world;
+      const parent = side ? FX.layer(side, o.hud ? hud : world, !o.hud) : o.hud ? hud : world;
       const g = el("g", { opacity: op, transform: transformOf(o, t), filter: o.blur ? blurFilter(o.blur, defs) : o.glow ? "url(#mkglow)" : o.shadow ? "url(#mkshadow)" : window.MK_SKETCH && o.sketch !== false && !o.hud ? "url(#mksketch)" : null }, parent);
       draw[o.type](o, t, g);
+      FX?.after(o, t, g, side);
     }
+    FX?.finish(svg, defs, t, tr);
   };
+  MK.draw = draw;
 })();

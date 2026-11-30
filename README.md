@@ -12,6 +12,7 @@ node bin/motionkit.mjs sahne.mjs --metin anlatim.txt --ses anlatim.mp3 --boyut 1
 - **Girdi:** sahne dosyası (`build(T)`), anlatım metni, isteğe bağlı ses ve kelime zamanları. Ses yoksa süreler harf hızından tahmin edilir, video sessiz çıkar.
 - **Denetim:** taşan yazı, çakışan yazı, 3 saniyeden uzun boş sahne. Kare tabakasına göz denetimi ayrıca şarttır.
 - **Öğeler ve kurallar:** [KILAVUZ.md](KILAVUZ.md).
+- **Hareket, geçiş, tema:** `node bin/motionkit.mjs --liste` adları sayar; `ornek/vitrin.mjs` hepsini bir arada gösterir (`--tema neon` gibi bir temayla yeniden dene).
 
 ## Kullanan projeler
 
@@ -33,4 +34,4 @@ node bin/esitle.mjs <hedef klasör> --denetle  # kopya güncel mi, elle değişm
 2. Var olan öğelerin çizimi değişmez (bilgi-atlasi'nda 900'den fazla sahne bu motora bağlı). Yeni görünüm yeni öğe ya da yeni stil numarasıdır.
 3. Eşitlemeden önce projenin eski sahnelerinden örnek kareler bayt bayt karşılaştırılır.
 
-Lisanslar: Phosphor simgeleri MIT; Fraunces ve Kalam OFL. Sistem yazı tipi (SF) yalnız macOS'ta, dosyası dağıtılmadan kullanılır; yoksa system-ui'ye düşer.
+Lisanslar: Phosphor simgeleri MIT; Fraunces, Kalam, Anton, Space Grotesk, JetBrains Mono ve Inter OFL. Sistem yazı tipi (SF) yalnız macOS'ta, dosyası dağıtılmadan kullanılır; yoksa system-ui'ye düşer.

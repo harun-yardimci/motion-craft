@@ -4,19 +4,20 @@ import { existsSync, mkdirSync, readFileSync, renameSync, statSync } from "node:
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ffmpegPath, launchBrowser } from "./tools.mjs";
+import { FONTS, kitOf, lookOf, themeOf } from "./themes.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 // Paket klasörü: bazı paketler package.json'u dışarı açmadığı için require.resolve yerine node_modules yukarı doğru aranır.
 const pkg = (name) => { for (let d = here; ; d = dirname(d)) { const p = join(d, "node_modules", name); if (existsSync(p)) return p; if (dirname(d) === d) throw new Error(`paket kurulu değil: ${name}`); } };
 const mimeOf = (f) => ({ png: "image/png", webp: "image/webp" })[f.split(".").pop().toLowerCase()] ?? "image/jpeg";
-const FPS = 30, TAIL = 1.5;
+const TAIL = 1.5;
 
 /**
  * @param spec    sahne modülü (build(T) ve isteğe bağlı size)
  * @param timing  timing.mjs çıktısı · audio: ses dosyası ya da null (sessiz taslak)
  * @param mode    "video" | "denetle" | "kareler" (frames: saniyeler)
  */
-export async function run({ spec, specPath, name, timing, audio: mp3 = null, outDir, mode = "video", frames = null, style = 1, size, lang = "tr", maxMB = 9.5 }) {
+export async function run({ spec, specPath, name, timing, audio: mp3 = null, outDir, mode = "video", frames = null, style = 1, size, lang = "tr", maxMB = 9.5, theme: themeName, look: lookArg, fps: FPS = 30 }) {
 const [W, H] = size ?? spec.size ?? [1280, 720];
 const lint = mode === "denetle", framesArg = mode === "kareler" ? frames : null;
 
@@ -38,7 +39,9 @@ T.w = (phrase, offset = 0, after = 0) => {
   throw new Error(`kelime zamanı yok: "${phrase}"`);
 };
 // build(T) ya bir öğe listesi ya da { scene, camera, sketch, bg } döndürür (kamera/el çizimi isteğe bağlı).
-const built = spec.build(T);
+// Tema (isteğe bağlı): palet, zemin, yazı tipi, görünüm ve varsayılan geçiş. build ikinci değişken olarak takımı alır.
+const theme = themeOf(themeName ?? spec.theme), kit = kitOf(theme, [W, H]);
+const built = spec.build(T, kit);
 const scene = Array.isArray(built) ? built : built.scene;
 const extras = Array.isArray(built) ? {} : built;
 // Resimleri gömülü veriye çevir (sayfa setContent ile açıldığı için dosya yolu yüklenmez).
@@ -64,6 +67,11 @@ for (const o of scene) if (o.type === "icon") {
   icons[key] = readFileSync(file, "utf8").replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
 }
 mkdirSync(outDir, { recursive: true });
+const look = lookOf(lookArg ?? extras.look, theme), bg = extras.bg ?? theme?.colors.bg ?? null;
+// Ek yazı tipleri: yalnız sahnede ya da temada adı geçen aile gömülür.
+const used = JSON.stringify([scene, theme?.fonts ?? {}]);
+const extraFonts = Object.entries(FONTS).filter(([fam]) => used.includes(`"${fam}"`)).flatMap(([fam, [pk, file, wts]]) => ["latin", "latin-ext"].flatMap((sub) => wts.map((wt) =>
+  `@font-face { font-family: ${fam}; font-weight: ${wt}; src: url(data:font/woff2;base64,${readFileSync(join(pkg(pk), "files", `${file}-${sub}-${wt}-normal.woff2`)).toString("base64")}); unicode-range: ${sub === "latin" ? "U+0000-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212" : "U+0100-0130,U+0132-0151,U+0154-024F,U+1E00-1E9F"}; }`)));
 
 // Stil 2: ince kontur, kart gölgesi, degrade zemin ve yuvarlak olmayan yazı tipi (runtime.js, S2).
 // MK_STYLE=2 ortam değişkeniyle açılır; varsayılan 1, yayındaki eski videolar aynı çıksın diye.
@@ -72,14 +80,19 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><style>
 @font-face { font-family: MK; src: url("file:///System/Library/Fonts/${STYLE === 2 ? "SFNS.ttf" : "SFNSRounded.ttf"}"); }
 ${["latin", "latin-ext"].flatMap((sub) => [400, 700].map((wt) => `@font-face { font-family: MKHand; font-weight: ${wt}; src: url(data:font/woff2;base64,${readFileSync(join(pkg("@fontsource/kalam"), "files", `kalam-${sub}-${wt}-normal.woff2`)).toString("base64")}); unicode-range: ${sub === "latin" ? "U+0000-00FF" : "U+0100-024F"}; }`)).join("\n")}
 ${["latin", "latin-ext"].flatMap((sub) => [600, 800].map((wt) => `@font-face { font-family: MKDisplay; font-weight: ${wt}; src: url(data:font/woff2;base64,${readFileSync(join(pkg("@fontsource/fraunces"), "files", `fraunces-${sub}-${wt}-normal.woff2`)).toString("base64")}); unicode-range: ${sub === "latin" ? "U+0000-00FF" : "U+0100-024F"}; }`)).join("\n")}
-html,body{margin:0;background:#F7F1E3} svg{display:block;font-family:MK,"SF Pro Rounded",system-ui,sans-serif}
+${extraFonts.join("\n")}
+html,body{margin:0;background:#F7F1E3} svg{display:block;font-family:${theme?.fonts?.body ? theme.fonts.body + "," : ""}MK,"SF Pro Rounded",system-ui,sans-serif}
 </style></head><body><svg id="stage" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"></svg>
-<script>window.MK_SCENE = ${JSON.stringify(scene)}; window.MK_CAMERA = ${JSON.stringify(extras.camera ?? null)}; window.MK_SKETCH = ${JSON.stringify(extras.sketch ?? false)}; window.MK_BG = ${JSON.stringify(extras.bg ?? null)}; window.MK_WORDS = ${JSON.stringify(timing.words ?? [])}; window.MK_STYLE = ${STYLE}; window.MK_SIZE = ${JSON.stringify([W, H])}; window.MK_ICONS = ${JSON.stringify(icons)}; window.MK_IMAGES = ${JSON.stringify(images)};</script>
-<script>${readFileSync(join(here, "runtime.js"), "utf8")}</script></body></html>`;
+<script>window.MK_SCENE = ${JSON.stringify(scene)}; window.MK_CAMERA = ${JSON.stringify(extras.camera ?? null)}; window.MK_SKETCH = ${JSON.stringify(extras.sketch ?? false)}; window.MK_BG = ${JSON.stringify(bg)}; window.MK_THEME = ${JSON.stringify(theme)}; window.MK_LOOK = ${JSON.stringify(look)}; window.MK_TRANS = ${JSON.stringify(extras.transitions ?? [])}; window.MK_LANG = ${JSON.stringify(lang)}; window.MK_WORDS = ${JSON.stringify(timing.words ?? [])}; window.MK_STYLE = ${STYLE}; window.MK_SIZE = ${JSON.stringify([W, H])}; window.MK_ICONS = ${JSON.stringify(icons)}; window.MK_IMAGES = ${JSON.stringify(images)};</script>
+<script>${readFileSync(join(here, "runtime.js"), "utf8")}</script><script>${readFileSync(join(here, "fx.js"), "utf8")}</script></body></html>`;
 
 const browser = await launchBrowser();
 const page = await browser.newPage({ viewport: { width: W, height: H } });
+// Sahnedeki yanlış ad (öğe türü, hareket, geçiş) yüklenirken hata verir; mesajı olduğu gibi göster.
+let pageError = null; page.on("pageerror", (e) => (pageError ??= e));
 await page.setContent(html, { waitUntil: "load" });
+if (pageError) { await browser.close(); throw new Error(pageError.message); }
+await page.evaluate(async (fams) => { for (const f of fams) await document.fonts.load(`700 30px ${f}`, "ğüşıöçİ"); }, Object.keys(FONTS).filter((f) => used.includes(`"${f}"`)));
 await page.evaluate(async () => { await document.fonts.load('700 30px MKHand', "ğüşıöçİ"); await document.fonts.load('800 30px MKDisplay', "ğüşıöçİ"); await document.fonts.ready; });
 await page.evaluate(async () => {
   // Fotoğrafları önceden çöz, boyutlarını sahneye yaz, düğümlerini bir kez bağla (ilk kareler boş çıkmasın).
@@ -105,11 +118,13 @@ if (lint) {
         .filter((g) => !(g.children.length === 1 && g.firstChild.tagName === "text" && g.firstChild.getAttribute("font-size") === "46"));
       if (!content.length) out.push("__bos__");
       const boxes = [...document.querySelectorAll("#stage g[opacity]")].filter((g) => Number(g.getAttribute("opacity")) > 0.6)
-        .flatMap((g) => [...g.querySelectorAll("text")].map((n) => { const r = n.getBoundingClientRect(); return { text: n.textContent, b: { x: r.x, y: r.y, width: r.width, height: r.height } }; }));
+        .flatMap((g) => [...g.querySelectorAll("text")].map((n) => { const r = n.getBoundingClientRect(); return { text: n.textContent, grp: n.getAttribute("data-grp"), layer: n.closest("[data-mk-layer]")?.getAttribute("data-mk-layer") ?? null, b: { x: r.x, y: r.y, width: r.width, height: r.height } }; }))
+        .filter((x, i, all) => all.findIndex((y) => y.text === x.text && y.grp === x.grp && y.b.x === x.b.x && y.b.y === x.b.y) === i);
       const c0 = window.__mkCam(x), c1 = window.__mkCam(Math.max(0, x - 0.15));
       const camFree = !c0 || (Math.abs(c0.z - 1) < 0.01 && Math.abs(c0.x - c1.x) < 0.5 && Math.abs(c0.y - c1.y) < 0.5 && Math.abs(c0.z - c1.z) < 0.001);
       if (!camFree) return out.concat(overlaps(boxes));
-      for (const { text, b } of boxes) {
+      for (const { text, b, layer } of boxes) {
+        if (layer) continue; // geçiş sırasında kayan katmandaki yazı taşma sayılmaz
         const offscreen = b.x + b.width < 0 || b.x > W || b.y + b.height < 0 || b.y > H; // kameranın dışında kalan dünya yazısı
         if (!offscreen && (b.x < 16 || b.y < 8 || b.x + b.width > W - 16 || b.y + b.height > H - 8)) out.push(`taşma: "${text}"`);
       }
@@ -119,7 +134,7 @@ if (lint) {
         for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
           const a = boxes[i].b, c = boxes[j].b;
           const w = Math.min(a.x + a.width, c.x + c.width) - Math.max(a.x, c.x), h = Math.min(a.y + a.height, c.y + c.height) - Math.max(a.y, c.y);
-          if (w > 4 && h > 4 && boxes[i].text !== boxes[j].text) r.push(`çakışma: "${boxes[i].text}" × "${boxes[j].text}"`);
+          if (w > 4 && h > 4 && boxes[i].text !== boxes[j].text && !(boxes[i].grp && boxes[i].grp === boxes[j].grp) && boxes[i].layer === boxes[j].layer) r.push(`çakışma: "${boxes[i].text}" × "${boxes[j].text}"`);
         }
         return r;
       }

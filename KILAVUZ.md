@@ -28,6 +28,36 @@ export function build(T) { return { scene: [...], bg: "#060A16" }; }
 
 Ayrıca: `text, chip, rect, circle, poly, arrow, arc, grid, plane, numberline, counter, path, curve, write, caption, icon, image, cross`. Hareket için sayısal alan anahtar listesi (`[[t0, v0], [t1, v1, süre]]`) ya da `dyn` (JS gövdesi) alır.
 
+## Hareket (1.2)
+Hepsi isteğe bağlı; adların tam listesi: `node bin/motionkit.mjs --liste`. Örnek: `ornek/vitrin.mjs`.
+
+| Alan | Kullanım |
+| --- | --- |
+| `in`, `out` | `"rise"` ya da `{ fx: "pop", dur, ease, dist, delay }`. Ad hareketin yönüdür: girişte `rise` aşağıdan gelir, çıkışta yukarı gider. Verilirse o kenarda eski `fade` uygulanmaz. |
+| `emph` | `[{ fx: "pulse", at, dur, amp }]` bir anlık vurgu (pulse, shake, wiggle, bounce, tada, flash, nod) |
+| `loop` | `"float"` ya da `{ fx, amp, period }` sürekli hafif hareket (float, breathe, sway, drift, blink) |
+| `tone` | `"mono"`, `"sepia"`, `"faded"`, `"vivid"`, `"dim"`: tek öğenin rengi |
+| yumuşatma | anahtarda dördüncü alan: `[[t0, 0], [t1, 1, 0.8, "outBack"]]` (outExpo, spring, outBounce …) |
+
+**Geçiş:** `build` çıktısına `transitions: [{ at: T("…"), type: "whip", dur, dir, x, y }]`. `at` anında biten öğeler (`show[1] = at`) eski sahne, başlayanlar (`show[0] = at`) yeni sahnedir; ikisini aynı `T(…)` değerine bağla. Kesimi aşan öğeler (zemin, altyazı) yerinde kalır. Sakin anlatıda `fade`, `dip`, `dissolve`; bölüm değişiminde `wipe`, `push`, `zoom`, `iris`; vurguda `whip`, `punch`, `flash`, `glitch`. Bir videoda iki üç türden fazlasını karıştırma.
+
+**Görünüm:** `look: "sinema"` ya da `{ preset: "sinema", grain: 0.2 }`; alanlar `grade, vignette, grain, leak, bloom, chroma, scanlines, flicker, dust, letterbox`. Hazırlar: temiz, sinema, belgesel, eski-film, siyah-beyaz, soluk, canli, soguk, neon, vhs, isik.
+
+**Tema:** `export const theme = "gece"` (ya da `--tema`): palet, zemin, yazı tipi, görünüm ve varsayılan geçiş birlikte gelir. Temalar: gece, belgesel, arsiv, gazete, afis, neon, teknik, sakin, atlas, pastel. `build(T, kit)`: `kit.C` (palet, `accent` dahil), `kit.font` (`display, mono, poster, geo, sans, hand`), `kit.safe` (güvenli alan), `kit.stagger(n, t0, adım)`. Rengi elle yazma, `kit.C`'den al: tema değişince sahne de değişir.
+
+## Yeni öğeler (1.2)
+| Tür | Alanlar |
+| --- | --- |
+| `kinetic` | `text, x, y, size, by: word/char/line, fx: rise/drop/fade/pop/blur/slide/reveal/type/track, step, dur, maxWidth, anchor, valign, keys, accent, marker, upper` parça parça gelen başlık; `marker: true` anahtar sözcüğe fosforlu kalem |
+| `caption` + `look` | `look: pop/box/karaoke/build, size, y, maxWords, maxChars, maxWidth, accent, plate, upper` kısa video altyazısı (kelime zamanı gerekir) |
+| `lower` | `x, y, title, sub, size, accent` alt bant |
+| `bars` | `x, y, w, h, data: [{ label, value, color }], max, at, step, dir: up/right, prefix, suffix, decimals` |
+| `route` | `points, draw, color, width, dash, label, head, straight` ucu nabız atan güzergâh |
+| `spotlight` | `x, y, r` (ya da `w, h, rx`; ya da `on, u, v`), `dim, feather` bölge dışını karartır |
+| `mark` | `kind: underline/circle/box/strike/highlight, x, y, w, h` (hedefin kutusu), `at, dur, color` el çizimi vurgu |
+| `burst` | `x, y, r, n, at, kind: lines/ring` vurgu patlaması |
+| `particles` | `kind: dust/snow/rain/embers/confetti/bokeh, n, color, speed` |
+
 ## Dikkat
 - Dikey fotoğrafı yatay `photo` yapma (yüz kesilir): `frame` kullan. Küçük ve grenli görseli tam ekran yapma: `disc` kullan.
 - Koyu zeminde başlık `font: "MKDisplay"`, beyaz, `shadow: true`. En küçük içerik yazısı 22 (dikeyde 40).
@@ -37,6 +67,8 @@ Ayrıca: `text, chip, rect, circle, poly, arrow, arc, grid, plane, numberline, c
 
 - Yalnız bu bilgisayarda bulunan yazı tipine (ör. hiyeroglif) güvenme: başka makinede kutu çıkar. O işaretleri görsel olarak kullan.
 - Sayaç ya da başlığın üstünden hareketli parçacık geçirme.
+- Hareket anlatıma hizmet eder: aynı anda en çok bir vurgu, sahne başına bir giriş türü. Fotoğrafa `pop`, `spin`, `flip` verme; fotoğraf `fade` ya da geçişle gelir.
+- `bloom`, `chroma` ve `dissolve`/`glitch` kare başına süreyi artırır; uzun videoda ölç.
 
 ## Teslim
 `--denetle` temiz → `--kareler` (her sahneden ve her geçişten) tabakasına bak → düzelt → **son hâlin tabakasına yeniden bak** → video. Videoyu biri baştan sona sesli izler.
