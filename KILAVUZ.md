@@ -20,9 +20,9 @@ export function build(T) { return { scene: [...], bg: "#060A16" }; }
 | Tür | Alanlar |
 | --- | --- |
 | `photo` | `src, from:[odakX,odakY,yakınlık], to, scrim: left/right/bottom/full, dim, credit` tam ekran, yavaş kamera |
-| `frame` | `src, x, y, w, h, rx, from, to, label` gölgeli fotoğraf kartı |
+| `frame` | `src, x, y, w, h, rx, from, to, label, credit` gölgeli fotoğraf kartı |
 | `disc` | `src, x, y, r, sx, sy, sr, spin, light, halo, ring, credit` yuvarlak nesne; `sx, sy, sr` kaynaktaki dairenin merkezi ve yarıçapı (görsel enine/boyuna oran) |
-| `pin` | `x, y, lx, ly, text` işaretçi (`tx`/`ty` kullanma: o öğe kaydırmasıdır) |
+| `pin` | `x, y, lx, ly, text` işaretçi; fotoğrafa kilitlemek için görsele `id` ver, pin'e `on: "id", u, v` yaz (`tx`/`ty` kullanma: o öğe kaydırmasıdır) |
 | `glass` | `x, y, text, size, accent` koyu etiket |
 | `stars` | `n` yıldızlı zemin |
 
@@ -34,6 +34,9 @@ Ayrıca: `text, chip, rect, circle, poly, arrow, arc, grid, plane, numberline, c
 - Dikeyde üst %12 ve alt %22 boş kalır (uygulama arayüzü). Künyeyi `creditY` ile yukarı al.
 - Yön ve açı iddiaları gerçek olsun: ekranda y aşağı büyür; `y = cy − R·sin` saat yönünün tersidir.
 - Fotoğraflı video büyür; 9,5 MB aşılırsa motor yeniden kodlar.
+
+- Yalnız bu bilgisayarda bulunan yazı tipine (ör. hiyeroglif) güvenme: başka makinede kutu çıkar. O işaretleri görsel olarak kullan.
+- Sayaç ya da başlığın üstünden hareketli parçacık geçirme.
 
 ## Teslim
 `--denetle` temiz → `--kareler` (her sahneden ve her geçişten) tabakasına bak → düzelt → **son hâlin tabakasına yeniden bak** → video. Videoyu biri baştan sona sesli izler.

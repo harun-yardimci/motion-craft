@@ -93,13 +93,29 @@
   }
 
   const imageNode = (o) => (o.__node ??= el("image", { href: window.MK_IMAGES[o.img], preserveAspectRatio: "none" }, document.createElementNS(NS, "g")));
-  function coverImage(o, t, g, x, y, w, h) {
+  // Görselin ekrandaki kutusu (kadrajı doldurur, from → to kayar): coverImage ve kilitli işaretçi aynı hesabı kullanır.
+  function coverRect(o, t, x, y, w, h) {
     const [t0, t1] = o.show ?? [0, 1], k = Math.max(0, Math.min(1, (t - t0) / Math.max(0.01, Math.min(t1, t0 + 60) - t0)));
     const a = o.from ?? [0.5, 0.5, 1.04], b = o.to ?? [a[0], a[1], a[2] * 1.1], cx = a[0] + (b[0] - a[0]) * k, cy = a[1] + (b[1] - a[1]) * k, z = a[2] + (b[2] - a[2]) * k;
     const [iw, ih] = o.size, s = Math.max(w / iw, h / ih) * z, dw = iw * s, dh = ih * s;
-    const n = imageNode(o);
-    n.setAttribute("x", x + Math.min(0, Math.max(w - dw, w / 2 - cx * dw))); n.setAttribute("y", y + Math.min(0, Math.max(h - dh, h / 2 - cy * dh)));
-    n.setAttribute("width", dw); n.setAttribute("height", dh); g.appendChild(n);
+    return [x + Math.min(0, Math.max(w - dw, w / 2 - cx * dw)), y + Math.min(0, Math.max(h - dh, h / 2 - cy * dh)), dw, dh];
+  }
+  function coverImage(o, t, g, x, y, w, h) {
+    const [ix, iy, dw, dh] = coverRect(o, t, x, y, w, h), n = imageNode(o);
+    n.setAttribute("x", ix); n.setAttribute("y", iy); n.setAttribute("width", dw); n.setAttribute("height", dh); g.appendChild(n);
+  }
+  // Fotoğraftaki (u, v) noktasının (0–1, görsel oranı) o anki ekran konumu; kamera ve dönme dahil.
+  function pointOn(id, u, v, t) {
+    const o = window.MK_SCENE.find((x) => x.id === id);
+    if (!o) throw new Error(`pin: "${id}" kimlikli görsel yok`);
+    if (o.dyn) { o.__dyn ??= new Function("t", "val", "C", "ease", o.dyn); Object.assign(o, o.__dyn(t, val, C, ease)); }
+    if (o.type === "disc") {
+      const x = val(o.x, t), y = val(o.y, t), [iw, ih] = o.size, s = val(o.r, t) / ((o.sr ?? 0.5) * iw), q = (val(o.spin ?? 0, t) * Math.PI) / 180;
+      const dx = (u - (o.sx ?? 0.5)) * iw * s, dy = (v - (o.sy ?? 0.5)) * ih * s;
+      return [x + dx * Math.cos(q) - dy * Math.sin(q), y + dx * Math.sin(q) + dy * Math.cos(q)];
+    }
+    const [ix, iy, dw, dh] = o.type === "photo" ? coverRect(o, t, 0, 0, W, H) : coverRect(o, t, val(o.x, t), val(o.y, t), val(o.w, t), val(o.h, t));
+    return [ix + u * dw, iy + v * dh];
   }
   function scrim(o, g) {
     if (o.dim) el("rect", { x: 0, y: 0, width: W, height: H, fill: "#050914", opacity: o.dim }, g);
@@ -114,7 +130,7 @@
   }
   function credit(o, g) {
     if (!o.credit) return;
-    const n = el("text", { x: W - 20, y: o.creditY ?? H - 16, "font-size": o.creditSize ?? 15, "font-weight": 500, fill: "#fff", "fill-opacity": 0.75, "text-anchor": "end", stroke: "#000", "stroke-opacity": 0.5, "stroke-width": 3, "paint-order": "stroke" }, g); n.textContent = o.credit;
+    const n = el("text", { x: W - 20, y: o.creditY ?? H - 16, "font-size": o.creditSize ?? 15, "font-weight": 500, fill: "#fff", "fill-opacity": 0.92, "text-anchor": "end", stroke: "#050914", "stroke-opacity": 0.85, "stroke-width": 4, "paint-order": "stroke" }, g); n.textContent = o.credit;
   }
   function glass(text, x, y, size, g, op = 1, color = "#fff", accent) {
     const n = el("text", { x, y, "font-size": size, "font-weight": 750, fill: color, "text-anchor": "middle", "dominant-baseline": "central", opacity: op }, g); n.textContent = text;
@@ -349,6 +365,7 @@
       coverImage(o, t, el("g", { "clip-path": `url(#${id})` }, g), x, y, w, h);
       el("rect", { x, y, width: w, height: h, rx, fill: "none", stroke: o.stroke ?? "#FFFFFF", "stroke-opacity": 0.85, "stroke-width": o.width ?? 3 }, g);
       if (o.label) { const n = el("text", { x: x + w / 2, y: y + h + 32, "font-size": 26, "font-weight": 700, fill: "#fff", "text-anchor": "middle", "dominant-baseline": "middle" }, g); n.textContent = o.label; }
+      credit(o, g);
     },
     // disc: fotoğraftaki yuvarlak nesne (gezegen, sikke) ya da yuvarlak kırpım. src daire: sx, sy, sr (görsel enine oran).
     // { x, y, r, spin (derece, dyn/keyframe), glow: renk, light: açı → gece yüzü gölgesi, ring: renk }
@@ -367,9 +384,9 @@
       if (o.ring) el("circle", { cx: x, cy: y, r, fill: "none", stroke: o.ring, "stroke-width": o.width ?? 4 }, g);
       credit(o, g);
     },
-    // pin: fotoğraftaki noktayı gösteren işaretçi: nokta + ince çizgi + cam etiket. { x, y, lx, ly, text } (tx/ty öğe kaydırmasıdır, kullanma)
+    // pin: fotoğraftaki noktayı gösteren işaretçi: nokta + ince çizgi + cam etiket. { x, y, lx, ly, text } ya da { on: görselin id'si, u, v (0–1), lx, ly, text }: fotoğrafla birlikte kayar. (tx/ty öğe kaydırmasıdır, kullanma)
     pin(o, t, g) {
-      const x = val(o.x, t), y = val(o.y, t), tx = val(o.lx, t), ty = val(o.ly, t), c = o.color ?? "#FFC94A", size = o.size ?? 28;
+      const [x, y] = o.on ? pointOn(o.on, o.u, o.v, t) : [val(o.x, t), val(o.y, t)], tx = val(o.lx, t), ty = val(o.ly, t), c = o.color ?? "#FFC94A", size = o.size ?? 28;
       const p = ease(Math.max(0, Math.min(1, (t - (o.show?.[0] ?? 0)) / 0.7)));
       el("circle", { cx: x, cy: y, r: 8 + 10 * ((t * 0.7) % 1), fill: "none", stroke: c, "stroke-width": 2, opacity: 1 - ((t * 0.7) % 1) }, g);
       el("circle", { cx: x, cy: y, r: 6, fill: c }, g);
@@ -430,11 +447,13 @@
     { const f = el("filter", { id: "mkshadow", x: "-20%", y: "-20%", width: "140%", height: "160%" }, defs); el("feDropShadow", { dx: 0, dy: 4, stdDeviation: 6, "flood-color": "#000", "flood-opacity": 0.55 }, f); }
     const hud = el("g", {}, svg);
     for (const o of window.MK_SCENE) {
+      if (o.show && (t < o.show[0] || t > o.show[1])) continue;
+      // dyn: zamandan özellik hesaplayan JS gövdesi (ör. "const a = …; return { d: … }"); t, val, C, ease erişilebilir.
+      // dyn, saydamlıktan önce çalışır: dyn saydamlığı bir kez 0 yaparsa öğe bir daha hesaplanmıyordu (1.1).
+      if (o.dyn) { o.__dyn ??= new Function("t", "val", "C", "ease", o.dyn); Object.assign(o, o.__dyn(t, val, C, ease)); }
       const op = opacityAt(o, t);
       if (op <= 0.001) continue;
       const parent = o.hud ? hud : world;
-      // dyn: zamandan özellik hesaplayan JS gövdesi (ör. "const a = …; return { d: … }"); t, val, C, ease erişilebilir.
-      if (o.dyn) { o.__dyn ??= new Function("t", "val", "C", "ease", o.dyn); Object.assign(o, o.__dyn(t, val, C, ease)); }
       const g = el("g", { opacity: op, transform: transformOf(o, t), filter: o.blur ? blurFilter(o.blur, defs) : o.glow ? "url(#mkglow)" : o.shadow ? "url(#mkshadow)" : window.MK_SKETCH && o.sketch !== false && !o.hud ? "url(#mksketch)" : null }, parent);
       draw[o.type](o, t, g);
     }

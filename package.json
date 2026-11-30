@@ -1,6 +1,6 @@
 {
   "name": "motionkit",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "Sesli anlatıma oturan fotoğraflı hareketli video: sahne = zamanın saf fonksiyonu (SVG), kare kare çekim, mp4.",
