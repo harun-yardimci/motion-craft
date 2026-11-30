@@ -1,0 +1,442 @@
+// Tarayıcıda çalışan sahne motoru. Sahne, zamanın saf fonksiyonudur: renderAt(t) her çağrıda
+// SVG'yi baştan kurar; böylece her kare bağımsız ve tekrar üretilebilir, her öğe düzenlenebilir.
+//
+// Öğe: { type, show: [t0, t1], fade, ...özellikler }
+// Bir sayısal özellik keyframe listesi olabilir: [[t, değer], [t, değer], …] (aralarda yumuşak geçiş,
+// ilk anahtardan önce ilk değer, sondan sonra son değer). Metin özellikleri de [[t, "metin"], …]
+// biçiminde basamaklı değişebilir.
+(() => {
+  const NS = "http://www.w3.org/2000/svg";
+  const [W, H] = window.MK_SIZE ?? [1280, 720];
+  const ease = (x) => (x < 0 ? 0 : x > 1 ? 1 : x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+  const isKeys = (v) => Array.isArray(v) && v.length && Array.isArray(v[0]) && typeof v[0][0] === "number";
+  function val(v, t, dur = 0.6) {
+    if (!isKeys(v)) return v;
+    if (typeof v[0][1] !== "number") { let cur = v[0][1]; for (const [k, x] of v) if (t >= k) cur = x; return cur; }
+    // [t, v] anahtarı: t anında önceki değerden v'ye doğru `dur` saniyelik geçiş başlar.
+    let cur = v[0][1];
+    for (let i = 1; i < v.length; i++) {
+      const [k, x] = v[i], d = v[i][2] ?? dur;
+      if (t < k) break;
+      cur = t >= k + d ? x : cur + (x - cur) * ease((t - k) / d);
+    }
+    return cur;
+  }
+  const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const [k, x] of Object.entries(attrs)) if (x !== undefined && x !== null) n.setAttribute(k, x); parent.appendChild(n); return n; };
+  const C = window.MK_COLORS = { bg: "#F7F1E3", ink: "#1E2A4A", soft: "#6B7390", teal: "#2A9D8F", red: "#D9534F", yellow: "#F2B33D", green: "#8CC084", purple: "#7B5EA7", grid: "#D9D1BE", chip: "#2B3557", paper: "#FFFDF7" };
+
+  // ── Stil 2 (8 Kasım 2026) ─────────────────────────────────────────────────────────────────
+  // Sahip: "çocuk çizmiş gibi". Sebep tek tek derslerde değil ortak dilde: her şekilde 4–8 px koyu
+  // kontur, düz renk, düz bej zemin, yuvarlak yazı tipi. Stil 2 aynı sahneyi değiştirmeden çizer:
+  // ince ve açık kontur, kartlarda yumuşak gölge, dolu dairelerde hafif ışık, degrade zemin.
+  // Yerleşim (konum, boyut, yazı) değişmez; yalnız çizim dili. window.MK_STYLE === 2 ile açılır.
+  const S2 = () => window.MK_STYLE === 2;
+  const hexRGB = (h) => { const m = /^#?([0-9a-f]{6})$/i.exec(String(h ?? "").trim()); if (!m) return null; const n = parseInt(m[1], 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  const lum = (h) => { const c = hexRGB(h); return c ? (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255 : null; };
+  const mix = (h, w, k) => { const a = hexRGB(h), b = hexRGB(w); if (!a || !b) return h; return "#" + a.map((v, i) => Math.round(v + (b[i] - v) * k).toString(16).padStart(2, "0")).join(""); };
+  const isInk = (c) => { const l = lum(c); return l !== null && l < 0.22; };
+  // Kontur kalınlığı: stil 2'de inceltilir (çizgiler ve oklar anlam taşıdığı için tamamen silinmez).
+  const lineW = (w, def) => { const v = w ?? def; return S2() ? Math.max(2, Math.round(v * 0.62 * 10) / 10) : v; };
+  // Kutunun konturu: koyu mürekkep kontur açık griye, renkli kontur inceltilmiş hâliyle kalır.
+  // `card` değilse (simge parçası: koyun gövdesi, yüz, ev) koyu kontur yalnız inceltilir;
+  // açık griye çekilirse açık dolgulu simge zeminde kayboluyordu.
+  const boxStroke = (stroke, fill, card) => {
+    if (!S2() || !stroke || stroke === "none") return stroke ?? "none";
+    if (isInk(stroke)) { const lf = lum(fill); return card && lf !== null && lf > 0.85 ? "#D3D8E2" : mix(stroke, "#FFFFFF", 0.12); }
+    return stroke;
+  };
+  // Dolu daire: düz renk yerine üstten hafif aydınlık radyal degrade (madalyon/jeton görünümü).
+  function shadeFill(fill, g) {
+    if (!S2() || !hexRGB(fill)) return fill;
+    const id = `mks${gradN++}`, gr = el("radialGradient", { id, cx: 0.38, cy: 0.32, r: 0.75 }, el("defs", {}, g));
+    el("stop", { offset: 0, "stop-color": mix(fill, "#FFFFFF", 0.28) }, gr);
+    el("stop", { offset: 1, "stop-color": mix(fill, "#000000", 0.08) }, gr);
+    return `url(#${id})`;
+  }
+
+
+  // Renk geçişi: o.grad = { type: "linear"|"radial", x1, y1, x2, y2 | cx, cy, r (0–1 kutuya göre), stops: [[ofs, renk, opaklık]] }.
+  let gradN = 0;
+  function fillOf(o, g) {
+    if (!o.grad) return o.fill ?? "none";
+    const id = `mkg${gradN++}`, defs = el("defs", {}, g), G = o.grad;
+    const gr = G.type === "radial" ? el("radialGradient", { id, cx: G.cx ?? 0.5, cy: G.cy ?? 0.5, r: G.r ?? 0.5 }, defs) : el("linearGradient", { id, x1: G.x1 ?? 0, y1: G.y1 ?? 0, x2: G.x2 ?? 1, y2: G.y2 ?? 0 }, defs);
+    for (const [off, color, op] of G.stops) el("stop", { offset: off, "stop-color": color, "stop-opacity": op ?? 1 }, gr);
+    return `url(#${id})`;
+  }
+  // Yumuşatma: blur: n (piksel) — kenarı yumuşak gölge ve ışık konileri için.
+  function blurFilter(n, defs) {
+    const id = `mkb${String(n).replace(".", "_")}`;
+    if (!defs.querySelector(`#${id}`)) { const f = el("filter", { id, filterUnits: "userSpaceOnUse", x: -2000, y: -2000, width: 8000, height: 6000 }, defs); el("feGaussianBlur", { stdDeviation: n }, f); }
+    return `url(#${id})`;
+  }
+  // Kalem: ucu (x, y)'de, hafif sallanarak.
+  function pen(g, x, y, t) {
+    const a = -35 + 4 * Math.sin(t * 9), pg = el("g", { transform: `translate(${x} ${y}) rotate(${a})` }, g);
+    el("rect", { x: -6, y: -110, width: 12, height: 92, rx: 5, fill: C.ink }, pg);
+    el("rect", { x: -6, y: -110, width: 12, height: 18, rx: 5, fill: C.purple }, pg);
+    el("path", { d: "M-6,-18 L6,-18 L0,0 Z", fill: "#E9DCC0", stroke: C.ink, "stroke-width": 2 }, pg);
+  }
+  // Öğe dönüşümü: tx, ty (öteleme), rot (derece), sc (ölçek) — hepsi keyframe alabilir; pivot ox, oy.
+  function transformOf(o, t) {
+    if (o.tx === undefined && o.ty === undefined && o.rot === undefined && o.sc === undefined) return null;
+    const tx = val(o.tx ?? 0, t), ty = val(o.ty ?? 0, t), r = val(o.rot ?? 0, t), sc = val(o.sc ?? 1, t), ox = o.ox ?? 0, oy = o.oy ?? 0;
+    return `translate(${tx} ${ty}) translate(${ox} ${oy}) rotate(${r}) scale(${sc}) translate(${-ox} ${-oy})`;
+  }
+
+  function opacityAt(o, t) {
+    const [t0, t1] = o.show ?? [0, 1e9];
+    const f = o.fade ?? 0.45;
+    if (t < t0 || t > t1) return 0;
+    const a = Math.min(1, (t - t0) / f), b = Math.min(1, (t1 - t) / f);
+    return Math.max(0, Math.min(a, b)) * (o.opacity === undefined ? 1 : val(o.opacity, t));
+  }
+
+  const imageNode = (o) => (o.__node ??= el("image", { href: window.MK_IMAGES[o.img], preserveAspectRatio: "none" }, document.createElementNS(NS, "g")));
+  function coverImage(o, t, g, x, y, w, h) {
+    const [t0, t1] = o.show ?? [0, 1], k = Math.max(0, Math.min(1, (t - t0) / Math.max(0.01, Math.min(t1, t0 + 60) - t0)));
+    const a = o.from ?? [0.5, 0.5, 1.04], b = o.to ?? [a[0], a[1], a[2] * 1.1], cx = a[0] + (b[0] - a[0]) * k, cy = a[1] + (b[1] - a[1]) * k, z = a[2] + (b[2] - a[2]) * k;
+    const [iw, ih] = o.size, s = Math.max(w / iw, h / ih) * z, dw = iw * s, dh = ih * s;
+    const n = imageNode(o);
+    n.setAttribute("x", x + Math.min(0, Math.max(w - dw, w / 2 - cx * dw))); n.setAttribute("y", y + Math.min(0, Math.max(h - dh, h / 2 - cy * dh)));
+    n.setAttribute("width", dw); n.setAttribute("height", dh); g.appendChild(n);
+  }
+  function scrim(o, g) {
+    if (o.dim) el("rect", { x: 0, y: 0, width: W, height: H, fill: "#050914", opacity: o.dim }, g);
+    if (!o.scrim) return;
+    const id = `mkq${gradN++}`, dir = { left: [0, 0, 0.75, 0], right: [1, 0, 0.25, 0], bottom: [0, 1, 0, 0.35], full: [0, 0, 0, 1] }[o.scrim];
+    const gr = el("linearGradient", { id, x1: dir[0], y1: dir[1], x2: dir[2], y2: dir[3] }, el("defs", {}, g));
+    el("stop", { offset: 0, "stop-color": "#050914", "stop-opacity": 0.88 }, gr); el("stop", { offset: 1, "stop-color": "#050914", "stop-opacity": o.scrim === "full" ? 0.6 : 0 }, gr);
+    el("rect", { x: 0, y: 0, width: W, height: H, fill: `url(#${id})` }, g);
+    const id2 = `mkq${gradN++}`, g2 = el("linearGradient", { id: id2, x1: 0, y1: 0, x2: 0, y2: 0.28 }, el("defs", {}, g));
+    el("stop", { offset: 0, "stop-color": "#050914", "stop-opacity": 0.7 }, g2); el("stop", { offset: 1, "stop-color": "#050914", "stop-opacity": 0 }, g2);
+    el("rect", { x: 0, y: 0, width: W, height: H, fill: `url(#${id2})` }, g);
+  }
+  function credit(o, g) {
+    if (!o.credit) return;
+    const n = el("text", { x: W - 20, y: o.creditY ?? H - 16, "font-size": o.creditSize ?? 15, "font-weight": 500, fill: "#fff", "fill-opacity": 0.75, "text-anchor": "end", stroke: "#000", "stroke-opacity": 0.5, "stroke-width": 3, "paint-order": "stroke" }, g); n.textContent = o.credit;
+  }
+  function glass(text, x, y, size, g, op = 1, color = "#fff", accent) {
+    const n = el("text", { x, y, "font-size": size, "font-weight": 750, fill: color, "text-anchor": "middle", "dominant-baseline": "central", opacity: op }, g); n.textContent = text;
+    const w = n.getComputedTextLength() + 44, h = size * 1.9;
+    const box = el("rect", { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: 14, fill: "#0A1122", "fill-opacity": 0.78, stroke: accent ?? "#FFFFFF", "stroke-opacity": accent ? 0.9 : 0.25, "stroke-width": accent ? 2.5 : 1.5, opacity: op }, g);
+    g.insertBefore(box, n);
+  }
+
+  const draw = {
+    text(o, t, g) {
+      const n = el("text", { x: val(o.x, t), y: val(o.y, t), "font-size": val(o.size ?? 34, t), "font-weight": o.weight ?? 700, fill: o.color ?? C.ink, "text-anchor": o.anchor ?? "start", "dominant-baseline": "middle", "font-family": o.font ?? null, "letter-spacing": o.tracking ?? null }, g);
+      n.textContent = val(o.text, t);
+    },
+    chip(o, t, g) {
+      const size = o.size ?? 30, text = val(o.text, t);
+      const tmp = el("text", { "font-size": size, "font-weight": 700, x: -9999, y: -9999 }, g); tmp.textContent = text;
+      const w = tmp.getComputedTextLength() + 36; tmp.remove();
+      const x = val(o.x, t), y = val(o.y, t), x0 = o.anchor === "middle" ? x - w / 2 : x;
+      el("rect", { x: x0, y: y - size, width: w, height: size * 2, rx: size, fill: o.fill ?? C.chip, filter: S2() ? "url(#mkchip)" : null }, g);
+      const n = el("text", { x: x0 + w / 2, y, "font-size": size, "font-weight": 700, fill: o.color ?? "#fff", "text-anchor": "middle", "dominant-baseline": "central" }, g);
+      n.textContent = text;
+    },
+    rect(o, t, g) {
+      const w = Math.max(0, val(o.w, t)), h = Math.max(0, val(o.h, t));
+      // Stil 2: açık zeminli, köşesi yuvarlak, yeterince büyük kutu = kart; yumuşak gölge alır.
+      // Hap/top biçimi (köşe yarıçapı kısa kenarın yarısına yakın) kart değil, simge parçasıdır.
+      const card = S2() && !o.grad && (o.rx ?? 0) > 0 && (o.rx ?? 0) <= 0.35 * Math.min(w, h) && w > 70 && h > 36 && (lum(o.fill) ?? 0) > 0.85 && val(o.fillOpacity ?? 1, t) > 0.9;
+      el("rect", { x: val(o.x, t), y: val(o.y, t), width: w, height: h, rx: o.rx ?? 0, fill: card && lum(o.fill) > 0.97 ? "#FFFFFF" : fillOf(o, g), stroke: boxStroke(o.stroke, o.fill, card), "stroke-width": lineW(o.width, 4), "fill-opacity": val(o.fillOpacity ?? 1, t), filter: card ? "url(#mkcard)" : null }, g);
+    },
+    circle(o, t, g) {
+      const r = val(o.r, t), solid = !o.grad && r >= 10 && (lum(o.fill) ?? 1) < 0.9;
+      el("circle", { cx: val(o.x, t), cy: val(o.y, t), r, fill: solid ? shadeFill(o.fill, g) : fillOf(o, g), "fill-opacity": val(o.fillOpacity ?? 1, t), stroke: boxStroke(o.stroke, o.fill), "stroke-width": lineW(o.width, 4) }, g);
+    },
+    // Çoklu çizgi; draw ∈ [0,1] çizginin ne kadarının çizildiği (iz sürme).
+    poly(o, t, g) {
+      const pts = o.points;
+      const d = pts.map((p, i) => `${i ? "L" : "M"}${p[0]},${p[1]}`).join(" ") + (o.closed ? " Z" : "");
+      const n = el("path", { d, fill: o.fill ?? "none", stroke: o.stroke ?? C.ink, "stroke-width": lineW(o.width, 5), "stroke-linecap": "round", "stroke-linejoin": "round", "stroke-dasharray": o.dash }, g);
+      const p = o.draw === undefined ? 1 : val(o.draw, t);
+      if (p < 1 && !o.dash) { const L = n.getTotalLength(); n.setAttribute("stroke-dasharray", `${L * p} ${L}`); }
+    },
+    arrow(o, t, g) {
+      const x1 = val(o.x1, t), y1 = val(o.y1, t), x2 = val(o.x2, t), y2 = val(o.y2, t), c = o.stroke ?? C.ink, w = lineW(o.width, 4);
+      const a = Math.atan2(y2 - y1, x2 - x1), s = S2() ? 12 : 14;
+      // Stil 2: çizgi okun ucunun gerisinde biter; kalın yuvarlak uç sivri ucu körleştirmesin.
+      const back = S2() ? s * 0.6 : 0;
+      el("line", { x1, y1, x2: x2 - back * Math.cos(a), y2: y2 - back * Math.sin(a), stroke: c, "stroke-width": w, "stroke-linecap": "round" }, g);
+      el("path", { d: `M${x2},${y2} L${x2 - s * Math.cos(a - 0.45)},${y2 - s * Math.sin(a - 0.45)} L${x2 - s * Math.cos(a + 0.45)},${y2 - s * Math.sin(a + 0.45)} Z`, fill: c }, g);
+    },
+    // Birim kare ızgarası: cols × rows, filled kaç karenin (satır satır) boyandığı.
+    grid(o, t, g) {
+      const x = val(o.x, t), y = val(o.y, t), cs = o.cell, cols = Math.round(val(o.cols, t)), rows = Math.round(val(o.rows, t));
+      const filled = Math.floor(val(o.filled ?? 0, t));
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const i = r * cols + c;
+        el("rect", { x: x + c * cs, y: y + r * cs, width: cs, height: cs, fill: i < filled ? (o.fill ?? C.green) : "none", "fill-opacity": 0.85, stroke: o.line ?? C.grid, "stroke-width": 2 }, g);
+      }
+      if (o.highlightRow !== undefined && val(o.highlightRow, t) > 0) el("rect", { x, y, width: cols * cs, height: cs, fill: C.yellow, "fill-opacity": 0.45, stroke: C.yellow, "stroke-width": 5 }, g);
+      if (o.highlightCol !== undefined && val(o.highlightCol, t) > 0) el("rect", { x, y, width: cs, height: rows * cs, fill: C.purple, "fill-opacity": 0.35, stroke: C.purple, "stroke-width": 5 }, g);
+    },
+    // Açı yayı / pasta dilimi: merkez (x, y), yarıçap r, açılar derece (0 = sağ, saat yönünün tersi pozitif).
+    arc(o, t, g) {
+      const x = val(o.x, t), y = val(o.y, t), r = val(o.r, t), a0 = val(o.a0, t), a1 = val(o.a1, t);
+      const P = (a) => [x + r * Math.cos((a * Math.PI) / 180), y - r * Math.sin((a * Math.PI) / 180)];
+      const [sx, sy] = P(a0), [ex, ey] = P(a1), large = Math.abs(a1 - a0) > 180 ? 1 : 0, sweep = a1 > a0 ? 0 : 1;
+      const d = o.wedge ? `M${x},${y} L${sx},${sy} A${r},${r} 0 ${large} ${sweep} ${ex},${ey} Z` : `M${sx},${sy} A${r},${r} 0 ${large} ${sweep} ${ex},${ey}`;
+      el("path", { d, fill: o.fill ?? "none", "fill-opacity": o.fillOpacity ?? 1, stroke: o.stroke ?? C.ink, "stroke-width": lineW(o.width, 4) }, g);
+    },
+    // Koordinat düzlemi: ekran kutusu (x, y, w, h) ile matematik aralığı (xmin..xmax, ymin..ymax).
+    // Eğriler `fn` (JS ifadesi, x değişkeni: "Math.abs(x - 2) + 1") ya da `points` (matematik koordinatı) ile;
+    // düzlemin içine `curves: [{ fn, color, draw, show }]` ve `dots: [{ x, y, color, label, show }]` konur.
+    plane(o, t, g) {
+      const { x, y, w, h, xmin, xmax, ymin, ymax } = o, step = o.step ?? 1;
+      const X = (v) => x + ((v - xmin) / (xmax - xmin)) * w, Y = (v) => y + h - ((v - ymin) / (ymax - ymin)) * h;
+      for (let v = Math.ceil(xmin / step) * step; v <= xmax + 1e-9; v += step) el("line", { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: C.grid, "stroke-width": 1.5 }, g);
+      for (let v = Math.ceil(ymin / step) * step; v <= ymax + 1e-9; v += step) el("line", { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: C.grid, "stroke-width": 1.5 }, g);
+      if (ymin <= 0 && ymax >= 0) el("line", { x1: x, y1: Y(0), x2: x + w, y2: Y(0), stroke: C.ink, "stroke-width": 3 }, g);
+      if (xmin <= 0 && xmax >= 0) el("line", { x1: X(0), y1: y, x2: X(0), y2: y + h, stroke: C.ink, "stroke-width": 3 }, g);
+      if (o.ticks !== false) {
+        for (let v = Math.ceil(xmin / step) * step; v <= xmax + 1e-9; v += step) if (Math.abs(v) > 1e-9 && ymin <= 0 && ymax >= 0) { const n = el("text", { x: X(v), y: Y(0) + 20, "font-size": 16, fill: C.soft, "text-anchor": "middle" }, g); n.textContent = String(+v.toFixed(2)).replace("-", "−"); }
+        for (let v = Math.ceil(ymin / step) * step; v <= ymax + 1e-9; v += step) if (Math.abs(v) > 1e-9 && xmin <= 0 && xmax >= 0) { const n = el("text", { x: X(0) - 10, y: Y(v) + 5, "font-size": 16, fill: C.soft, "text-anchor": "end" }, g); n.textContent = String(+v.toFixed(2)).replace("-", "−"); }
+      }
+      const clip = `clip${Math.round(x)}${Math.round(y)}`;
+      const defs = el("defs", {}, g); const cp = el("clipPath", { id: clip }, defs); el("rect", { x, y, width: w, height: h }, cp);
+      for (const c of o.curves ?? []) {
+        const [s0, s1] = c.show ?? [-1, 1e9]; if (t < s0 || t > s1) continue;
+        const f = new Function("x", `return (${c.fn});`);
+        const pts = []; for (let i = 0; i <= 400; i++) { const v = xmin + ((xmax - xmin) * i) / 400; const yy = f(v); if (Number.isFinite(yy)) pts.push([X(v), Y(yy)]); }
+        const n = el("path", { d: pts.map((p, i) => `${i ? "L" : "M"}${p[0]},${p[1]}`).join(" "), fill: "none", stroke: c.color ?? C.teal, "stroke-width": c.width ?? 5, "stroke-dasharray": c.dash, "clip-path": `url(#${clip})`, "stroke-linecap": "round" }, g);
+        const p = c.draw === undefined ? 1 : val(c.draw, t); if (p < 1 && !c.dash) { const L = n.getTotalLength(); n.setAttribute("stroke-dasharray", `${L * p} ${L}`); }
+      }
+      for (const d of o.dots ?? []) {
+        const [s0, s1] = d.show ?? [-1, 1e9]; if (t < s0 || t > s1) continue;
+        el("circle", { cx: X(d.x), cy: Y(d.y), r: d.r ?? 8, fill: d.color ?? C.red, stroke: "#fff", "stroke-width": 2 }, g);
+        if (d.label) { const n = el("text", { x: X(d.x) + (d.dx ?? 12), y: Y(d.y) + (d.dy ?? -14), "font-size": d.size ?? 22, "font-weight": 700, fill: d.color ?? C.red }, g); n.textContent = d.label; }
+      }
+    },
+    // Sayı doğrusu: ekran (x, y, w), aralık min..max, step aralıklı çentik; marks: [{ v, label, color, show }].
+    numberline(o, t, g) {
+      const { x, y, w, min, max } = o, step = o.step ?? 1, X = (v) => x + ((v - min) / (max - min)) * w;
+      el("line", { x1: x - 10, y1: y, x2: x + w + 10, y2: y, stroke: C.ink, "stroke-width": 4 }, g);
+      for (let v = Math.ceil(min / step) * step; v <= max + 1e-9; v += step) {
+        el("line", { x1: X(v), y1: y - 10, x2: X(v), y2: y + 10, stroke: C.ink, "stroke-width": 3 }, g);
+        const n = el("text", { x: X(v), y: y + 34, "font-size": 22, fill: C.soft, "text-anchor": "middle" }, g); n.textContent = String(+v.toFixed(3)).replace("-", "−");
+      }
+      for (const m of o.marks ?? []) {
+        const [s0, s1] = m.show ?? [-1, 1e9]; if (t < s0 || t > s1) continue;
+        el("circle", { cx: X(m.v), cy: y, r: 9, fill: m.color ?? C.red, stroke: "#fff", "stroke-width": 2 }, g);
+        if (m.label) { const n = el("text", { x: X(m.v), y: y - 26, "font-size": m.size ?? 24, "font-weight": 700, fill: m.color ?? C.red, "text-anchor": "middle" }, g); n.textContent = m.label; }
+      }
+    },
+    // Resim (Codex çizimi ya da durak görseli): href render sırasında data URI'ye çevrilir.
+    // Yazısız olmalı; etiketleri text/chip ile üstüne koy. scale/x/y keyframe alabilir (yakınlaştırma).
+    image(o, t, g) {
+      const w = val(o.w, t), h = val(o.h, t);
+      let clip = null;
+      if (o.clip) { const id = `mkc${gradN++}`, cp = el("clipPath", { id }, el("defs", {}, g)); el("circle", { cx: o.clip.cx, cy: o.clip.cy, r: o.clip.r }, cp); clip = `url(#${id})`; }
+      el("image", { href: o.href, x: val(o.x, t), y: val(o.y, t), width: w, height: h, preserveAspectRatio: o.fit ?? "xMidYMid meet", "clip-path": clip }, g);
+    },
+
+    // ── Anlatırken görselleştirme (6 Kasım 2026) ──────────────────────────────────────────────
+    // El yazısıyla yazılan not: `write: [t0, süre]` boyunca soldan sağa açılır; pen: true ise ucu
+    // kalem izler. Yazı tipi el yazısı (Kalam), Türkçe harfler dahil.
+    write(o, t, g) {
+      const size = val(o.size ?? 34, t), x = val(o.x, t), y = val(o.y, t);
+      const [w0, wd] = o.write ?? [-1, 0.001];
+      const p = Math.max(0, Math.min(1, (t - w0) / wd));
+      const lines = String(val(o.text, t)).split("\n");
+      const id = `wr${Math.round(x)}_${Math.round(y)}_${Math.round(w0 * 100)}`;
+      const defs = el("defs", {}, g), cp = el("clipPath", { id }, defs);
+      const txt = el("text", { x, y, "font-size": size, "font-weight": o.weight ?? 700, fill: o.color ?? C.ink, "text-anchor": o.anchor ?? "start", "dominant-baseline": "middle", "font-family": o.font ?? "MKHand", "clip-path": p < 1 ? `url(#${id})` : null, transform: o.tilt ? `rotate(${o.tilt} ${x} ${y})` : null }, g);
+      lines.forEach((line, i) => { const ts = el("tspan", { x, dy: i ? size * 1.15 : 0 }, txt); ts.textContent = line; });
+      if (p < 1) {
+        const b = txt.getBBox(), lh = b.height / lines.length;
+        // Satır satır aç: toplam uzunluk boyunca ilerle.
+        const total = lines.length, f = p * total, full = Math.floor(f), part = f - full;
+        for (let i = 0; i < total; i++) {
+          const wfrac = i < full ? 1 : i === full ? part : 0;
+          el("rect", { x: b.x - 4, y: b.y + i * lh - 4, width: (b.width + 8) * wfrac, height: lh + 8 }, cp);
+        }
+        if (o.pen !== false && p > 0) {
+          const i = Math.min(full, total - 1), px = b.x + b.width * (i === full ? part : 1), py = b.y + i * lh + lh * 0.75;
+          pen(g, px, py, t);
+        }
+      }
+    },
+    // Sayaç: from → to, [t0, t1] arasında yumuşak sayar; format: decimals, prefix, suffix.
+    counter(o, t, g) {
+      const [t0, t1] = o.count ?? [0, 1];
+      const k = ease(Math.max(0, Math.min(1, (t - t0) / Math.max(0.01, t1 - t0))));
+      const v = o.from + (o.to - o.from) * k, d = o.decimals ?? 0;
+      const s = v.toFixed(d).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, o.plain ? "" : ".");
+      const n = el("text", { x: val(o.x, t), y: val(o.y, t), "font-size": val(o.size ?? 40, t), "font-weight": o.weight ?? 800, fill: o.color ?? C.ink, "text-anchor": o.anchor ?? "middle", "dominant-baseline": "middle", "font-family": o.font ?? null }, g);
+      n.textContent = `${o.prefix ?? ""}${s}${o.suffix ?? ""}`;
+    },
+    // Serbest SVG yolu (d), çizilerek gelebilir; fill/stroke.
+    path(o, t, g) {
+      const n = el("path", { d: val(o.d, t), fill: fillOf(o, g), "fill-opacity": val(o.fillOpacity ?? 1, t), stroke: o.stroke ?? C.ink, "stroke-width": lineW(o.width, 5), "stroke-linecap": "round", "stroke-linejoin": "round", "stroke-dasharray": o.dash }, g);
+      const p = o.draw === undefined ? 1 : val(o.draw, t);
+      if (p < 1 && !o.dash) { const L = n.getTotalLength(); n.setAttribute("stroke-dasharray", `${L * p} ${L}`); }
+    },
+    // Yumuşak eğri (Catmull–Rom), noktalar keyframe'siz; draw ile çizilerek gelir.
+    curve(o, t, g) {
+      const P = o.points; let d = `M${P[0][0]},${P[0][1]}`;
+      for (let i = 0; i < P.length - 1; i++) {
+        const p0 = P[i - 1] ?? P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] ?? p2;
+        d += ` C${p1[0] + (p2[0] - p0[0]) / 6},${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6},${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]},${p2[1]}`;
+      }
+      draw.path({ ...o, d }, t, g);
+    },
+    // Sesle eşlenen altyazı: anlatımın o anki cümle parçası sözcük sözcük belirir; `keys` listesindeki
+    // sözcükler vurgu rengiyle. Kelime zamanı (window.MK_WORDS) olan derslerde çalışır.
+    caption(o, t, g) {
+      const W_ = window.MK_WORDS; if (!W_ || !W_.length) return;
+      const maxWords = o.maxWords ?? 9;
+      // Cümleyi parçalara böl: noktalama ya da maxWords sınırı.
+      if (!window.__mkChunks) {
+        const chunks = [], sents = []; let cur = [];
+        W_.forEach((w, i) => { cur.push(i); if (/[.!?]["'”’)]*$/.test(w[0])) { sents.push(cur); cur = []; } });
+        if (cur.length) sents.push(cur);
+        for (const sn of sents) {
+          if (sn.length <= maxWords) { chunks.push(sn); continue; }
+          const parts = Math.ceil(sn.length / maxWords), target = sn.length / parts;
+          let start = 0;
+          for (let p = 1; p < parts; p++) {
+            // hedef kesim noktasına en yakın virgül/noktalı virgül (±3 sözcük), yoksa hedefin kendisi
+            const ideal = Math.round(target * p); let cut = ideal;
+            for (let d = 0; d <= 3; d++) { if (/[,;:]$/.test(W_[sn[ideal - 1 + d]]?.[0] ?? "")) { cut = ideal + d; break; } if (/[,;:]$/.test(W_[sn[ideal - 1 - d]]?.[0] ?? "")) { cut = ideal - d; break; } }
+            chunks.push(sn.slice(start, cut)); start = cut;
+          }
+          chunks.push(sn.slice(start));
+        }
+        window.__mkChunks = chunks.filter((c) => c.length);
+      }
+      const chunk = window.__mkChunks.find((c) => t >= W_[c[0]][1] - 0.15 && t < (W_[c[c.length - 1]][2] ?? W_[c[c.length - 1]][1]) + 0.35);
+      if (!chunk) return;
+      const keys = (o.keys ?? []).map((k) => k.toLocaleLowerCase("tr"));
+      const size = o.size ?? 34, y = o.y ?? 660, x = o.x ?? 640;
+      const txt = el("text", { x, y, "font-size": size, "font-weight": 800, "text-anchor": "middle", "dominant-baseline": "middle", fill: o.color ?? C.ink, "font-family": o.font ?? null }, g);
+      for (const i of chunk) {
+        const [w, s] = W_[i]; const shown = t >= s - 0.05;
+        const plain = w.toLocaleLowerCase("tr").replace(/[^\p{L}\p{N}]/gu, "");
+        const ts = el("tspan", { fill: keys.some((k) => plain.startsWith(k)) ? (o.accent ?? C.red) : null, "fill-opacity": shown ? 1 : 0.18 }, txt);
+        ts.textContent = w + " ";
+      }
+    },
+    // Piktogram (8 Kasım 2026): Phosphor simge seti (MIT), render.mjs sahnede adı geçenleri
+    // window.MK_ICONS'a gömer. { name, x, y (merkez), size, color, weight: "fill"|"duotone"|"regular",
+    // badge: true → açık renkli daire zemin }. El yapımı daire-kişi/ev/hayvan çizimlerinin yerine.
+    icon(o, t, g) {
+      const size = val(o.size ?? 96, t), x = val(o.x, t), y = val(o.y, t), color = o.color ?? C.ink;
+      const key = `${o.name}:${o.weight ?? "fill"}`, body = (window.MK_ICONS ?? {})[key];
+      if (o.badge !== false) el("circle", { cx: x, cy: y, r: size * 0.62, fill: o.badgeFill ?? mix(color, "#FFFFFF", 0.84), filter: S2() ? "url(#mkchip)" : null }, g);
+      if (!body) { el("text", { x, y, "font-size": 18, fill: C.red, "text-anchor": "middle" }, g).textContent = `?${o.name}`; return; }
+      const s = (o.badge !== false ? size * 0.72 : size) / 256;
+      const ig = el("g", { transform: `translate(${x - 128 * s} ${y - 128 * s}) scale(${s})`, fill: color, color }, g);
+      ig.innerHTML = body;
+    },
+    // ── Gerçek fotoğraf katmanı (30 Kasım 2026) ───────────────────────────────────────────────
+    // Sahip: "çizim nesneler çocuk çizimi gibi kalıyor". Nesnenin kendisi fotoğraftır; hareket, ölçü,
+    // ok ve etiket fotoğrafın üstüne biner. Görseller yalnız kamu malı, CC0 ya da CC BY; künye ekranda.
+    // <image> düğümü öğe başına bir kez kurulur ve her karede yeniden bağlanır (yeniden çözülmesin, kare boş kalmasın).
+    // photo: tam ekran, kadrajı doldurur; from/to = [odakX, odakY (0–1), yakınlık ≥ 1], gösterim boyunca kayar.
+    // scrim: "left" | "right" | "bottom" | "full" (yazı zemini), dim: 0–1 ek karartma, credit: künye.
+    photo(o, t, g) { coverImage(o, t, g, 0, 0, W, H); scrim(o, g); credit(o, g); },
+    // frame: köşesi yuvarlak, gölgeli fotoğraf kartı { x, y, w, h, rx } + photo ile aynı from/to.
+    frame(o, t, g) {
+      const x = val(o.x, t), y = val(o.y, t), w = val(o.w, t), h = val(o.h, t), rx = o.rx ?? 18;
+      const id = `mkf${gradN++}`, cp = el("clipPath", { id }, el("defs", {}, g));
+      el("rect", { x, y, width: w, height: h, rx }, cp);
+      el("rect", { x, y, width: w, height: h, rx, fill: "#000", filter: "url(#mkshadow)" }, g);
+      coverImage(o, t, el("g", { "clip-path": `url(#${id})` }, g), x, y, w, h);
+      el("rect", { x, y, width: w, height: h, rx, fill: "none", stroke: o.stroke ?? "#FFFFFF", "stroke-opacity": 0.85, "stroke-width": o.width ?? 3 }, g);
+      if (o.label) { const n = el("text", { x: x + w / 2, y: y + h + 32, "font-size": 26, "font-weight": 700, fill: "#fff", "text-anchor": "middle", "dominant-baseline": "middle" }, g); n.textContent = o.label; }
+    },
+    // disc: fotoğraftaki yuvarlak nesne (gezegen, sikke) ya da yuvarlak kırpım. src daire: sx, sy, sr (görsel enine oran).
+    // { x, y, r, spin (derece, dyn/keyframe), glow: renk, light: açı → gece yüzü gölgesi, ring: renk }
+    disc(o, t, g) {
+      const x = val(o.x, t), y = val(o.y, t), r = val(o.r, t), [iw, ih] = o.size, sr = o.sr ?? 0.5, sx = o.sx ?? 0.5, sy = o.sy ?? 0.5;
+      const s = r / (sr * iw), id = `mkd${gradN++}`, defs = el("defs", {}, g);
+      if (o.halo) { const gr = el("radialGradient", { id: id + "h" }, defs); el("stop", { offset: 0.5, "stop-color": o.halo, "stop-opacity": 0.55 }, gr); el("stop", { offset: 1, "stop-color": o.halo, "stop-opacity": 0 }, gr); el("circle", { cx: x, cy: y, r: r * 1.7, fill: `url(#${id}h)` }, g); }
+      const cp = el("clipPath", { id }, defs); el("circle", { cx: x, cy: y, r }, cp);
+      const inner = el("g", { transform: `rotate(${val(o.spin ?? 0, t)} ${x} ${y})` }, el("g", { "clip-path": `url(#${id})` }, g));
+      const n = imageNode(o); n.setAttribute("x", x - sx * iw * s); n.setAttribute("y", y - sy * ih * s); n.setAttribute("width", iw * s); n.setAttribute("height", ih * s); inner.appendChild(n);
+      if (o.light !== undefined) {
+        const a = (val(o.light, t) * Math.PI) / 180, gr = el("linearGradient", { id: id + "l", gradientUnits: "userSpaceOnUse", x1: x + r * Math.cos(a), y1: y - r * Math.sin(a), x2: x - r * Math.cos(a), y2: y + r * Math.sin(a) }, defs);
+        el("stop", { offset: 0.45, "stop-color": "#000", "stop-opacity": 0 }, gr); el("stop", { offset: 0.7, "stop-color": "#000", "stop-opacity": 0.78 }, gr);
+        el("circle", { cx: x, cy: y, r: r + 0.5, fill: `url(#${id}l)` }, g);
+      }
+      if (o.ring) el("circle", { cx: x, cy: y, r, fill: "none", stroke: o.ring, "stroke-width": o.width ?? 4 }, g);
+      credit(o, g);
+    },
+    // pin: fotoğraftaki noktayı gösteren işaretçi: nokta + ince çizgi + cam etiket. { x, y, lx, ly, text } (tx/ty öğe kaydırmasıdır, kullanma)
+    pin(o, t, g) {
+      const x = val(o.x, t), y = val(o.y, t), tx = val(o.lx, t), ty = val(o.ly, t), c = o.color ?? "#FFC94A", size = o.size ?? 28;
+      const p = ease(Math.max(0, Math.min(1, (t - (o.show?.[0] ?? 0)) / 0.7)));
+      el("circle", { cx: x, cy: y, r: 8 + 10 * ((t * 0.7) % 1), fill: "none", stroke: c, "stroke-width": 2, opacity: 1 - ((t * 0.7) % 1) }, g);
+      el("circle", { cx: x, cy: y, r: 6, fill: c }, g);
+      el("line", { x1: x, y1: y, x2: x + (tx - x) * p, y2: y + (ty - y) * p, stroke: c, "stroke-width": 2.5 }, g);
+      if (p > 0.6) glass(o.text, tx, ty, size, g, (p - 0.6) / 0.4);
+    },
+    // glass: koyu yarı saydam etiket (fotoğraf üstü yazı). { x, y (orta), text, size, color }
+    glass(o, t, g) { glass(val(o.text, t), val(o.x, t), val(o.y, t), o.size ?? 32, g, 1, o.color, o.accent); },
+    stars(o, t, g) {
+      const rnd = (i, s) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
+      for (let i = 0; i < (o.n ?? 160); i++) el("circle", { cx: rnd(i, 1) * W, cy: rnd(i, 2) * H, r: 0.5 + rnd(i, 3) * 1.3, fill: "#fff", opacity: (0.25 + 0.55 * rnd(i, 4)) * (0.8 + 0.2 * Math.sin(t * 1.5 + i)) }, g);
+    },
+    cross(o, t, g) { // üstü çizili (yanlış) işareti
+      const x = val(o.x, t), y = val(o.y, t), w = o.w;
+      el("line", { x1: x, y1: y, x2: x + w * val(o.draw ?? 1, t), y2: y, stroke: C.red, "stroke-width": S2() ? 4.5 : 6, "stroke-linecap": "round" }, g);
+    },
+  };
+
+  // Kamera (isteğe bağlı): window.MK_CAMERA = { x: [[t, v]…], y: …, z: … } — sahne dünyasında (x, y)
+  // noktası ekranın ortasına gelir, z yakınlaştırmadır. hud: true öğeler kameradan etkilenmez.
+  // Kamera hızlı kayarken yatay hareket bulanıklığı eklenir. window.MK_SKETCH: el çizimi titreşimi.
+  const cam = (t) => { const c = window.MK_CAMERA; return c ? { x: val(c.x ?? W / 2, t, c.dur ?? 1.2), y: val(c.y ?? H / 2, t, c.dur ?? 1.2), z: val(c.z ?? 1, t, c.dur ?? 1.2) } : null; };
+  window.__mkCam = cam;
+  window.renderAt = (t) => {
+    const svg = document.getElementById("stage");
+    svg.innerHTML = "";
+    const defs = el("defs", {}, svg);
+    if (S2() && !window.MK_BG) {
+      // Düz bej yerine çok hafif dikey degrade + kenarlarda yumuşak koyulaşma.
+      const lg = el("linearGradient", { id: "mkbg", x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+      el("stop", { offset: 0, "stop-color": "#FBF8F2" }, lg); el("stop", { offset: 1, "stop-color": "#F1EBDD" }, lg);
+      const rg = el("radialGradient", { id: "mkvig", cx: 0.5, cy: 0.45, r: 0.75 }, defs);
+      el("stop", { offset: 0.6, "stop-color": "#000", "stop-opacity": 0 }, rg); el("stop", { offset: 1, "stop-color": "#5A4A2A", "stop-opacity": 0.07 }, rg);
+      el("rect", { x: 0, y: 0, width: W, height: H, fill: "url(#mkbg)" }, svg);
+      el("rect", { x: 0, y: 0, width: W, height: H, fill: "url(#mkvig)" }, svg);
+    } else el("rect", { x: 0, y: 0, width: W, height: H, fill: window.MK_BG ?? C.bg }, svg);
+    if (S2()) {
+      { const f = el("filter", { id: "mkcard", x: "-10%", y: "-15%", width: "120%", height: "140%" }, defs); el("feDropShadow", { dx: 0, dy: 5, stdDeviation: 7, "flood-color": "#3A2F1A", "flood-opacity": 0.10 }, f); }
+      { const f = el("filter", { id: "mkchip", x: "-10%", y: "-30%", width: "120%", height: "170%" }, defs); el("feDropShadow", { dx: 0, dy: 2, stdDeviation: 2.5, "flood-color": "#000", "flood-opacity": 0.16 }, f); }
+    }
+    let world;
+    const c = cam(t);
+    if (!c) world = el("g", {}, svg);
+    else {
+      const p = cam(Math.max(0, t - 1 / 30)), vx = Math.abs(c.x - p.x) * 30 * c.z, vy = Math.abs(c.y - p.y) * 30 * c.z;
+      const blur = Math.min(18, vx / 260), blurY = Math.min(18, vy / 260);
+      let filter = null;
+      if (blur > 0.4 || blurY > 0.4) { const f = el("filter", { id: "mkblur", x: "-10%", y: "-10%", width: "120%", height: "120%" }, defs); el("feGaussianBlur", { stdDeviation: `${blur.toFixed(2)} ${blurY.toFixed(2)}` }, f); filter = "url(#mkblur)"; }
+      world = el("g", { transform: `translate(${W / 2} ${H / 2}) scale(${c.z}) translate(${-c.x} ${-c.y})`, filter }, svg);
+    }
+    if (window.MK_SKETCH) {
+      const seed = Math.floor(t / 0.14) % 6, f = el("filter", { id: "mksketch", filterUnits: "userSpaceOnUse", x: -4000, y: -4000, width: 16000, height: 10000 }, defs);
+      el("feTurbulence", { type: "fractalNoise", baseFrequency: "0.035", numOctaves: 2, seed, result: "n" }, f);
+      el("feDisplacementMap", { in: "SourceGraphic", in2: "n", scale: window.MK_SKETCH === true ? 2.6 : window.MK_SKETCH, xChannelSelector: "R", yChannelSelector: "G" }, f);
+    }
+    // Parıltı (glow: true) ve yumuşak gölge (shadow: true) filtreleri.
+    { const f = el("filter", { id: "mkglow", x: "-30%", y: "-60%", width: "160%", height: "220%" }, defs); el("feGaussianBlur", { in: "SourceGraphic", stdDeviation: 5, result: "b0" }, f); const ct = el("feComponentTransfer", { in: "b0", result: "b" }, f); el("feFuncA", { type: "linear", slope: 0.55 }, ct); const m = el("feMerge", {}, f); el("feMergeNode", { in: "b" }, m); el("feMergeNode", { in: "SourceGraphic" }, m); }
+    { const f = el("filter", { id: "mkshadow", x: "-20%", y: "-20%", width: "140%", height: "160%" }, defs); el("feDropShadow", { dx: 0, dy: 4, stdDeviation: 6, "flood-color": "#000", "flood-opacity": 0.55 }, f); }
+    const hud = el("g", {}, svg);
+    for (const o of window.MK_SCENE) {
+      const op = opacityAt(o, t);
+      if (op <= 0.001) continue;
+      const parent = o.hud ? hud : world;
+      // dyn: zamandan özellik hesaplayan JS gövdesi (ör. "const a = …; return { d: … }"); t, val, C, ease erişilebilir.
+      if (o.dyn) { o.__dyn ??= new Function("t", "val", "C", "ease", o.dyn); Object.assign(o, o.__dyn(t, val, C, ease)); }
+      const g = el("g", { opacity: op, transform: transformOf(o, t), filter: o.blur ? blurFilter(o.blur, defs) : o.glow ? "url(#mkglow)" : o.shadow ? "url(#mkshadow)" : window.MK_SKETCH && o.sketch !== false && !o.hud ? "url(#mksketch)" : null }, parent);
+      draw[o.type](o, t, g);
+    }
+  };
+})();

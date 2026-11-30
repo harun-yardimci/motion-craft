@@ -1,0 +1,21 @@
+{
+  "name": "motionkit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Sesli anlatıma oturan fotoğraflı hareketli video: sahne = zamanın saf fonksiyonu (SVG), kare kare çekim, mp4.",
+  "bin": {
+    "motionkit": "bin/motionkit.mjs"
+  },
+  "exports": {
+    ".": "./src/index.mjs",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@fontsource/fraunces": "^5.3.0",
+    "@fontsource/kalam": "^5.3.0",
+    "@phosphor-icons/core": "^2.1.1",
+    "ffmpeg-static": "^5.2.0",
+    "playwright-core": "^1.48.0"
+  }
+}

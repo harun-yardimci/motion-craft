@@ -1,0 +1,177 @@
+// Motor: sahne + zamanlama → denetim / kare tabakası / mp4. Projeye özgü hiçbir yol bilmez.
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { ffmpegPath, launchBrowser } from "./tools.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+// Paket klasörü: bazı paketler package.json'u dışarı açmadığı için require.resolve yerine node_modules yukarı doğru aranır.
+const pkg = (name) => { for (let d = here; ; d = dirname(d)) { const p = join(d, "node_modules", name); if (existsSync(p)) return p; if (dirname(d) === d) throw new Error(`paket kurulu değil: ${name}`); } };
+const mimeOf = (f) => ({ png: "image/png", webp: "image/webp" })[f.split(".").pop().toLowerCase()] ?? "image/jpeg";
+const FPS = 30, TAIL = 1.5;
+
+/**
+ * @param spec    sahne modülü (build(T) ve isteğe bağlı size)
+ * @param timing  timing.mjs çıktısı · audio: ses dosyası ya da null (sessiz taslak)
+ * @param mode    "video" | "denetle" | "kareler" (frames: saniyeler)
+ */
+export async function run({ spec, specPath, name, timing, audio: mp3 = null, outDir, mode = "video", frames = null, style = 1, size, lang = "tr", maxMB = 9.5 }) {
+const [W, H] = size ?? spec.size ?? [1280, 720];
+const lint = mode === "denetle", framesArg = mode === "kareler" ? frames : null;
+
+const norm = (s) => s.toLocaleLowerCase(lang).replace(/\s+/g, " ");
+const T = (phrase, offset = 0) => {
+  const cue = timing.cues.find((c) => norm(c.text).includes(norm(phrase)));
+  if (!cue) throw new Error(`anlatımda yok: "${phrase}"`);
+  return Math.round((cue.start + offset) * 100) / 100;
+};
+T.end = timing.duration;
+// Kelime düzeyinde zaman: T.w("iki üç kelime", +sn) o kelime dizisinin anlatımdaki başlangıcı.
+const wnorm = (w) => w.toLocaleLowerCase(lang).replace(/[^\p{L}\p{N}]/gu, "");
+T.w = (phrase, offset = 0, after = 0) => {
+  const ws = timing.words ?? []; const toks = phrase.split(/\s+/).map(wnorm).filter(Boolean);
+  for (let i = 0; i < ws.length; i++) {
+    if (ws[i][1] < after) continue;
+    if (toks.every((tk, j) => ws[i + j] && wnorm(ws[i + j][0]).startsWith(tk))) return Math.round((ws[i][1] + offset) * 100) / 100;
+  }
+  throw new Error(`kelime zamanı yok: "${phrase}"`);
+};
+// build(T) ya bir öğe listesi ya da { scene, camera, sketch, bg } döndürür (kamera/el çizimi isteğe bağlı).
+const built = spec.build(T);
+const scene = Array.isArray(built) ? built : built.scene;
+const extras = Array.isArray(built) ? {} : built;
+// Resimleri gömülü veriye çevir (sayfa setContent ile açıldığı için dosya yolu yüklenmez).
+const images = {};
+for (const o of scene) if (["photo", "frame", "disc"].includes(o.type)) {
+  const file = resolve(dirname(specPath), o.src);
+  if (!images[file]) images[file] = `data:${mimeOf(file)};base64,${readFileSync(file).toString("base64")}`;
+  o.img = file;
+}
+for (const o of scene) if (o.type === "image") {
+  const file = resolve(dirname(specPath), o.src);
+  const ext = file.split(".").pop().toLowerCase();
+  const mime = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
+  o.href = `data:${mime};base64,${readFileSync(file).toString("base64")}`;
+}
+// Piktogramlar: sahnede adı geçen Phosphor simgelerinin SVG gövdesi sayfaya gömülür.
+const icons = {};
+for (const o of scene) if (o.type === "icon") {
+  const w = o.weight ?? "fill", key = `${o.name}:${w}`;
+  if (icons[key]) continue;
+  const file = join(pkg("@phosphor-icons/core"), "assets", w, `${o.name}${w === "regular" ? "" : "-" + w}.svg`);
+  if (!existsSync(file)) throw new Error(`simge yok: ${o.name} (${w})`);
+  icons[key] = readFileSync(file, "utf8").replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
+}
+mkdirSync(outDir, { recursive: true });
+
+// Stil 2: ince kontur, kart gölgesi, degrade zemin ve yuvarlak olmayan yazı tipi (runtime.js, S2).
+// MK_STYLE=2 ortam değişkeniyle açılır; varsayılan 1, yayındaki eski videolar aynı çıksın diye.
+const STYLE = style;
+const html = `<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face { font-family: MK; src: url("file:///System/Library/Fonts/${STYLE === 2 ? "SFNS.ttf" : "SFNSRounded.ttf"}"); }
+${["latin", "latin-ext"].flatMap((sub) => [400, 700].map((wt) => `@font-face { font-family: MKHand; font-weight: ${wt}; src: url(data:font/woff2;base64,${readFileSync(join(pkg("@fontsource/kalam"), "files", `kalam-${sub}-${wt}-normal.woff2`)).toString("base64")}); unicode-range: ${sub === "latin" ? "U+0000-00FF" : "U+0100-024F"}; }`)).join("\n")}
+${["latin", "latin-ext"].flatMap((sub) => [600, 800].map((wt) => `@font-face { font-family: MKDisplay; font-weight: ${wt}; src: url(data:font/woff2;base64,${readFileSync(join(pkg("@fontsource/fraunces"), "files", `fraunces-${sub}-${wt}-normal.woff2`)).toString("base64")}); unicode-range: ${sub === "latin" ? "U+0000-00FF" : "U+0100-024F"}; }`)).join("\n")}
+html,body{margin:0;background:#F7F1E3} svg{display:block;font-family:MK,"SF Pro Rounded",system-ui,sans-serif}
+</style></head><body><svg id="stage" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"></svg>
+<script>window.MK_SCENE = ${JSON.stringify(scene)}; window.MK_CAMERA = ${JSON.stringify(extras.camera ?? null)}; window.MK_SKETCH = ${JSON.stringify(extras.sketch ?? false)}; window.MK_BG = ${JSON.stringify(extras.bg ?? null)}; window.MK_WORDS = ${JSON.stringify(timing.words ?? [])}; window.MK_STYLE = ${STYLE}; window.MK_SIZE = ${JSON.stringify([W, H])}; window.MK_ICONS = ${JSON.stringify(icons)}; window.MK_IMAGES = ${JSON.stringify(images)};</script>
+<script>${readFileSync(join(here, "runtime.js"), "utf8")}</script></body></html>`;
+
+const browser = await launchBrowser();
+const page = await browser.newPage({ viewport: { width: W, height: H } });
+await page.setContent(html, { waitUntil: "load" });
+await page.evaluate(async () => { await document.fonts.load('700 30px MKHand', "ğüşıöçİ"); await document.fonts.load('800 30px MKDisplay', "ğüşıöçİ"); await document.fonts.ready; });
+await page.evaluate(async () => {
+  // Fotoğrafları önceden çöz, boyutlarını sahneye yaz, düğümlerini bir kez bağla (ilk kareler boş çıkmasın).
+  const dims = {};
+  await Promise.all(Object.entries(window.MK_IMAGES).map(async ([k, href]) => { const i = new Image(); i.src = href; await i.decode(); dims[k] = [i.naturalWidth, i.naturalHeight]; }));
+  for (const o of window.MK_SCENE) if (o.img) o.size = dims[o.img];
+  for (const o of window.MK_SCENE) if (o.img) { window.renderAt(((o.show?.[0] ?? 0) + Math.min(o.show?.[1] ?? 1e9, (o.show?.[0] ?? 0) + 2)) / 2); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); }
+  await new Promise((r) => setTimeout(r, 600));
+});
+const shot = async (t) => { await page.evaluate((x) => window.renderAt(x), t); return page.screenshot({ type: "jpeg", quality: 92 }); };
+
+if (lint) {
+  // Otomatik denetim: her 0,25 sn'de görünür yazıların kutusu tuval dışına taşıyor mu,
+  // iki yazı/etiket üst üste biniyor mu? Aynı sorun bir kez (ilk görüldüğü anla) yazılır.
+  const seen = new Map();
+  let emptySince = null;
+  for (let t = 0; t <= timing.duration + TAIL; t += 0.25) {
+    const issues = await page.evaluate(([x, W, H]) => {
+      window.renderAt(x);
+      const out = [];
+      // Boşluk: başlık (y 82, 46 punto) dışında görünür öğe yoksa "boş" sayılır.
+      const content = [...document.querySelectorAll("#stage g[opacity]")].filter((g) => Number(g.getAttribute("opacity")) > 0.6)
+        .filter((g) => !(g.children.length === 1 && g.firstChild.tagName === "text" && g.firstChild.getAttribute("font-size") === "46"));
+      if (!content.length) out.push("__bos__");
+      const boxes = [...document.querySelectorAll("#stage g[opacity]")].filter((g) => Number(g.getAttribute("opacity")) > 0.6)
+        .flatMap((g) => [...g.querySelectorAll("text")].map((n) => { const r = n.getBoundingClientRect(); return { text: n.textContent, b: { x: r.x, y: r.y, width: r.width, height: r.height } }; }));
+      const c0 = window.__mkCam(x), c1 = window.__mkCam(Math.max(0, x - 0.15));
+      const camFree = !c0 || (Math.abs(c0.z - 1) < 0.01 && Math.abs(c0.x - c1.x) < 0.5 && Math.abs(c0.y - c1.y) < 0.5 && Math.abs(c0.z - c1.z) < 0.001);
+      if (!camFree) return out.concat(overlaps(boxes));
+      for (const { text, b } of boxes) {
+        const offscreen = b.x + b.width < 0 || b.x > W || b.y + b.height < 0 || b.y > H; // kameranın dışında kalan dünya yazısı
+        if (!offscreen && (b.x < 16 || b.y < 8 || b.x + b.width > W - 16 || b.y + b.height > H - 8)) out.push(`taşma: "${text}"`);
+      }
+      return out.concat(overlaps(boxes));
+      function overlaps(boxes) {
+        const r = [];
+        for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+          const a = boxes[i].b, c = boxes[j].b;
+          const w = Math.min(a.x + a.width, c.x + c.width) - Math.max(a.x, c.x), h = Math.min(a.y + a.height, c.y + c.height) - Math.max(a.y, c.y);
+          if (w > 4 && h > 4 && boxes[i].text !== boxes[j].text) r.push(`çakışma: "${boxes[i].text}" × "${boxes[j].text}"`);
+        }
+        return r;
+      }
+    }, [t, W, H]);
+    const empty = issues.includes("__bos__");
+    if (empty && emptySince === null) emptySince = t;
+    if (!empty && emptySince !== null) { if (t - emptySince > 3) seen.set(`boş sahne: ${emptySince.toFixed(1)}–${t.toFixed(1)} sn yalnız başlık var`, emptySince); emptySince = null; }
+    for (const k of issues) if (k !== "__bos__" && !seen.has(k)) seen.set(k, t);
+  }
+  for (const [k, t] of seen) console.log(`${t.toFixed(2).padStart(7)} sn  ${k}`);
+  console.log(seen.size ? `DENETİM: ${seen.size} sorun` : "DENETİM: temiz");
+  await browser.close();
+  return { issues: [...seen] };
+}
+
+if (framesArg) {
+  // Denetim tabakası: istenen anların kareleri iki sütunda, küçültülmüş.
+  const files = [];
+  for (const t of framesArg) { const p = join(outDir, `${name}-kare-${t}.jpg`); await page.evaluate((x) => window.renderAt(x), t); await page.screenshot({ path: p, type: "jpeg", quality: 85 }); files.push(p); }
+  const sheet = join(outDir, `${name}-kareler.png`);
+  const CW = W >= H ? 640 : 360, CH = Math.round((CW * H) / W / 2) * 2, cols = W >= H ? 2 : 4, rows = Math.ceil(files.length / cols);
+  const inputs = files.flatMap((f) => ["-i", f]);
+  const layout = files.map((_, i) => `${(i % cols) * CW}_${Math.floor(i / cols) * CH}`).join("|");
+  const filter = files.map((_, i) => `[${i}:v]scale=${CW}:${CH}[s${i}]`).join(";") + ";" + files.map((_, i) => `[s${i}]`).join("") + `xstack=inputs=${files.length}:layout=${layout}:fill=white`;
+  await new Promise((ok, no) => spawn(ffmpegPath, ["-nostdin", "-v", "error", "-y", ...inputs, "-filter_complex", filter, "-frames:v", "1", sheet], { stdio: "inherit" }).on("exit", (c) => (c ? no(new Error("ffmpeg")) : ok())));
+  console.log(sheet);
+  await browser.close();
+  return { sheet };
+}
+
+const total = timing.duration + TAIL;
+const out = join(outDir, `${name}.mp4`);
+const ff = spawn(ffmpegPath, ["-v", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-", ...(mp3 ? ["-i", mp3] : ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono"]),
+  "-filter_complex", "[1:a]apad=pad_dur=1.0[a]", "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-preset", "slow", "-crf", "24", "-tune", "animation",
+  "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k", "-t", total.toFixed(2), "-movflags", "+faststart", out], { stdio: ["pipe", "inherit", "inherit"] });
+const n = Math.ceil(total * FPS);
+const started = Date.now();
+for (let i = 0; i < n; i++) {
+  const buf = await shot(i / FPS);
+  if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once("drain", r));
+  if (i % (FPS * 10) === 0) process.stderr.write(`\r${basename(out)} ${Math.round((i / n) * 100)}%`);
+}
+ff.stdin.end();
+await new Promise((r) => ff.on("exit", r));
+await browser.close();
+// Yayın sunucusu tek istekte en çok 10 MB kabul eder: büyükse daha sıkı kodla (çok hareketli sahneler).
+if (statSync(out).size > maxMB * 1024 * 1024) {
+  const tmp = out.replace(/\.mp4$/, ".sikistir.mp4");
+  await new Promise((r) => spawn(ffmpegPath, ["-v", "error", "-y", "-i", out, "-c:v", "libx264", "-preset", "slow", "-crf", "30", "-tune", "animation", "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", tmp], { stdio: "inherit" }).on("exit", r));
+  renameSync(tmp, out);
+  console.log(`boyut sınırı: yeniden kodlandı → ${(statSync(out).size / 1048576).toFixed(1)} MB`);
+}
+console.log(`\n${out} · ${n} kare (${(n / FPS).toFixed(1)} sn video) · render ${Math.round((Date.now() - started) / 1000)} sn`);
+return { out, seconds: n / FPS };
+}
