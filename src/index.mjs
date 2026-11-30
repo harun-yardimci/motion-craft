@@ -3,3 +3,4 @@ export { timingOf, sentences, audioDuration } from "./timing.mjs";
 export { ffmpegPath, launchBrowser } from "./tools.mjs";
 export { THEMES, LOOKS, themeOf, lookOf, kitOf } from "./themes.mjs";
 export { catalog } from "./catalog.mjs";
+export { SFX, TRANSITION_SFX, detectBeats, beatKit } from "./audio.mjs";

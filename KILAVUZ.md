@@ -45,6 +45,13 @@ Hepsi isteğe bağlı; adların tam listesi: `node bin/motionkit.mjs --liste`. �
 
 **Tema:** `export const theme = "gece"` (ya da `--tema`): palet, zemin, yazı tipi, görünüm ve varsayılan geçiş birlikte gelir. Temalar: gece, belgesel, arsiv, gazete, afis, neon, teknik, sakin, atlas, pastel. `build(T, kit)`: `kit.C` (palet, `accent` dahil), `kit.font` (`display, mono, poster, geo, sans, hand`), `kit.safe` (güvenli alan), `kit.stagger(n, t0, adım)`. Rengi elle yazma, `kit.C`'den al: tema değişince sahne de değişir.
 
+## Ses, ritim, derinlik (1.3)
+- **Efekt sesi:** `build` çıktısına `sfx: true` yaz, geçişler kendi sesini alır (sakin geçişler sessizdir). Tek geçişte `transitions[].sfx: "impact"` ya da `false`. Öğede `sfx: "pop"` (göründüğü an) ya da `{ name, at, gain }`. Serbest: `sounds: [{ at, name }]` ya da kendi dosyan `{ at, src }`. Adlar: `--liste`. Efekt anlatımın önüne geçmesin: sahne başına en çok bir iki ses.
+- **Müzik:** `export const music = { src: "ses/parca.mp3", gain: 0.2 }`. Yalnız kullanım hakkı açık parça; künyesi gerekiyorsa ekranda. `duck: false` kısılmayı kapatır.
+- **Ritme oturtma:** `const t2 = kit.beat.snap(T("…"), 0.3)`: kesim en yakın vuruşa 0,3 sn'den yakınsa oraya çekilir. Aynı değeri hem `transitions[].at` hem öğelerin `show` sınırı için kullan. Müzik yoksa `snap` zamanı aynen döndürür. Render başında yazılan "güven" 0,3'ün altındaysa parçada belirgin vuruş yoktur, oturtma.
+- **Derinlik:** `depth: "sphere"` (gezegen, küre; `disc`'te kaynağın dairesini kendisi alır), `"floor"` (manzara: alt yakın, üst uzak; `horizon`), `"center"` (ortadaki nesne yakın; `cx, cy, r`), `{ src: "derinlik.png" }` (gri harita, beyaz yakın). Ayar: `amp` (piksel, varsayılan 14), `period`, `x`, `y`. Büyük `amp` yüzleri ve düz çizgileri büker: 10–20 arasında kal. Derinlikli fotoğrafa kilitli `pin` birkaç piksel kayabilir.
+- **Uyum:** bağdaştırıcı yeni sahne için `run({ compat: 1.2 })` verir; eski sahneler 1.1'de kalır.
+
 ## Yeni öğeler (1.2)
 | Tür | Alanlar |
 | --- | --- |

@@ -5,19 +5,24 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ffmpegPath, launchBrowser } from "./tools.mjs";
 import { FONTS, kitOf, lookOf, themeOf } from "./themes.mjs";
+import { audioArgs, beatKit, collectSounds, detectBeats } from "./audio.mjs";
+import { audioDuration } from "./timing.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 // Paket klasörü: bazı paketler package.json'u dışarı açmadığı için require.resolve yerine node_modules yukarı doğru aranır.
 const pkg = (name) => { for (let d = here; ; d = dirname(d)) { const p = join(d, "node_modules", name); if (existsSync(p)) return p; if (dirname(d) === d) throw new Error(`paket kurulu değil: ${name}`); } };
 const mimeOf = (f) => ({ png: "image/png", webp: "image/webp" })[f.split(".").pop().toLowerCase()] ?? "image/jpeg";
 const TAIL = 1.5;
+const LATIN = "U+0000-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212", LATIN_EXT = "U+0100-0130,U+0132-0151,U+0154-024F,U+1E00-1E9F";
 
 /**
  * @param spec    sahne modülü (build(T) ve isteğe bağlı size)
  * @param timing  timing.mjs çıktısı · audio: ses dosyası ya da null (sessiz taslak)
  * @param mode    "video" | "denetle" | "kareler" (frames: saniyeler)
  */
-export async function run({ spec, specPath, name, timing, audio: mp3 = null, outDir, mode = "video", frames = null, style = 1, size, lang = "tr", maxMB = 9.5, theme: themeName, look: lookArg, fps: FPS = 30 }) {
+export async function run({ spec, specPath, name, timing, audio: mp3 = null, outDir, mode = "video", frames = null, style = 1, size, lang = "tr", maxMB = 9.5, theme: themeName, look: lookArg, fps: FPS = 30, music: musicArg, compat: compatArg }) {
+// Uyum düzeyi: 1.1 = eski sahneler (çizim aynen korunur), 1.2+ = düzeltmeler açık (yazı tiplerinde "ı"). CLI yeni sahnede 1.2 verir.
+const compat = compatArg ?? spec.compat ?? 1.1;
 const [W, H] = size ?? spec.size ?? [1280, 720];
 const lint = mode === "denetle", framesArg = mode === "kareler" ? frames : null;
 
@@ -41,6 +46,17 @@ T.w = (phrase, offset = 0, after = 0) => {
 // build(T) ya bir öğe listesi ya da { scene, camera, sketch, bg } döndürür (kamera/el çizimi isteğe bağlı).
 // Tema (isteğe bağlı): palet, zemin, yazı tipi, görünüm ve varsayılan geçiş. build ikinci değişken olarak takımı alır.
 const theme = themeOf(themeName ?? spec.theme), kit = kitOf(theme, [W, H]);
+// Müzik (isteğe bağlı): { src, gain, duck, start }. Vuruşlar dosyadan hesaplanır; build içinde kit.beat.snap(t) ile kesimler ritme oturur.
+const musicSpec = musicArg ?? spec.music ?? null, music = musicSpec ? { ...(typeof musicSpec === "string" ? { src: musicSpec } : musicSpec) } : null;
+let beats = [];
+if (music) {
+  music.file = resolve(dirname(specPath), music.src);
+  const info = detectBeats(music.file, { start: music.start ?? 0 }), len = audioDuration(music.file) - (music.start ?? 0);
+  // Müzik videodan kısaysa başa sarar: vuruş ızgarası da her turda yinelenir.
+  for (let k = 0; k * len < timing.duration + TAIL && info.beats.length; k++) for (const b of info.beats) if (b < len && b + k * len <= timing.duration + TAIL) beats.push(Math.round((b + k * len) * 1000) / 1000);
+  kit.beat = beatKit({ ...info, beats });
+  if (mode === "video") console.log(`müzik: ${info.bpm} vuruş/dk, ${beats.length} vuruş, güven ${info.confidence}`);
+} else kit.beat = beatKit(null);
 const built = spec.build(T, kit);
 const scene = Array.isArray(built) ? built : built.scene;
 const extras = Array.isArray(built) ? {} : built;
@@ -51,6 +67,8 @@ for (const o of scene) if (["photo", "frame", "disc"].includes(o.type)) {
   if (!images[file]) images[file] = `data:${mimeOf(file)};base64,${readFileSync(file).toString("base64")}`;
   o.img = file;
 }
+// Derinlik haritası dosyası (depth: { src }) da gömülür.
+for (const o of scene) if (o.depth?.src) { const file = resolve(dirname(specPath), o.depth.src); images[file] ??= `data:${mimeOf(file)};base64,${readFileSync(file).toString("base64")}`; o.depth.img = file; }
 for (const o of scene) if (o.type === "image") {
   const file = resolve(dirname(specPath), o.src);
   const ext = file.split(".").pop().toLowerCase();
@@ -71,19 +89,21 @@ const look = lookOf(lookArg ?? extras.look, theme), bg = extras.bg ?? theme?.col
 // Ek yazı tipleri: yalnız sahnede ya da temada adı geçen aile gömülür.
 const used = JSON.stringify([scene, theme?.fonts ?? {}]);
 const extraFonts = Object.entries(FONTS).filter(([fam]) => used.includes(`"${fam}"`)).flatMap(([fam, [pk, file, wts]]) => ["latin", "latin-ext"].flatMap((sub) => wts.map((wt) =>
-  `@font-face { font-family: ${fam}; font-weight: ${wt}; src: url(data:font/woff2;base64,${readFileSync(join(pkg(pk), "files", `${file}-${sub}-${wt}-normal.woff2`)).toString("base64")}); unicode-range: ${sub === "latin" ? "U+0000-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212" : "U+0100-0130,U+0132-0151,U+0154-024F,U+1E00-1E9F"}; }`)));
+  `@font-face { font-family: ${fam}; font-weight: ${wt}; src: url(data:font/woff2;base64,${readFileSync(join(pkg(pk), "files", `${file}-${sub}-${wt}-normal.woff2`)).toString("base64")}); unicode-range: ${sub === "latin" ? LATIN : LATIN_EXT}; }`)));
+// Eski aralıkta "ı" (U+0131) latin-ext dosyasına düşüyordu ama o harf latin dosyasındadır: el yazısında başka yazı tipinden geliyordu.
+const RANGE = (sub) => (compat >= 1.2 ? (sub === "latin" ? LATIN : LATIN_EXT) : sub === "latin" ? "U+0000-00FF" : "U+0100-024F");
 
 // Stil 2: ince kontur, kart gölgesi, degrade zemin ve yuvarlak olmayan yazı tipi (runtime.js, S2).
 // MK_STYLE=2 ortam değişkeniyle açılır; varsayılan 1, yayındaki eski videolar aynı çıksın diye.
 const STYLE = style;
 const html = `<!doctype html><html><head><meta charset="utf-8"><style>
 @font-face { font-family: MK; src: url("file:///System/Library/Fonts/${STYLE === 2 ? "SFNS.ttf" : "SFNSRounded.ttf"}"); }
-${["latin", "latin-ext"].flatMap((sub) => [400, 700].map((wt) => `@font-face { font-family: MKHand; font-weight: ${wt}; src: url(data:font/woff2;base64,${readFileSync(join(pkg("@fontsource/kalam"), "files", `kalam-${sub}-${wt}-normal.woff2`)).toString("base64")}); unicode-range: ${sub === "latin" ? "U+0000-00FF" : "U+0100-024F"}; }`)).join("\n")}
-${["latin", "latin-ext"].flatMap((sub) => [600, 800].map((wt) => `@font-face { font-family: MKDisplay; font-weight: ${wt}; src: url(data:font/woff2;base64,${readFileSync(join(pkg("@fontsource/fraunces"), "files", `fraunces-${sub}-${wt}-normal.woff2`)).toString("base64")}); unicode-range: ${sub === "latin" ? "U+0000-00FF" : "U+0100-024F"}; }`)).join("\n")}
+${["latin", "latin-ext"].flatMap((sub) => [400, 700].map((wt) => `@font-face { font-family: MKHand; font-weight: ${wt}; src: url(data:font/woff2;base64,${readFileSync(join(pkg("@fontsource/kalam"), "files", `kalam-${sub}-${wt}-normal.woff2`)).toString("base64")}); unicode-range: ${RANGE(sub)}; }`)).join("\n")}
+${["latin", "latin-ext"].flatMap((sub) => [600, 800].map((wt) => `@font-face { font-family: MKDisplay; font-weight: ${wt}; src: url(data:font/woff2;base64,${readFileSync(join(pkg("@fontsource/fraunces"), "files", `fraunces-${sub}-${wt}-normal.woff2`)).toString("base64")}); unicode-range: ${RANGE(sub)}; }`)).join("\n")}
 ${extraFonts.join("\n")}
 html,body{margin:0;background:#F7F1E3} svg{display:block;font-family:${theme?.fonts?.body ? theme.fonts.body + "," : ""}MK,"SF Pro Rounded",system-ui,sans-serif}
 </style></head><body><svg id="stage" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"></svg>
-<script>window.MK_SCENE = ${JSON.stringify(scene)}; window.MK_CAMERA = ${JSON.stringify(extras.camera ?? null)}; window.MK_SKETCH = ${JSON.stringify(extras.sketch ?? false)}; window.MK_BG = ${JSON.stringify(bg)}; window.MK_THEME = ${JSON.stringify(theme)}; window.MK_LOOK = ${JSON.stringify(look)}; window.MK_TRANS = ${JSON.stringify(extras.transitions ?? [])}; window.MK_LANG = ${JSON.stringify(lang)}; window.MK_WORDS = ${JSON.stringify(timing.words ?? [])}; window.MK_STYLE = ${STYLE}; window.MK_SIZE = ${JSON.stringify([W, H])}; window.MK_ICONS = ${JSON.stringify(icons)}; window.MK_IMAGES = ${JSON.stringify(images)};</script>
+<script>window.MK_SCENE = ${JSON.stringify(scene)}; window.MK_CAMERA = ${JSON.stringify(extras.camera ?? null)}; window.MK_SKETCH = ${JSON.stringify(extras.sketch ?? false)}; window.MK_BG = ${JSON.stringify(bg)}; window.MK_THEME = ${JSON.stringify(theme)}; window.MK_LOOK = ${JSON.stringify(look)}; window.MK_TRANS = ${JSON.stringify(extras.transitions ?? [])}; window.MK_LANG = ${JSON.stringify(lang)}; window.MK_BEATS = ${JSON.stringify(beats)}; window.MK_WORDS = ${JSON.stringify(timing.words ?? [])}; window.MK_STYLE = ${STYLE}; window.MK_SIZE = ${JSON.stringify([W, H])}; window.MK_ICONS = ${JSON.stringify(icons)}; window.MK_IMAGES = ${JSON.stringify(images)};</script>
 <script>${readFileSync(join(here, "runtime.js"), "utf8")}</script><script>${readFileSync(join(here, "fx.js"), "utf8")}</script></body></html>`;
 
 const browser = await launchBrowser();
@@ -167,8 +187,10 @@ if (framesArg) {
 
 const total = timing.duration + TAIL;
 const out = join(outDir, `${name}.mp4`);
-const ff = spawn(ffmpegPath, ["-v", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-", ...(mp3 ? ["-i", mp3] : ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono"]),
-  "-filter_complex", "[1:a]apad=pad_dur=1.0[a]", "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-preset", "slow", "-crf", "24", "-tune", "animation",
+// Ses: anlatım + (varsa) müzik + efekt sesleri. Hiçbiri yoksa zincir 1.2 ile aynıdır.
+const snd = audioArgs({ narration: mp3, music, total, sounds: collectSounds({ scene, extras, theme, resolveFile: (p) => resolve(dirname(specPath), p) }) });
+const ff = spawn(ffmpegPath, ["-v", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-", ...snd.inputs,
+  "-filter_complex", snd.filter, "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-preset", "slow", "-crf", "24", "-tune", "animation",
   "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k", "-t", total.toFixed(2), "-movflags", "+faststart", out], { stdio: ["pipe", "inherit", "inherit"] });
 const n = Math.ceil(total * FPS);
 const started = Date.now();

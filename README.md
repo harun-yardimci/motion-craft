@@ -12,6 +12,7 @@ node bin/motionkit.mjs sahne.mjs --metin anlatim.txt --ses anlatim.mp3 --boyut 1
 - **Girdi:** sahne dosyası (`build(T)`), anlatım metni, isteğe bağlı ses ve kelime zamanları. Ses yoksa süreler harf hızından tahmin edilir, video sessiz çıkar.
 - **Denetim:** taşan yazı, çakışan yazı, 3 saniyeden uzun boş sahne. Kare tabakasına göz denetimi ayrıca şarttır.
 - **Öğeler ve kurallar:** [KILAVUZ.md](KILAVUZ.md).
+- **Ses:** efekt sesleri sentezlenir, müzikten ritim çıkarılır, kesimler vuruşa oturur (`sfx`, `music`, `kit.beat`).
 - **Hareket, geçiş, tema:** `node bin/motionkit.mjs --liste` adları sayar; `ornek/vitrin.mjs` hepsini bir arada gösterir (`--tema neon` gibi bir temayla yeniden dene).
 
 ## Kullanan projeler

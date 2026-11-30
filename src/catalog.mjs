@@ -1,13 +1,16 @@
 // Ad kataloğu: `motionkit --liste` ve sahne yazan ajanlar için. Hareket adları fx.js ile aynı olmalı
 // (ornek/vitrin.mjs her birini kullanır; yanlış ad yüklenirken hata verir).
 import { LOOKS, THEMES } from "./themes.mjs";
+import { SFX } from "./audio.mjs";
 export const catalog = {
   "temalar (theme / --tema)": Object.keys(THEMES),
   "görünümler (look / --gorunum)": Object.keys(LOOKS),
   "geçişler (transitions[].type)": ["fade", "wipe", "push", "whip", "cover", "zoom", "blur", "iris", "clock", "blinds", "dissolve", "flash", "dip", "punch", "glitch", "leak"],
   "giriş/çıkış (in / out)": ["fade", "rise", "drop", "slideRight", "slideLeft", "pop", "zoom", "stamp", "blur", "spin", "flip", "swing", "wipe", "iris"],
   "vurgu (emph[].fx)": ["pulse", "shake", "wiggle", "bounce", "tada", "flash", "nod"],
-  "döngü (loop)": ["float", "breathe", "sway", "drift", "blink"],
+  "döngü (loop)": ["float", "breathe", "sway", "drift", "blink", "beat"],
+  "efekt sesi (sfx / sounds[].name)": Object.keys(SFX),
+  "derinlik (depth)": ["floor", "center", "sphere", "{ src }"],
   "ton (tone)": ["mono", "sepia", "faded", "vivid", "dim", "invert"],
   "yazı hareketi (kinetic.fx)": ["rise", "drop", "fade", "pop", "blur", "slide", "reveal", "type", "track"],
   "altyazı görünümü (caption.look)": ["pop", "box", "karaoke", "build"],

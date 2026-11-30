@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 1.3.0 (30 Kasım 2026)
+- **Efekt sesleri** (`src/audio.mjs`): 13 ses ffmpeg ile sentezlenir, dosya dağıtılmaz (whoosh, swish, impact, pop, tick, ding, glitch, riser, shimmer, thud, air, shutter, type). `sfx: true` geçişlere kendi sesini verir; öğede `sfx: "pop"`, sahnede `sounds: [{ at, name | src, gain }]`.
+- **Müzik:** `export const music = { src, gain, duck, start }` ya da `--muzik`. Anlatım konuşurken kısılır, kısaysa başa sarar, sonda söner.
+- **Ritim:** müzikten tempo ve vuruş zamanları hesaplanır. `kit.beat.snap(t, tolerans)` kesimi en yakın vuruşa oturtur; `kit.beat.beats`, `.bpm`, `.between(t0, t1)`; öğede `loop: "beat"` her vuruşta hafif büyür.
+- **Derinlik (2.5D):** `photo`, `frame`, `disc` için `depth: "floor" | "center" | "sphere" | { src }`. Fotoğraf derinlik haritasına göre hafifçe bükülür; model kullanılmaz.
+- **Uyum düzeyi:** `--uyum` / `export const compat` / `run({ compat })`. 1.2 ve üstünde `MKHand` ve `MKDisplay` yazı tiplerinde "ı" doğru dosyadan gelir (eskiden başka yazı tipine düşüyordu). CLI yeni sahnede 1.2 verir; `run()` doğrudan çağrılırsa varsayılan 1.1'dir, yani bağdaştırıcılar değişene kadar eski sahneler aynı çizilir.
+- Ses, müzik ve efekt kullanmayan videonun ses zinciri 1.2 ile aynıdır.
+
 ## 1.2.0 (30 Kasım 2026)
 Hareket katmanı (`src/fx.js`) ve temalar (`src/themes.mjs`). Hepsi isteğe bağlı: yeni alanları kullanmayan sahne eskisi gibi çizilir (iki eski örnekte 22 kareden 17'si bayt bayt aynı; kalan 5'i dönen fotoğraflı karelerdir ve eski motorun kendi iki koşusu arasında da aynı ölçüde, 70 dB üstü, oynar).
 - **Geçişler:** `transitions: [{ at, type }]` ile 16 sahne geçişi: fade, wipe, push, whip, cover, zoom, blur, iris, clock, blinds, dissolve, flash, dip, punch, glitch, leak. Kamera altında da ekran uzayında çalışır.

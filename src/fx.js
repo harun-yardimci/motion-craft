@@ -62,6 +62,8 @@
     float: (q, a) => ({ dy: (a.amp ?? 8) * Math.sin(q) }), breathe: (q, a) => ({ sc: 1 + (a.amp ?? 0.025) * Math.sin(q) }),
     sway: (q, a) => ({ rot: (a.amp ?? 2) * Math.sin(q) }), drift: (q, a) => ({ dx: (a.amp ?? 10) * Math.sin(q), dy: (a.amp ?? 10) * 0.6 * Math.cos(q * 0.7) }),
     blink: (q) => ({ op: 0.55 + 0.45 * Math.cos(q) }),
+    // beat: müziğin her vuruşunda küçük bir büyüme (müzik verilmişse; window.MK_BEATS).
+    beat: (q, a, t) => { const B = window.MK_BEATS ?? []; let b = -1e9; for (const x of B) { if (x > t) break; b = x; } return { sc: 1 + (a.amp ?? 0.06) * Math.exp(-(t - b) * (a.decay ?? 9)) }; },
   };
   const TONE = { mono: "grayscale(1)", sepia: "sepia(0.85) contrast(1.05)", faded: "saturate(0.6) contrast(0.9) brightness(1.08)", vivid: "saturate(1.4) contrast(1.08)", dim: "brightness(0.55)", invert: "invert(1)" };
   const spec = (v, key = "fx") => (typeof v === "string" ? { [key]: v } : v);
@@ -82,11 +84,42 @@
       if (p < 1) { const d = need(PRE, a.fx, "çıkış hareketi")(1 - E.outCubic(p), a); add(st, { op: clamp(p * 2.5), ...d }, -1); }
     }
     for (const a0 of o.emph ?? []) { const a = spec(a0), dur = a.dur ?? EMPH_DUR[a.fx] ?? 0.5, p = (t - (a.at ?? t0)) / dur; if (p > 0 && p < 1) add(st, need(EMPH, a.fx, "vurgu")(p, a)); }
-    if (o.loop) { const a = spec(o.loop); add(st, need(LOOP, a.fx, "döngü")(((t - t0) / (a.period ?? 3.2)) * 2 * Math.PI + (a.phase ?? 0), a)); }
+    if (o.loop) { const a = spec(o.loop); add(st, need(LOOP, a.fx, "döngü")(((t - t0) / (a.period ?? 3.2)) * 2 * Math.PI + (a.phase ?? 0), a, t)); }
     return st;
   }
   // Öğe çizildikten sonra: hareket varsa öğeyi bir sarmalayıcıya alıp dönüşümü kutusunun ortasından uygular.
+  // ── Fotoğrafta derinlik (2.5D) ────────────────────────────────────────────────────────────
+  // depth: "floor" | "center" | "sphere" | { type, amp, period, x, y, focus, … } | { src: gri derinlik haritası }.
+  // Beyaz = yakın. Fotoğraf, derinlik haritasıyla çarpılmış küçük bir kaydırmayla bükülür: yakın yerler çok,
+  // uzak yerler az oynar ve kamera hafifçe yer değiştiriyormuş gibi görünür. Model yok; harita ya hazır biçimdir ya dosya.
+  function depthMap(o, D) {
+    if (D.img) return window.MK_IMAGES[D.img];
+    const key = JSON.stringify([D.type, D.cx, D.cy, D.r, D.horizon, o.sx, o.sy, o.sr, o.size]), cache = (window.__mkDepth ??= {}); if (cache[key]) return cache[key];
+    const n = 256, cv = document.createElement("canvas"); cv.width = cv.height = n; const cx = cv.getContext("2d"), im = cx.createImageData(n, n), [iw, ih] = o.size ?? [1, 1], sm = (x) => x * x * (3 - 2 * x);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const u = (i + 0.5) / n, v = (j + 0.5) / n; let d;
+      if (D.type === "floor") { const hz = D.horizon ?? 0.35; d = v < hz ? 0 : sm((v - hz) / (1 - hz)); }
+      else if (D.type === "center") d = sm(clamp(1 - Math.hypot((u - (D.cx ?? 0.5)) * iw, (v - (D.cy ?? 0.5)) * ih) / ((D.r ?? 0.45) * Math.max(iw, ih))));
+      else if (D.type === "sphere") { const rr = Math.hypot((u - (D.cx ?? o.sx ?? 0.5)) * iw, (v - (D.cy ?? o.sy ?? 0.5)) * ih) / ((D.r ?? o.sr ?? 0.5) * iw); d = rr >= 1 ? 0 : Math.sqrt(1 - rr * rr); }
+      else throw new Error(`derinlik biçimi yok: "${D.type}" (olanlar: floor, center, sphere ya da { src })`);
+      const k = (j * n + i) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = Math.round(d * 255); im.data[k + 3] = 255;
+    }
+    cx.putImageData(im, 0, 0); return (cache[key] = cv.toDataURL("image/png"));
+  }
+  function depth(o, t, g) {
+    const im = g.querySelector("image"); if (!im) return;
+    const D = spec(o.depth, "type"), amp = D.amp ?? 14, q = ((t - (o.show?.[0] ?? 0)) / (D.period ?? 7)) * 2 * Math.PI + (D.phase ?? 0), ax = (D.x ?? 1) * Math.sin(q), ay = (D.y ?? 0.4) * Math.cos(q), f = D.focus ?? 0.5;
+    const [x, y, w, h] = ["x", "y", "width", "height"].map((k) => Number(im.getAttribute(k))), id = `mkz${uid++}`, wg = document.createElementNS(NS, "g");
+    im.parentNode.insertBefore(wg, im); wg.appendChild(im);
+    const fl = el("filter", { id, filterUnits: "userSpaceOnUse", x, y, width: w, height: h, "color-interpolation-filters": "sRGB" }, el("defs", {}, wg));
+    el("feImage", { href: depthMap(o, D), x, y, width: w, height: h, preserveAspectRatio: "none", result: "d" }, fl);
+    el("feColorMatrix", { in: "d", type: "matrix", values: `${ax} 0 0 0 ${0.5 - ax * f}  ${ay} 0 0 0 ${0.5 - ay * f}  0 0 0 0 0  0 0 0 0 1`, result: "m" }, fl);
+    el("feDisplacementMap", { in: "SourceGraphic", in2: "m", scale: amp * 2, xChannelSelector: "R", yChannelSelector: "G" }, fl);
+    // Kenarda açılan boşluğu kapatmak için görsel, kaydırma payı kadar büyütülür.
+    wg.setAttribute("filter", `url(#${id})`); wg.setAttribute("transform", about(x + w / 2, y + h / 2, 1 + (2.2 * amp) / Math.min(w, h)));
+  }
   function after(o, t, g) {
+    if (o.depth) depth(o, t, g);
     if (!o.in && !o.out && !o.emph && !o.loop && !o.tone) return;
     const st = motion(o, t), moved = Math.abs(st.dx) + Math.abs(st.dy) + Math.abs(st.rot) + Math.abs(st.sc - 1) + Math.abs(st.sx - 1) > 1e-4;
     if (st.op < 0.999) g.setAttribute("opacity", Number(g.getAttribute("opacity")) * clamp(st.op));
