@@ -40,14 +40,14 @@ export function collectSounds({ scene, extras, theme, resolveFile }) {
 
 // ffmpeg ses bölümü: girdiler (anlatım ya da sessizlik hep 1. girdi; müzik ve dosya efektleri ardından) + filter_complex → [a].
 export function audioArgs({ narration, sounds, music, total }) {
-  const inputs = narration ? ["-i", narration] : ["-f", "lavfi", "-i", `anullsrc=r=${SR}:cl=mono`], parts = ["[1:a]aresample=44100,apad=pad_dur=1.0[nar]"], mix = [];
+  const inputs = narration ? ["-i", narration] : ["-f", "lavfi", "-i", `anullsrc=r=${SR}:cl=mono`], parts = ["[1:a]aresample=44100,apad[nar]"], mix = [];
   let n = 2, narOut = "[nar]";
   if (music) {
     inputs.push("-stream_loop", "-1", "-ss", String(music.start ?? 0), "-i", music.file);
     const g = music.gain ?? 0.22, fade = `afade=t=in:d=${music.fadeIn ?? 0.6},afade=t=out:st=${Math.max(0, total - (music.fadeOut ?? 1.4)).toFixed(2)}:d=${music.fadeOut ?? 1.4}`;
     parts.push(`[${n}:a]aresample=44100,aformat=channel_layouts=mono,atrim=0:${total.toFixed(2)},volume=${g},${fade}[mus0]`);
     // Anlatım konuşurken müzik kısılır (yan zincir sıkıştırma); anlatım yoksa ya da duck: false ise dokunulmaz.
-    if (narration && music.duck !== false) { parts.push("[nar]asplit=2[nar1][nar2]", `[mus0][nar2]sidechaincompress=threshold=0.02:ratio=${music.duck ?? 6}:attack=15:release=450[mus]`); narOut = "[nar1]"; mix.push("[mus]"); } else mix.push("[mus0]");
+    if (narration && music.duck !== false) { parts.push("[nar]asplit=2[nar1][nar2]", `[mus0][nar2]sidechaincompress=threshold=0.02:ratio=${typeof music.duck === "number" ? music.duck : 6}:attack=15:release=450[mus]`); narOut = "[nar1]"; mix.push("[mus]"); } else mix.push("[mus0]");
     n++;
   }
   sounds.forEach((s, i) => {
@@ -66,7 +66,7 @@ export function audioArgs({ narration, sounds, music, total }) {
 export function detectBeats(file, { start = 0, duration = 180 } = {}) {
   const sr = 11025, r = spawnSync(ffmpegPath, ["-v", "error", "-ss", String(start), "-t", String(duration), "-i", file, "-ac", "1", "-ar", String(sr), "-f", "f32le", "-"], { maxBuffer: 1 << 28 });
   if (r.status !== 0 || !r.stdout.length) throw new Error(`müzik okunamadı: ${file}`);
-  const pcm = new Float32Array(r.stdout.buffer, r.stdout.byteOffset, Math.floor(r.stdout.length / 4)), hop = 256, win = 1024, fps = sr / hop, n = Math.max(0, Math.floor((pcm.length - win) / hop));
+  const len4 = Math.floor(r.stdout.length / 4), pcm = new Float32Array(r.stdout.buffer.slice(r.stdout.byteOffset, r.stdout.byteOffset + len4 * 4)), hop = 256, win = 1024, fps = sr / hop, n = Math.max(0, Math.floor((pcm.length - win) / hop));
   // Zarf: alçak (davul) ve tüm bant enerjisinin karede artışı. Alçak bant tek kutuplu süzgeçle ayrılır.
   const env = new Float32Array(n); let lp = 0, prevLo = 0, prevAll = 0;
   for (let i = 0; i < n; i++) {
