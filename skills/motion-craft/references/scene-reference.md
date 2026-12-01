@@ -16,12 +16,15 @@ export function build(T, kit) {
   };
 }
 ```
-`build` may also return the element list alone. Paths (`src`, `audio`) are relative to the scene file.
+`build` may also return the element list alone. Paths (`src`, `audio`) are relative to the scene file. `narration.words` is a list of `[word, start, end]` or the path of a `.json`, `.srt` or `.vtt` file holding them.
+
+Coordinates are pixels on the canvas, origin top-left. Where `x, y` sits on an element differs by type; the tables say so.
 
 ## Time
 - `T("part of a sentence", +offset)` is the start of the sentence containing that text (case-insensitive). If the text occurs in two sentences the first wins, so pick a distinctive part.
 - `T.w("two three words", +offset, after)` is the moment those words are spoken. Needs word times. A word matches by prefix, so `T.w("planet")` also finds "planets".
-- `T.end` is the end of the narration. The video runs 1.5 s longer.
+- `T.end` is the end of the narration. A narrated video runs 1.5 s past it; a video without narration (`--duration 8`) is exactly that long and `T.end` is its end.
+- In a draft (text only) word times are estimated from the text, so `T.w`, captions and `sync` already work; they move when the real voice arrives.
 - A phrase that is not in the narration is an error, which is the point: the scene cannot drift from the script.
 
 ## Every element
@@ -49,8 +52,8 @@ export function build(T, kit) {
 | `photo` | `src, from: [focusX, focusY, zoom], to, scrim: left/right/bottom/full, dim, credit, creditY, creditSize, depth` full-screen photo with a slow push or pan from `from` to `to` (focus is 0–1 of the image) |
 | `frame` | `src, x, y, w, h, rx, from, to, label, credit, stroke, width, depth` photo card with a shadow |
 | `disc` | `src, x, y, r, sx, sy, sr, spin, light, halo, ring, credit, depth` round object (planet, coin, lens). `sx, sy, sr` are the centre and radius of the circle inside the source image, as fractions of its width |
-| `pin` | `x, y, lx, ly, text, color, size` pointer with a label at `lx, ly`. To lock it to a photo, give the photo an `id` and write `on: "id", u, v` (0–1 in the image); it then follows the pan, zoom and spin. Do not move a locked pin with `tx`/`ty` |
-| `glass` | `x, y, text, size, color, accent` dark glass label |
+| `pin` | `x, y, lx, ly, text, color, size` pointer at `x, y` with a label centred at `lx, ly`. To lock it to a photo, give the photo an `id` and write `on: "id", u, v` (0–1 in the image); it then follows the pan, zoom and spin. Do not move a locked pin with `tx`/`ty` |
+| `glass` | `x, y, text, size, color, accent` dark glass label, centred on `x, y` (keep `x` at least half the label's width from the edge) |
 | `stars` | `n` starfield background |
 | `image` | `src, x, y, w, h, fit, clip` plain image (logos, diagrams); no pan, no credit |
 
@@ -88,15 +91,19 @@ export function build(T, kit) {
 ## Text
 | Type | Fields |
 | --- | --- |
-| `text` | `text, x, y, size, weight, color, anchor: start/middle/end, font, tracking` |
-| `kinetic` | `text, x, y, size, by: word/char/line, fx, at, step, dur, maxWidth, maxHeight, sync, anchor, valign, keys, accent, marker, upper, leading` headline that arrives piece by piece. `keys: ["word"]` colors key words; `marker: true` draws a highlighter behind them. `sync: true` brings each word in when the narration says it (needs word times; the headline's words must occur in the narration in order). `maxHeight` shrinks the text until it fits the box |
+| `text` | `text, x, y, size, weight, color, anchor: start/middle/end, font, tracking` one line; `y` is its vertical centre, `anchor` (default `start`) says which end `x` is |
+| `kinetic` | `text, x, y, size, by: word/char/line, fx, at, step, dur, maxWidth, maxHeight, sync, anchor, valign, keys, accent, marker, upper, leading` headline that arrives piece by piece. `keys: ["word"]` colors key words; `marker: true` draws a highlighter behind them. `sync: true` brings each word in when the narration says it (needs word times; the headline's words must occur in the narration in order). `maxHeight` shrinks the text until it fits the box. `x` is the left edge, centre or right edge by `anchor` (default `start`); `y` is the centre of the first line, or of the whole block with `valign: "middle"`. `at` (default `show[0]`) is when the first piece starts, `step` the delay between pieces, `dur` how long each takes. Without `fx` the theme's text motion is used |
 | `caption` | no `look`: one-line classic caption. With `look: pop/box/karaoke/build`: short-video captions, word by word, `size, y, maxWords, maxChars, maxWidth, accent, plate, upper, keys` (needs word times) |
-| `lower` | `x, y, title, sub, size, accent` lower third |
-| `chip` | `text, x, y, size, fill, color` pill label |
+| `lower` | `x, y, title, sub, size, accent` lower third; `x, y` is its top-left corner, `size` the title size. The plate is always dark with light text, in every theme |
+| `chip` | `text, x, y, size, fill, color, anchor` pill label, vertically centred on `y`; `x` is its left edge unless `anchor: "middle"` |
 | `write` | `text, x, y, size, write: [t0, duration], font, tilt, pen` handwriting that is written out |
-| `counter` | `from, to, count: [t0, t1], decimals, prefix, suffix, plain, x, y, size` number that counts |
+| `counter` | `from, to, count: [t0, t1], decimals, prefix, suffix, plain, x, y, size, anchor` number that counts; centred on `x, y` unless `anchor: "start"` or `"end"` |
 
-Fonts: `kit.font.display` (serif display), `.sans`, `.geo`, `.mono`, `.poster`, `.hand`. On a dark background use the display font in white with `shadow: true`.
+**Fitting text of unknown length.** `size` is the largest the text may be. It is wrapped at `maxWidth` first; if the lines are then taller than `maxHeight`, the size goes down in small steps (to `minScale`, default 0.4 of `size`) and it is wrapped again. To fill a box, give a generous `size`.
+
+**Captions need word times.** With a recording, pass the TTS word times or `--words subs.srt`. Without them the engine prints a warning and draws no caption. In a text-only draft the estimated word times are used.
+
+Fonts: `kit.font.display` (the theme's headline face: a serif in most themes, a condensed poster face in `newspaper` and `poster`, a geometric sans in `neon`, `technical` and `pastel`), `.sans`, `.geo`, `.mono`, `.poster`, `.hand`. On a dark background use the display font in white with `shadow: true`.
 
 ## Charts and diagrams
 | Type | Fields |
@@ -117,7 +124,7 @@ Fonts: `kit.font.display` (serif display), `.sans`, `.geo`, `.mono`, `.poster`, 
 | `icon` | `name, x, y, size, color, weight, badge` a Phosphor icon by name. Not for people or real objects |
 | `cross` | `x, y, w, draw` a cross-out |
 | `spotlight` | `x, y, r` (or `w, h, rx`, or `on, u, v`), `dim, feather` darkens everything outside a region |
-| `mark` | `kind: underline/circle/box/strike/highlight, x, y, w, h, at, dur, color` hand-drawn emphasis around a target box |
+| `mark` | `kind: underline/circle/box/strike/highlight, x, y, w, h, at, dur, color` hand-drawn emphasis around a box you give by hand (`x, y` top-left). For a word inside a `kinetic` headline, whose position you do not know, use `keys` with `marker: true` instead |
 | `burst` | `x, y, r, n, at, kind: lines/ring` accent burst |
 | `particles` | `kind: dust/snow/rain/embers/confetti/bokeh, n, color, speed`. Do not run particles over a counter or a headline |
 

@@ -13,7 +13,6 @@ const here = dirname(fileURLToPath(import.meta.url));
 // Package folder: some packages do not expose package.json, so node_modules is searched upward instead of using require.resolve.
 const pkg = (name) => { for (let d = here; ; d = dirname(d)) { const p = join(d, "node_modules", name); if (existsSync(p)) return p; if (dirname(d) === d) throw new Error(`package not installed: ${name}`); } };
 const mimeOf = (f) => ({ png: "image/png", webp: "image/webp" })[f.split(".").pop().toLowerCase()] ?? "image/jpeg";
-const TAIL = 1.5;
 const LATIN = "U+0000-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212", LATIN_EXT = "U+0100-0130,U+0132-0151,U+0154-024F,U+1E00-1E9F";
 
 /**
@@ -21,9 +20,10 @@ const LATIN = "U+0000-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2000-206F,U
  * @param timing  output of timing.mjs · audio: audio file or null (silent draft)
  * @param mode    "video" | "lint" | "frames" (frames: seconds) | "preview" (preview page with sound) | "signature" (SVG digest at the frames times).
  *                The earlier names "denetle", "kareler", "onizle", "iz" still work and keep the earlier output file names.
+ * @param tail    seconds the video runs past the end of the narration (default 1.5; 0 for a video of exact length)
  * @param workers number of parallel pages for video capture (only at compat 1.3+ or in a scene that does not use dyn)
  */
-export async function run({ spec, specPath, name, timing, audio: mp3 = null, outDir, mode = "video", frames = null, style = 1, size, lang = "tr", maxMB = 9.5, theme: themeName, look: lookArg, fps: FPS = 30, music: musicArg, compat: compatArg, workers = 1 }) {
+export async function run({ spec, specPath, name, timing, audio: mp3 = null, outDir, mode = "video", frames = null, style = 1, size, lang = "tr", maxMB = 9.5, theme: themeName, look: lookArg, fps: FPS = 30, music: musicArg, compat: compatArg, workers = 1, tail: TAIL = 1.5 }) {
 // Compat level: 1.1 = old scenes (drawing kept exactly as is), 1.2+ = fixes on ("ı" in fonts). The CLI passes 1.2 for new scenes.
 const compat = compatArg ?? spec.compat ?? 1.1;
 const [W, H] = size ?? spec.size ?? [1280, 720];
@@ -35,6 +35,7 @@ if (!["video", "lint", "frames", "preview", "signature"].includes(mode)) bad(`un
 if (!(Number.isInteger(workers) && workers >= 1 && workers <= 16)) bad(`invalid parallel page count: ${workers} (1–16)`);
 if (![W, H].every((v) => Number.isInteger(v) && v >= 16 && v <= 8192)) bad(`invalid size: ${W}x${H} (integers from 16 to 8192)`);
 if (mode === "video" && (W % 2 || H % 2)) bad(`size must be even (the video encoder rejects odd numbers): ${W}x${H}`);
+if (!(TAIL >= 0 && TAIL <= 30)) bad(`invalid tail: ${TAIL}`);
 if (!(FPS > 0 && FPS <= 120)) bad(`invalid fps: ${FPS}`);
 if (!(compat >= 1)) bad(`invalid compat level: ${compat}`);
 if (!(timing?.duration >= 0) || !Array.isArray(timing.cues)) bad("invalid timing: expected the output of timingOf()");
@@ -120,6 +121,7 @@ for (const o of scene) if (o.type === "icon") {
   if (!existsSync(file)) throw new Error(`icon not found: ${o.name} (${w})`);
   icons[key] = readFileSync(file, "utf8").replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
 }
+if (scene.some((o) => o.type === "caption") && !timing.words?.length) console.warn("warning: the scene has a caption but the narration has no word times, so captions will not be drawn (give --words, or word times in narration.words)");
 // Sound events are collected in every mode: a wrong effect name or a missing audio file is caught in lint too.
 const sounds = collectSounds({ scene, extras, theme, resolveFile: (p) => resolve(dirname(specPath), p) });
 for (const s of sounds) if (s.src && !existsSync(s.src)) bad(`sound effect file not found: ${s.src}`);

@@ -10,11 +10,13 @@
 | `--frames` | composition, crops, legibility, the look | motion and audio |
 | watching the MP4 | audio sync, effect levels, music ducking, pacing | - |
 
-Lint samples every 0.25 s. Text inside a layer that is sliding during a transition is not counted as overflow, and the words of one kinetic or caption block are not counted as overlapping each other.
+**Outputs** land in `./out` of the directory you run from (or `--out`): `<name>.mp4`, `<name>-preview.html`, `<name>-frames.png` plus one `<name>-frame-<t>.jpg` per time, and `<name>.srt` with `--subtitles`. The contact sheet lists frames in the order given, two per row for landscape and four per row for vertical, without time labels: keep your list of times next to it. A frame taken in the middle of a `dip` or `flash` transition is a plain black or white cell; that is the transition, not a failure.
+
+Lint samples every 0.25 s. A value that changes (a counter) can be reported once per sampled value; it is one problem. Text inside a layer that is sliding during a transition is not counted as overflow, and the words of one kinetic or caption block are not counted as overlapping each other.
 
 ## Composition checklist
 - Vertical: nothing important in the top 12% or bottom 22%. Turn on the safe-area overlay in the preview (`G`). Raise credits with `creditY`.
-- Smallest body text: 22 px landscape, 40 px vertical. Headlines on dark photos: display font, white, `shadow: true`, or a `scrim` on the photo.
+- Smallest body text: 22 px landscape, 40 px vertical. Photo credits are exempt: they are drawn small at the bottom right on purpose (`creditSize`, `creditY` to adjust). Headlines on dark photos: display font, white, `shadow: true`, or a `scrim` on the photo.
 - One focal point per scene. If a label, a counter and a caption compete, drop one.
 - Credits readable but quiet; processed color or artist's impressions are labeled as such.
 - Portrait photo → `frame`, not a landscape `photo`. Small or grainy image → `disc` or `frame`, not full-screen.

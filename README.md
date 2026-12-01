@@ -229,12 +229,13 @@ node scripts/motion.mjs scene.mjs --audio vo.mp3 --words vo.json --subtitles
 node scripts/motion.mjs scene.mjs --size 1080x1920 --theme poster --music track.mp3
 node scripts/motion.mjs scene.mjs --duration 12                  # no narration
 node scripts/motion.mjs --list                                   # every theme, look, motion, transition and sound
+node scripts/motion.mjs --help                                   # every option
 ```
 
 | Option | Meaning |
 | --- | --- |
 | `--text`, `--audio`, `--words` | narration text, recording, and word times (`[[word, start, end]]` JSON, or `.srt`/`.vtt`) |
-| `--duration` | length in seconds for a video without narration |
+| `--duration` | exact length in seconds for a video without narration |
 | `--preview`, `--lint`, `--frames` | the three checks; without them the video is rendered |
 | `--workers N` | capture on N browser pages in parallel |
 | `--subtitles` | also write `<name>.srt` |

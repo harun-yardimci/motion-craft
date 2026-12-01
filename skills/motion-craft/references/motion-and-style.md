@@ -35,7 +35,7 @@ A film treatment over the whole frame: `look: "cinema"` or `{ preset: "cinema", 
 Presets: `clean`, `cinema`, `documentary`, `old-film`, `black-white`, `faded`, `vivid`, `cold`, `neon`, `vhs`, `light-leak`. `bloom` and `chroma` cost render time; measure on long videos.
 
 ## Themes
-`export const theme = "night"` (or `--theme`) sets palette, background, fonts, look and default transition together.
+`export const theme = "night"` (or `--theme`) sets palette, background, fonts, look and default transition together. What is applied without you asking: the palette and background, the body font, the look, the type of any transition written without `type`, and the motion of any `kinetic` written without `fx`. Element entrances are not automatic: write `in: kit.motion.in` to use the theme's.
 
 | Theme | Character |
 | --- | --- |
@@ -54,7 +54,7 @@ Presets: `clean`, `cinema`, `documentary`, `old-film`, `black-white`, `faded`, `
 `build(T, kit)` receives:
 - `kit.C`: the palette (`bg, ink, soft, accent, teal, red, yellow, green, purple, grid, chip, paper`). Take colors from here, not literals, so a theme change restyles the scene.
 - `kit.font`: `display, body, sans, geo, mono, poster, hand`.
-- `kit.safe`: `{ x, y, w, h }` the safe area (in vertical video it leaves room for platform UI).
+- `kit.safe`: `{ x, y, w, h }` the safe area. Landscape: a 6% margin on every side. Vertical: 6% at the sides, the top 12% and the bottom 22% left free for platform UI (for 1080×1920: `{ x: 65, y: 230, w: 950, h: 1267 }`).
 - `kit.W`, `kit.H`, `kit.motion` (the theme's default entrance, text motion and transition).
 - `kit.stagger(n, t0, step)`, `kit.beat` (see audio.md).
 

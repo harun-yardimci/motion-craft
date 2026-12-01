@@ -6,6 +6,9 @@ The project becomes **motion-craft**, an agent skill for Claude Code, Codex and 
 - **English everywhere:** documentation, CLI options, messages, lint output, theme and look names, code comments. The earlier Turkish names keep working: CLI options (`--denetle`, `--kareler`, …), `run()` modes (`denetle`, `kareler`, `onizle`, `iz`), themes (`gece`, `belgesel`, …) and looks (`sinema`, `eski-film`, …). Called with the earlier mode names, the engine also keeps the earlier output file names.
 - **Language:** the CLI defaults to `--lang en` (was `tr`); `run()` keeps `tr` as its default so existing callers are unaffected. Numbers in `counter` and `bars` follow the language (`1,234.5` in English, `1.234,5` in Turkish).
 - **Sync:** `sync.mjs` writes `VERSION.json` and replaces a copy made by an earlier version (`SURUM.json`).
+- **Drafts:** in a text-only draft the CLI estimates word times, so captions, `sync` and `T.w` work before the voice exists. A scene with a caption and no word times prints a warning instead of silently drawing nothing.
+- **Exact length:** a video without narration (`--duration 8`) is exactly that long (`run({ tail: 0 })`); narrated videos keep the 1.5 s tail.
+- `narration.words` in a scene may be a path to a `.json`, `.srt` or `.vtt` file. `--help` lists every option. `--subtitles` writes the `.srt` only when rendering.
 - The preview opens on Linux and Windows too.
 
 ## 1.5.0 (1 December 2026)

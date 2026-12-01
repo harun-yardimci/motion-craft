@@ -17,7 +17,10 @@ function silenceEnds(mp3) {
 
 export const DRAFT_CHARS_PER_SECOND = 17;
 
-export function timingOf({ text, duration, words, audio, lang = "tr" }) {
+// estimateWords: in a draft (no audio, no word times) also estimate a time for every word, so captions, kinetic sync
+// and T.w work before the voice exists. Off by default so that callers of earlier versions get the same result.
+export function timingOf({ text, duration, words, audio, lang = "tr", estimateWords = false }) {
+  if (words != null && !Array.isArray(words)) throw new Error("word times must be a list of [word, start, end] (a file path is accepted by the CLI: --words, or narration.words in the scene)");
   const sents = sentences(text);
   if (audio && !existsSync(audio)) throw new Error(`audio file not found: ${audio}`);
   if (duration != null && duration !== 0 && !(duration > 0)) throw new Error(`invalid duration: ${duration}`);
@@ -29,7 +32,9 @@ export function timingOf({ text, duration, words, audio, lang = "tr" }) {
   if (!audio && !words?.length) {
     let t = 0;
     const cues = sents.map((s) => { const start = Math.round(t * 100) / 100; t += s.length / DRAFT_CHARS_PER_SECOND + 0.3; return { text: s, start, end: Math.round(t * 100) / 100 }; });
-    return { duration: Math.round(t * 100) / 100, cues, draft: true };
+    const out = { duration: Math.round(t * 100) / 100, cues, draft: true };
+    if (estimateWords) out.words = cues.flatMap((c) => { const toks = c.text.split(/\s+/).filter(Boolean), total = toks.reduce((n, w) => n + w.length + 1, 0), span = c.end - c.start - 0.3; let at = c.start; return toks.map((w) => { const d = ((w.length + 1) / total) * span, r = [w, Math.round(at * 100) / 100, Math.round((at + d * 0.9) * 100) / 100]; at += d; return r; }); });
+    return out;
   }
   if (Array.isArray(words) && words.length) {
     for (const w of words) if (!Array.isArray(w) || typeof w[0] !== "string" || !Number.isFinite(w[1])) throw new Error(`invalid word timing: ${JSON.stringify(w)} (expected [word, start, end])`);

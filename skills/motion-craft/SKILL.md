@@ -17,7 +17,7 @@ The engine lives in `scripts/` (paths below are relative to this skill). Run `cd
 2. **Get the narration and its timing.** Best: an audio file plus word times (`[[word, start, end]]` JSON from the TTS or aligner, or an `.srt`). Audio alone works: sentence starts are found from silences. No audio yet: write the scene against the text; timing is estimated (draft) and the video is silent. Never hand-type times: every moment is `T("part of a sentence")` or `T.w("words")`, so re-recording the voice re-times the video.
 3. **Collect real images** before writing the scene. A real object is a photograph; drawing is only for what a photo cannot be (bars, timelines, arrows, angles, routes). Use public-domain, CC0 or CC BY sources, put the credit on screen (`credit`) and record source and license next to the files. No invented maps, documents or inscriptions.
 4. **Write the scene** as one `.mjs` file: `export function build(T, kit)` returns `{ scene: [...], transitions, bg, look, sfx }`. Start from the closest file in `examples/`. Take colors, fonts and the safe area from `kit` (`kit.C`, `kit.font`, `kit.safe`) so a theme change restyles everything. Element and field tables: [scene reference](references/scene-reference.md).
-5. **Preview**: `node scripts/motion.mjs scene.mjs --preview` opens a page that plays the scene with the audio, with sentences, transitions and beats on the timeline. Iterate here; it takes no render.
+5. **Preview**: `node scripts/motion.mjs scene.mjs --preview` writes `out/<name>-preview.html` and opens it: the scene plays with its audio, with sentences, transitions and beats on the timeline. Iterate here; it takes no render. In a headless session add `--no-open` and tell the user where the page is.
 6. **Lint**: `--lint` must print `LINT: clean` (text overflowing the canvas, overlapping text, text covered by a focus card, empty stretches over 3 s). Exit code 1 means issues.
 7. **Check frames**: `--frames t1,t2,…` writes a contact sheet. Pick one time inside every scene and one in the middle of every transition, and look at the sheet: lint cannot see a bad crop, a face under a caption or an ugly composition. After any fix, look at the sheet again.
 8. **Render**: no mode flag renders the MP4 (`--workers 4` is two to three times faster). Add `--subtitles` for an `.srt`. Someone must watch the final video once with sound; say so if you could not.
@@ -31,10 +31,10 @@ node scripts/motion.mjs scene.mjs --lint                         # overflow, ove
 node scripts/motion.mjs scene.mjs --frames 1,5,9                 # contact sheet at those seconds
 node scripts/motion.mjs scene.mjs --audio vo.mp3 --words vo.json --workers 4 --subtitles
 node scripts/motion.mjs scene.mjs --size 1080x1920 --theme night --look cinema --music track.mp3
-node scripts/motion.mjs scene.mjs --duration 12                  # no narration: title card, music-led intro
+node scripts/motion.mjs scene.mjs --duration 12                  # no narration: exactly 12 s (title card, music-led intro)
 node scripts/motion.mjs --list                                   # every theme, look, motion, transition, sound name
 ```
-Narration can also live in the scene: `export const narration = { text, audio, words, duration, lang }`. Output goes to `./out` unless `--out` is given. `--lang` (default `en`) sets case folding and number format; pass `tr`, `de` and so on for other languages.
+Narration can also live in the scene: `export const narration = { text, audio, words, duration, lang }` (`words` is a `[[word, start, end]]` list or a path to a `.json`/`.srt` file). The scene file can live anywhere; call the CLI by its full path. Output goes to `./out` of the current directory unless `--out` is given. `--help` lists every option. `--lang` (default `en`) sets case folding and number format; pass `tr`, `de` and so on for other languages.
 
 ## Reference routing (load only what the task needs)
 - [Scene reference](references/scene-reference.md): scene file shape, `T` and `T.w`, keyframes and `dyn`, every element type with its fields (photo layer, focus card, text and captions, charts, drawing primitives), camera.

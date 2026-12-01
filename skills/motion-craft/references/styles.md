@@ -27,7 +27,8 @@ Text is the picture. Works without narration (`--duration`), usually with music.
 
 ## 4. Quote cards, news cards, lower thirds
 A sentence, a source, maybe a portrait. Often no narration.
-- **Carry it with:** `kinetic` with `maxWidth` and `maxHeight` (fits quotes of unknown length), `text` for the source, `lower` for name and role, `frame` for the portrait, `mark` (`highlight` or `underline`) on the key phrase.
+- **Carry it with:** `kinetic` with `anchor: "middle"`, `valign: "middle"`, `maxWidth` and `maxHeight` (fits quotes of unknown length), `keys` plus `marker: true` to highlight the key word, `text` for a source line or `lower` for name and role, `frame` for a portrait.
+- **Length:** no narration, so give `--duration 8`; the video is exactly that long.
 - **Theme:** `newspaper`, `poster`, `calm`, `archive`.
 - **Pattern for many cards:** one scene file that reads `process.env` or a JSON file for the text and is rendered once per card with a different `--out`.
 - **Not yet:** no built-in batch mode or template registry; the loop is yours.
