@@ -749,17 +749,28 @@
       el("rect", { x: -13, y: -128, width: 26, height: 108, rx: 9, fill: "#F4F1EA", stroke: "#1E2A4A", "stroke-width": 2 }, tool);
       el("rect", { x: -13, y: -128, width: 26, height: 24, rx: 9, fill: stroke }, tool);
     } else {
-      el("rect", { x: -6, y: -112, width: 12, height: 94, rx: 5, fill: "#2B3557" }, tool);
-      el("rect", { x: -6, y: -112, width: 12, height: 18, rx: 5, fill: stroke }, tool);
+      if (kind !== "pen" && kind !== "hand") throw new Error(`unknown pen: "${kind}" (available: pen, marker, hand)`);
+      // A writing hand, drawn in the pen's own frame (pen upright, tip at the origin) so it turns with the pen. Each part is a
+      // round-ended stroke; all outlines are laid first and all skin on top, so the parts merge into one silhouette.
+      const skin = o.skin ?? "#F2C7A5", line = o.skinLine ?? "#A9744F", sleeve = o.sleeve ?? "#3A4A7A";
+      const cap = (g, p, w, color) => el("path", { d: `M${p[0]},${p[1]} L${p[2]},${p[3]}`, stroke: color, "stroke-width": w, "stroke-linecap": "round", fill: "none" }, g);
+      const part = (g, shapes) => { for (const [p, w] of shapes) cap(g, p, w + 5, line); for (const [p, w] of shapes) cap(g, p, w, skin); };
+      if (kind === "hand") {
+        cap(tool, [100, 14, 170, 62], 58, "#22305A"); cap(tool, [100, 14, 170, 62], 53, sleeve);                 // sleeve
+        part(tool, [[[52, -24, 100, 12], 40], [[36, -54, 46, -26], 52], [[22, -14, 44, -6], 22]]);               // wrist, palm, curled fingers
+        el("path", { d: "M14,-12 C20,-20 30,-22 38,-18 M30,-4 C36,-10 44,-12 52,-8", fill: "none", stroke: line, "stroke-width": 2.5, "stroke-linecap": "round" }, tool);
+      }
+      el("rect", { x: -6, y: -122, width: 12, height: 104, rx: 5, fill: "#2B3557" }, tool);
+      el("rect", { x: -6, y: -122, width: 12, height: 18, rx: 5, fill: stroke }, tool);
       el("path", { d: "M-6,-18 L6,-18 L0,0 Z", fill: "#E9DCC0", stroke: "#2B3557", "stroke-width": 2 }, tool);
       if (kind === "hand") {
-        // A hand holding the pen: a sleeve and a fist around the barrel, drawn in the pen's own frame so it turns with it.
-        const skin = o.skin ?? "#F1C9A5", line = "#B98A66";
-        el("path", { d: "M10,-150 L64,-150 L58,-96 L18,-92 Z", fill: o.sleeve ?? "#3A4A7A" }, tool);
-        el("path", { d: "M-20,-62 C-24,-84 -10,-100 12,-102 L52,-100 C70,-96 74,-74 66,-58 C58,-42 36,-34 14,-36 C-2,-38 -16,-46 -20,-62 Z", fill: skin, stroke: line, "stroke-width": 2.5, "stroke-linejoin": "round" }, tool);
-        el("path", { d: "M-16,-58 C-6,-66 8,-66 18,-58 M-8,-46 C4,-54 18,-52 28,-44", fill: "none", stroke: line, "stroke-width": 2.5, "stroke-linecap": "round" }, tool);
-        el("path", { d: "M-22,-60 C-30,-52 -26,-38 -12,-36 C0,-34 8,-42 6,-52", fill: skin, stroke: line, "stroke-width": 2.5, "stroke-linejoin": "round" }, tool);
-      } else if (kind !== "pen") throw new Error(`unknown pen: "${kind}" (available: pen, marker, hand)`);
+        // Over the pen: the index finger lying along the barrel and the thumb closing on it from the other side.
+        part(tool, [[[34, -68, 7, -24], 16]]);
+        part(tool, [[[32, -48, -1, -38], 15]]);
+        cap(tool, [38, -62, 44, -40], 26, skin);                                                                  // hides the outlines where both meet the palm
+        el("path", { d: "M30,-70 C24,-56 18,-42 13,-30", fill: "none", stroke: line, "stroke-width": 2.5, "stroke-linecap": "round" }, tool);                              // edge of the index finger along the barrel
+        el("path", { d: "M-3,-43 C-6,-41 -6,-38 -4,-35", fill: "none", stroke: "#FFFFFF", "stroke-opacity": 0.55, "stroke-width": 3, "stroke-linecap": "round" }, tool);   // thumbnail
+      }
     }
   }
   // pointer: a pointing finger or a mouse cursor whose tip sits at (x, y). { x, y (keyframes) or on, u, v; kind: "finger" | "cursor";
