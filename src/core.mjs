@@ -138,11 +138,20 @@ if (lint) {
         .filter((g) => !(g.children.length === 1 && g.firstChild.tagName === "text" && g.firstChild.getAttribute("font-size") === "46"));
       if (!content.length) out.push("__bos__");
       const boxes = [...document.querySelectorAll("#stage g[opacity]")].filter((g) => Number(g.getAttribute("opacity")) > 0.6)
-        .flatMap((g) => [...g.querySelectorAll("text")].map((n) => { const r = n.getBoundingClientRect(); return { text: n.textContent, grp: n.getAttribute("data-grp"), layer: n.closest("[data-mk-layer]")?.getAttribute("data-mk-layer") ?? null, b: { x: r.x, y: r.y, width: r.width, height: r.height } }; }))
+        .flatMap((g) => [...g.querySelectorAll("text")].map((n) => { const r = n.getBoundingClientRect(); return { n, text: n.textContent, grp: n.getAttribute("data-grp"), layer: n.closest("[data-mk-layer]")?.getAttribute("data-mk-layer") ?? null, b: { x: r.x, y: r.y, width: r.width, height: r.height } }; }))
         .filter((x, i, all) => all.findIndex((y) => y.text === x.text && y.grp === x.grp && y.b.x === x.b.x && y.b.y === x.b.y) === i);
+      // Odak kartı (focus): kartın kendi kaynağını örtmesi sorun değildir; karttan önce çizilmiş (altında kalan) yazı sorundur.
+      // Kartın kendi etiketi ve karttan sonra çizilen yazı sayılmaz. Kart eğik olduğu için yazı kutusu kartın kendi eksenlerinde sınanır.
+      const cards = [...document.querySelectorAll("#stage [data-mk-focus]")].map((n) => ({ n, own: n.closest("g[opacity]"), box: n.getBBox(), inv: n.getScreenCTM().inverse(), r: n.getBoundingClientRect() })).filter((c) => Number(c.own.getAttribute("opacity")) > 0.6);
+      for (const c of cards) for (const { n, text, b } of boxes) {
+        if (c.own.contains(n) || !(c.n.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_PRECEDING)) continue;
+        const pts = [[b.x + b.width / 2, b.y + b.height / 2], [b.x + 4, b.y + 4], [b.x + b.width - 4, b.y + 4], [b.x + 4, b.y + b.height - 4], [b.x + b.width - 4, b.y + b.height - 4]];
+        if (pts.some(([px, py]) => { const q = new DOMPoint(px, py).matrixTransform(c.inv); return q.x > c.box.x && q.x < c.box.x + c.box.width && q.y > c.box.y && q.y < c.box.y + c.box.height; })) out.push(`örtülü yazı: "${text}" focus kartının altında kalıyor`);
+      }
       const c0 = window.__mkCam(x), c1 = window.__mkCam(Math.max(0, x - 0.15));
       const camFree = !c0 || (Math.abs(c0.z - 1) < 0.01 && Math.abs(c0.x - c1.x) < 0.5 && Math.abs(c0.y - c1.y) < 0.5 && Math.abs(c0.z - c1.z) < 0.001);
       if (!camFree) return out.concat(overlaps(boxes));
+      for (const c of cards) if (!c.n.closest("[data-mk-layer]") && (c.r.x < -1 || c.r.y < -1 || c.r.x + c.r.width > W + 1 || c.r.y + c.r.height > H + 1)) out.push(`taşma: focus kartı ("${c.n.getAttribute("data-mk-focus")}") tuvalin dışına çıkıyor`);
       for (const { text, b, layer } of boxes) {
         if (layer) continue; // geçiş sırasında kayan katmandaki yazı taşma sayılmaz
         const offscreen = b.x + b.width < 0 || b.x > W || b.y + b.height < 0 || b.y > H; // kameranın dışında kalan dünya yazısı

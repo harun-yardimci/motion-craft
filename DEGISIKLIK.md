@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 1.4.0 (1 Aralık 2026)
+- **Odak kartı** (`focus`): kaynağın (`photo`, `frame`, `disc`) bir bölgesi kırpılır, büyütülür, yuvarlak köşe, açık zemin, yumuşak gölge ve hafif eğimle bölgenin kendi yerinden öne çıkar. `{ on, u, v, w, h, scale, tilt, rx, pad, stroke, dx, dy }`; kaynağın kaymasını ve dönmesini kilitli `pin` gibi izler.
+- **Kalkış:** `in` / `out: "lift"` (focus'ta varsayılan). Kart bölgeyle birebir üst üste başlar, hafif taşarak öne gelir, çıkışta yerine oturur. `lift` anahtar listesiyle elle de sürülür. `emph` ve `loop` kartta çalışır.
+- **Odak:** `dim` kaynağın geri kalanını karartır, `defocus` bulandırır (ikisi de varsayılan kapalı, kartla birlikte gelir ve gider).
+- **Etiket ve sınır:** `label` karta tutturulmuş cam etiket / numara; `safe` (`kit.safe`) ya da `margin` ile kart güvenli alanın dışına çıkmaz.
+- **Denetim:** odak kartının altında kalan yazı (`örtülü yazı`) ve tuvalden taşan kart (`taşma`) yazılır; kartın kendi kaynağını örtmesi sorun sayılmaz.
+- Yeni öğedir: `focus` kullanmayan sahne aynı çizilir (üç eski örnekte 19 kareden 19'u bayt bayt aynı). Örnek: `ornek/odak-karti.mjs`.
+
 ## 1.3.0 (30 Kasım 2026)
 - **Efekt sesleri** (`src/audio.mjs`): 13 ses ffmpeg ile sentezlenir, dosya dağıtılmaz (whoosh, swish, impact, pop, tick, ding, glitch, riser, shimmer, thud, air, shutter, type). `sfx: true` geçişlere kendi sesini verir; öğede `sfx: "pop"`, sahnede `sounds: [{ at, name | src, gain }]`.
 - **Müzik:** `export const music = { src, gain, duck, start }` ya da `--muzik`. Anlatım konuşurken kısılır, kısaysa başa sarar, sonda söner.
