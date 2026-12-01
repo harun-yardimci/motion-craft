@@ -56,7 +56,7 @@ Hepsi isteğe bağlı; adların tam listesi: `node bin/motionkit.mjs --liste`. �
 ## Yeni öğeler (1.2)
 | Tür | Alanlar |
 | --- | --- |
-| `kinetic` | `text, x, y, size, by: word/char/line, fx: rise/drop/fade/pop/blur/slide/reveal/type/track, step, dur, maxWidth, anchor, valign, keys, accent, marker, upper` parça parça gelen başlık; `marker: true` anahtar sözcüğe fosforlu kalem |
+| `kinetic` | `text, x, y, size, by: word/char/line, fx: rise/drop/fade/pop/blur/slide/reveal/type/track, step, dur, maxWidth, maxHeight, sync, anchor, valign, keys, accent, marker, upper` parça parça gelen başlık; `marker: true` anahtar sözcüğe fosforlu kalem |
 | `caption` + `look` | `look: pop/box/karaoke/build, size, y, maxWords, maxChars, maxWidth, accent, plate, upper` kısa video altyazısı (kelime zamanı gerekir) |
 | `lower` | `x, y, title, sub, size, accent` alt bant |
 | `bars` | `x, y, w, h, data: [{ label, value, color }], max, at, step, dir: up/right, prefix, suffix, decimals` |
@@ -109,5 +109,13 @@ Hepsi isteğe bağlı; adların tam listesi: `node bin/motionkit.mjs --liste`. �
 - Hareket anlatıma hizmet eder: aynı anda en çok bir vurgu, sahne başına bir giriş türü. Fotoğrafa `pop`, `spin`, `flip` verme; fotoğraf `fade` ya da geçişle gelir.
 - `bloom`, `chroma` ve `dissolve`/`glitch` kare başına süreyi artırır; uzun videoda ölç.
 
+## Önizleme, hız, altyazı (1.5)
+- **Önizleme:** `--onizle` sahneyi tarayıcıda sesle oynatan bir sayfa yazar ve açar (`--acma`: yalnız yaz). Zaman çubuğunda cümleler, geçişler, vuruşlar ve efekt anları görünür. Boşluk oynatır, ← → kare kare, ⇧← ⇧→ saniye saniye, ↑ ↓ cümleden cümleye gider, G dikeyde güvenli alanı gösterir. Efekt sesleri önizlemede çalmaz; son karar yine videodadır.
+- **Koşut çekim:** `--is 4` videoyu dört sayfayla çeker (iki üç kat hızlı). Uyum 1.3'ün altında `dyn` kullanan sahnede kendiliğinden tek sayfaya düşer.
+- **Altyazı dosyası:** `--altyazi` çıktı klasörüne `.srt` yazar (kelime zamanı varsa kısa parçalar, yoksa cümleler). `--kelimeler altyazi.srt` hazır altyazıdan yaklaşık kelime zamanı çıkarır; `caption` görünümleri ve `T.w` onunla çalışır.
+- **Anlatıma eşlenen başlık:** `kinetic` öğesinde `sync: true`: her sözcük (ya da `by: "line"` ile satır) anlatımda söylendiği anda gelir. Başlığın sözcükleri anlatımdaki sırayla geçmeli; bulunamayan sözcük sabit adımla gelir. Kelime zamanı gerekir.
+- **Sığdırma:** `kinetic` öğesinde `maxHeight` (ve `maxWidth`): yazı o kutuya sığana dek küçülür (`minScale`, varsayılan 0,4). Uzunluğu önceden bilinmeyen başlık ve alıntı için.
+- Örnek: `ornek/kisa-video.mjs`.
+
 ## Teslim
-`--denetle` temiz → `--kareler` (her sahneden ve her geçişten) tabakasına bak → düzelt → **son hâlin tabakasına yeniden bak** → video. Videoyu biri baştan sona sesli izler.
+`--onizle` ile kur → `--denetle` temiz → `--kareler` (her sahneden ve her geçişten) tabakasına bak → düzelt → **son hâlin tabakasına yeniden bak** → video. Videoyu biri baştan sona sesli izler.

@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 1.5.0 (1 Aralık 2026)
+Hepsi isteğe bağlı; var olan sahnelerin çizimi değişmez.
+- **Önizleme** (`--onizle`, `src/preview.js`): sahneyi tarayıcıda sesle oynatan sayfa. Zaman çubuğunda cümleler, geçişler, vuruşlar, efekt anları; kare kare ve cümleden cümleye gezinme; dikeyde güvenli alan.
+- **Koşut çekim** (`--is N`, `run({ workers })`): kareler birden çok sayfada çizilir, ffmpeg'e sırayla verilir. Vitrin örneği 25 sn yerine 11 sn'de çekildi (4 sayfa).
+- **Altyazı:** `--altyazi` `.srt` yazar; `srtOf`, `vttOf`, `subtitleCues`. `--kelimeler x.srt` / `wordsFromSubtitles` hazır altyazıdan yaklaşık kelime zamanı çıkarır.
+- **`kinetic`:** `sync: true` sözcükleri anlatımda söylendikleri ana oturtur; `maxHeight` yazıyı kutuya sığdırır.
+- **Görsel regresyon testi:** `run({ mode: "iz" })` seçili anların SVG özetini verir; `test/gorsel.test.mjs` örnekleri `test/altin.json` ile karşılaştırır.
+- Örnek: `ornek/kisa-video.mjs` (dikey, anlatıma eşlenen başlık, altyazı).
+
 ## 1.4.0 (1 Aralık 2026)
 - **Odak kartı** (`focus`): kaynağın (`photo`, `frame`, `disc`) bir bölgesi kırpılır, büyütülür, yuvarlak köşe, açık zemin, yumuşak gölge ve hafif eğimle bölgenin kendi yerinden öne çıkar. `{ on, u, v, w, h, scale, tilt, rx, pad, stroke, dx, dy }`; kaynağın kaymasını ve dönmesini kilitli `pin` gibi izler.
 - **Kalkış:** `in` / `out: "lift"` (focus'ta varsayılan). Kart bölgeyle birebir üst üste başlar, hafif taşarak öne gelir, çıkışta yerine oturur. `lift` anahtar listesiyle elle de sürülür. `emph` ve `loop` kartta çalışır.
