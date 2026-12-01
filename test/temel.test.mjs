@@ -53,3 +53,15 @@ test("detectBeats: sessiz parça kilitlenmez, örnek parçada tempo bulunur", ()
   assert.ok(r.bpm >= 70 && r.bpm <= 180 && r.beats.length > 4);
   assert.equal(beatKit(null).snap(1.23), 1.23);
 });
+
+test("altyazı: SRT dışa aktarım ve SRT'den kelime zamanı", async () => {
+  const { srtOf, vttOf, subtitleCues, wordsFromSubtitles } = await import("../src/timing.mjs");
+  const timing = timingOf({ text: "Merhaba dünya. Nasılsın?", words: [["Merhaba", 0.2, 0.6], ["dünya.", 0.7, 1.1], ["Nasılsın?", 1.6, 2.2]] });
+  assert.deepEqual(subtitleCues(timing).map((c) => c.text), ["Merhaba dünya.", "Nasılsın?"]);
+  assert.match(srtOf(timing), /^1\n00:00:00,200 --> 00:00:01,600\nMerhaba dünya\.\n\n2\n00:00:01,600 --> /);
+  assert.match(vttOf(timing), /^WEBVTT\n\n00:00:00\.200 --> /);
+  const w = wordsFromSubtitles("1\n00:00:01,000 --> 00:00:03,000\nBir <i>iki</i> üç\n\n2\n00:00:04,000 --> 00:00:05,000\nDört\n");
+  assert.deepEqual(w.map((x) => x[0]), ["Bir", "iki", "üç", "Dört"]);
+  assert.equal(w[0][1], 1); assert.equal(w[3][1], 4); assert.ok(w[2][2] <= 3);
+  assert.throws(() => wordsFromSubtitles("boş"), /zamanlı satır yok/);
+});

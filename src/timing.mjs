@@ -82,3 +82,42 @@ export function audioDuration(path) {
   if (!m) throw new Error(`ses süresi okunamadı: ${path}`);
   return Math.round((+m[1] * 3600 + +m[2] * 60 + +m[3]) * 100) / 100;
 }
+
+// ── Altyazı dosyası (1.5) ───────────────────────────────────────────────────────────────────
+const stamp = (t, sep) => { const ms = Math.max(0, Math.round(t * 1000)), p = (n, l = 2) => String(n).padStart(l, "0"); return `${p(Math.floor(ms / 3600000))}:${p(Math.floor(ms / 60000) % 60)}:${p(Math.floor(ms / 1000) % 60)}${sep}${p(ms % 1000, 3)}`; };
+// Altyazı parçaları: kelime zamanı varsa kısa parçalar (en çok maxChars harf, cümle sonunda ve uzun duraklamada bölünür),
+// yoksa cümleler. Çıktı: [{ start, end, text }].
+export function subtitleCues(timing, { maxChars = 38, maxGap = 0.6 } = {}) {
+  const ws = timing.words;
+  if (!ws?.length) return timing.cues.map((c) => ({ start: c.start, end: c.end, text: c.text }));
+  const out = []; let cur = [];
+  const flush = () => { if (cur.length) out.push({ start: cur[0][1], end: cur[cur.length - 1][2] ?? cur[cur.length - 1][1] + 0.4, text: cur.map((w) => w[0]).join(" ") }); cur = []; };
+  ws.forEach((w, i) => {
+    const len = cur.reduce((a, x) => a + x[0].length + 1, 0), gap = cur.length ? w[1] - (ws[i - 1][2] ?? ws[i - 1][1]) : 0;
+    if (cur.length && (len + w[0].length > maxChars || gap > maxGap)) flush();
+    cur.push(w);
+    if (/[.!?…]["'”’)]*$/.test(w[0])) flush();
+  });
+  flush();
+  // Parça bir sonraki başlayana kadar ekranda kalır (en çok 0,8 sn), üst üste binmez.
+  out.forEach((c, i) => { const next = out[i + 1]?.start ?? timing.duration; c.end = Math.round(Math.max(c.start + 0.2, Math.min(next, c.end + 0.8)) * 1000) / 1000; });
+  return out;
+}
+export function srtOf(timing, opt) { return subtitleCues(timing, opt).map((c, i) => `${i + 1}\n${stamp(c.start, ",")} --> ${stamp(c.end, ",")}\n${c.text}\n`).join("\n"); }
+export function vttOf(timing, opt) { return "WEBVTT\n\n" + subtitleCues(timing, opt).map((c) => `${stamp(c.start, ".")} --> ${stamp(c.end, ".")}\n${c.text}\n`).join("\n"); }
+// SRT/VTT → kelime zamanları: her parçanın süresi sözcüklerine harf sayısıyla orantılı dağıtılır (yaklaşık; gerçek kelime
+// hizalaması yoksa altyazı görünümleri ve T.w için yeterli).
+export function wordsFromSubtitles(text) {
+  const sec = (s) => { const m = /(?:(\d+):)?(\d+):(\d+)[.,](\d+)/.exec(s); return +(m[1] ?? 0) * 3600 + +m[2] * 60 + +m[3] + +m[4].padEnd(3, "0").slice(0, 3) / 1000; };
+  const words = [];
+  for (const block of String(text).replace(/\r/g, "").split(/\n\s*\n/)) {
+    const lines = block.split("\n").map((l) => l.trim()).filter(Boolean), ti = lines.findIndex((l) => l.includes("-->"));
+    if (ti < 0) continue;
+    const [a, b] = lines[ti].split("-->").map((x) => sec(x.trim())), toks = lines.slice(ti + 1).join(" ").replace(/<[^>]+>/g, "").split(/\s+/).filter(Boolean);
+    if (!toks.length || !(b > a)) continue;
+    const total = toks.reduce((n, w) => n + w.length + 1, 0); let t = a;
+    for (const w of toks) { const d = ((w.length + 1) / total) * (b - a); words.push([w, Math.round(t * 1000) / 1000, Math.round((t + d * 0.92) * 1000) / 1000]); t += d; }
+  }
+  if (!words.length) throw new Error("altyazı dosyasında zamanlı satır yok");
+  return words;
+}

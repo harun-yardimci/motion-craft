@@ -1,8 +1,9 @@
 // Motor: sahne + zamanlama → denetim / kare tabakası / mp4. Projeye özgü hiçbir yol bilmez.
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { ffmpegPath, launchBrowser } from "./tools.mjs";
 import { FONTS, kitOf, lookOf, themeOf } from "./themes.mjs";
 import { audioArgs, beatKit, collectSounds, detectBeats } from "./audio.mjs";
@@ -18,23 +19,25 @@ const LATIN = "U+0000-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2000-206F,U
 /**
  * @param spec    sahne modülü (build(T) ve isteğe bağlı size)
  * @param timing  timing.mjs çıktısı · audio: ses dosyası ya da null (sessiz taslak)
- * @param mode    "video" | "denetle" | "kareler" (frames: saniyeler)
+ * @param mode    "video" | "denetle" | "kareler" (frames: saniyeler) | "onizle" (sesli önizleme sayfası) | "iz" (frames anlarının SVG özeti)
+ * @param workers video çekiminde koşut sayfa sayısı (yalnız uyum 1.3+ ya da dyn kullanmayan sahnede)
  */
-export async function run({ spec, specPath, name, timing, audio: mp3 = null, outDir, mode = "video", frames = null, style = 1, size, lang = "tr", maxMB = 9.5, theme: themeName, look: lookArg, fps: FPS = 30, music: musicArg, compat: compatArg }) {
+export async function run({ spec, specPath, name, timing, audio: mp3 = null, outDir, mode = "video", frames = null, style = 1, size, lang = "tr", maxMB = 9.5, theme: themeName, look: lookArg, fps: FPS = 30, music: musicArg, compat: compatArg, workers = 1 }) {
 // Uyum düzeyi: 1.1 = eski sahneler (çizim aynen korunur), 1.2+ = düzeltmeler açık (yazı tiplerinde "ı"). CLI yeni sahnede 1.2 verir.
 const compat = compatArg ?? spec.compat ?? 1.1;
 const [W, H] = size ?? spec.size ?? [1280, 720];
 // Ön denetim: yanlış değer Chrome açılmadan, hangi alan olduğu söylenerek reddedilir.
 const bad = (m) => { throw new Error(m); };
-if (!["video", "denetle", "kareler"].includes(mode)) bad(`mod yok: "${mode}" (video, denetle, kareler)`);
+if (!["video", "denetle", "kareler", "onizle", "iz"].includes(mode)) bad(`mod yok: "${mode}" (video, denetle, kareler, onizle, iz)`);
+if (!(Number.isInteger(workers) && workers >= 1 && workers <= 16)) bad(`koşut sayfa sayısı geçersiz: ${workers} (1–16)`);
 if (![W, H].every((v) => Number.isInteger(v) && v >= 16 && v <= 8192)) bad(`boyut geçersiz: ${W}x${H} (16–8192 arası tam sayı)`);
 if (mode === "video" && (W % 2 || H % 2)) bad(`boyut çift sayı olmalı (video kodlayıcı tek sayıyı kabul etmez): ${W}x${H}`);
 if (!(FPS > 0 && FPS <= 120)) bad(`fps geçersiz: ${FPS}`);
 if (!(compat >= 1)) bad(`uyum düzeyi geçersiz: ${compat}`);
 if (!(timing?.duration >= 0) || !Array.isArray(timing.cues)) bad("zamanlama geçersiz: timingOf() çıktısı bekleniyor");
-if (mode === "kareler" && !(Array.isArray(frames) && frames.length && frames.every((t) => Number.isFinite(t) && t >= 0))) bad(`kare zamanları geçersiz: ${JSON.stringify(frames)} (ör. 1,5,9)`);
+if ((mode === "kareler" || mode === "iz") && !(Array.isArray(frames) && frames.length && frames.every((t) => Number.isFinite(t) && t >= 0))) bad(`kare zamanları geçersiz: ${JSON.stringify(frames)} (ör. 1,5,9)`);
 if (typeof name !== "string" || !name || /[\\/]/.test(name) || name === "..") bad(`çıktı adı geçersiz: "${name}"`);
-// Eksik ses yalnız videoda engeldir; denetim ve kare tabakası sesi kullanmaz, uyarıp sürer (1.4.1: 1.3.1'de her modda hataydı, sesi yerelde olmayan eski dersler denetlenemiyordu).
+// Eksik ses yalnız videoda engeldir; denetim ve kare tabakası sesi kullanmaz, uyarıp sürer (1.5.1: 1.3.1'de her modda hataydı, sesi yerelde olmayan eski dersler denetlenemiyordu).
 if (mp3 && !existsSync(mp3)) { if (mode === "video") bad(`ses dosyası yok: ${mp3}`); console.error(`uyarı: ses dosyası yok (video çekiminde hata olur): ${mp3}`); }
 if (typeof spec.build !== "function") bad("sahne dosyasında build(T, kit) yok");
 const lint = mode === "denetle", framesArg = mode === "kareler" ? frames : null;
@@ -142,9 +145,21 @@ html,body{margin:0;background:#F7F1E3} svg{display:block;font-family:${theme?.fo
 <script>window.MK_SCENE = ${js(scene)}; window.MK_CAMERA = ${js(extras.camera ?? null)}; window.MK_SKETCH = ${js(extras.sketch ?? false)}; window.MK_BG = ${js(bg)}; window.MK_THEME = ${js(theme)}; window.MK_LOOK = ${js(look)}; window.MK_TRANS = ${js(extras.transitions ?? [])}; window.MK_LANG = ${js(lang)}; window.MK_BEATS = ${js(beats)}; window.MK_WORDS = ${js(timing.words ?? [])}; window.MK_STYLE = ${STYLE}; window.MK_COMPAT = ${js(compat)}; window.MK_SIZE = ${js([W, H])}; window.MK_ICONS = ${js(icons)}; window.MK_IMAGES = ${js(images)};</script>
 <script>${readFileSync(join(here, "runtime.js"), "utf8")}</script><script>${readFileSync(join(here, "fx.js"), "utf8")}</script></body></html>`;
 
+// Önizleme: aynı sayfa, altına zaman çubuğu ve ses eklenerek dosyaya yazılır; tarayıcıda açılır, çekim yapılmaz.
+if (mode === "onizle") {
+  const file = join(outDir, `${name}-onizleme.html`), url = (p) => (p ? pathToFileURL(p).href : null);
+  const data = { name, total: timing.duration + TAIL, fps: FPS, cues: timing.cues, beats, trans: (extras.transitions ?? []).map((x) => ({ at: x.at, type: x.type ?? theme?.transition ?? "fade" })), sounds: sounds.map((x) => ({ at: x.at, name: x.name ?? "dosya" })),
+    audio: url(mp3), music: music ? { src: url(music.file), gain: music.gain ?? 0.22, start: music.start ?? 0 } : null, safe: H > W ? [0.12, 0.22] : null, draft: !!timing.draft };
+  writeFileSync(file, html.replace("</body></html>", `<script>window.MK_PREVIEW = ${js(data)};</script><script>${readFileSync(join(here, "preview.js"), "utf8")}</script></body></html>`));
+  console.log(file);
+  return { preview: file };
+}
+
 const browser = await launchBrowser();
 let ff = null, tmpOut = null;
 try {
+// Sayfa kurulumu: video çekiminde birden çok sayfa açılabildiği için işlev.
+const openPage = async () => {
 const page = await browser.newPage({ viewport: { width: W, height: H } });
 // Sahnedeki yanlış ad (öğe türü, hareket, geçiş) yüklenirken hata verir; mesajı olduğu gibi göster.
 let pageError = null; page.on("pageerror", (e) => (pageError ??= e));
@@ -160,7 +175,22 @@ await page.evaluate(async () => {
   for (const o of window.MK_SCENE) if (o.img) { window.renderAt(((o.show?.[0] ?? 0) + Math.min(o.show?.[1] ?? 1e9, (o.show?.[0] ?? 0) + 2)) / 2); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); }
   await new Promise((r) => setTimeout(r, 600));
 });
-const shot = async (t) => { await page.evaluate((x) => window.renderAt(x), t); return page.screenshot({ type: "jpeg", quality: 92 }); };
+return page;
+};
+const page = await openPage();
+const shotOn = async (p, t) => { await p.evaluate((x) => window.renderAt(x), t); return p.screenshot({ type: "jpeg", quality: 92 }); };
+
+if (mode === "iz") {
+  // SVG özeti: görsel regresyon için. Gömülü görsel verisi ve çizim sırasına göre artan kimlik numaraları ayıklanır,
+  // böylece aynı çizim her koşuda aynı özeti verir (JPEG kareler dönen fotoğrafta koşudan koşuya oynar).
+  const sigs = {};
+  for (const t of frames) {
+    const svg = await page.evaluate((x) => { window.renderAt(x); return document.getElementById("stage").outerHTML; }, t);
+    const normal = svg.replace(/href="data:[^"]*"/g, 'href=""').replace(/\b(id|data-grp)="([a-z]+)\d+"/gi, '$1="$2"').replace(/url\((?:&quot;)?#([a-z]+)\d+(?:&quot;)?\)/gi, "url(#$1)");
+    sigs[t] = createHash("sha256").update(normal).digest("hex").slice(0, 16);
+  }
+  return { signatures: sigs };
+}
 
 if (lint) {
   // Otomatik denetim: her 0,25 sn'de görünür yazıların kutusu tuval dışına taşıyor mu,
@@ -246,12 +276,16 @@ let ffDead = null;
 const ffDone = new Promise((ok) => { ff.on("error", (e) => { ffDead = e; ok(); }); ff.on("close", (code, sig) => { if (code !== 0) ffDead ??= new Error(`ffmpeg video kodlaması başarısız (${sig ?? "çıkış " + code})`); else ffDead ??= false; ok(); }); });
 ff.stdin.on("error", () => {}); // EPIPE: asıl neden ffmpeg'in çıkışıdır, yukarıda bildirilir
 const n = Math.ceil(total * FPS);
+// Koşut çekim: her sayfa sıradaki karelerden birini çizer, kareler ffmpeg'e sırayla verilir. Eski uyumda dyn çekim
+// sırasına bağlı olabildiği için yalnız uyum 1.3+ ya da dyn kullanmayan sahnede açılır.
+const canPar = compat >= 1.3 || !scene.some((o) => o.dyn);
+if (workers > 1 && !canPar) console.warn("koşut çekim kapalı: sahne dyn kullanıyor ve uyum 1.3'ün altında (tek sayfayla çekiliyor)");
+const pages = [page]; while (canPar && pages.length < Math.min(workers, n)) pages.push(await openPage());
 const started = Date.now();
-for (let i = 0; i < n; i++) {
-  const buf = await shot(i / FPS);
-  if (ffDead !== null) break;
-  if (!ff.stdin.write(buf)) await Promise.race([new Promise((r) => ff.stdin.once("drain", r)), ffDone]);
-  if (i % (FPS * 10) === 0) process.stderr.write(`\r${basename(out)} ${Math.round((i / n) * 100)}%`);
+for (let i = 0; i < n && ffDead === null; i += pages.length) {
+  const bufs = await Promise.all(pages.map((p, k) => (i + k < n ? shotOn(p, (i + k) / FPS) : null)));
+  for (const buf of bufs) { if (!buf || ffDead !== null) break; if (!ff.stdin.write(buf)) await Promise.race([new Promise((r) => ff.stdin.once("drain", r)), ffDone]); }
+  if (Math.floor(i / (FPS * 10)) !== Math.floor((i - pages.length) / (FPS * 10))) process.stderr.write(`\r${basename(out)} ${Math.round((i / n) * 100)}%`);
 }
 ff.stdin.end();
 await ffDone;
