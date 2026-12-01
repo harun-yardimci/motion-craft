@@ -1,4 +1,4 @@
-// Dikey kısa video örneği (1.4): anlatıma eşlenen kinetik başlık (sync), kutuya sığdırma (maxHeight), altyazı.
+// Dikey kısa video örneği (1.5): anlatıma eşlenen kinetik başlık (sync), kutuya sığdırma (maxHeight), altyazı.
 // Kelime zamanları örnek olsun diye elle yazıldı; gerçek sahnede seslendirmenin kelime zamanları (ya da --kelimeler x.srt) kullanılır.
 export const size = [1080, 1920], theme = "gece";
 const SOZ = "Venüs'te bir gün, bir yıldan uzundur. Çünkü gezegen çok yavaş ve ters yönde döner.".split(" ");

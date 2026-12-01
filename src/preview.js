@@ -1,4 +1,4 @@
-// Önizleme (1.4): sahneyi tarayıcıda sesle birlikte oynatır. Çekim yapmaz; renderAt(t) canlı çağrılır.
+// Önizleme (1.5): sahneyi tarayıcıda sesle birlikte oynatır. Çekim yapmaz; renderAt(t) canlı çağrılır.
 // Zaman çubuğunda cümleler, geçişler, vuruşlar ve efekt sesleri görünür. Efekt sesleri önizlemede çalmaz.
 // Kısayollar: boşluk oynat/durdur · ← → bir kare · ⇧← ⇧→ bir saniye · ↑ ↓ önceki/sonraki cümle · G güvenli alan.
 (async () => {

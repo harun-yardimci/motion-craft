@@ -16,7 +16,9 @@ export const catalog = {
   "altyazı görünümü (caption.look)": ["pop", "box", "karaoke", "build"],
   "renk işlemi (look.grade)": ["cinema", "warm", "cold", "faded", "vivid", "night", "mono", "sepia"],
   "yumuşatma ([t, v, süre, ad])": ["linear", "in/out/inOut + Quad, Cubic, Quart, Quint, Sine, Expo, Back", "outElastic", "outBounce", "inBounce", "spring", "springSoft", "steps4", "steps8"],
-  "yeni öğeler (type)": ["kinetic", "lower", "bars", "particles", "route", "spotlight", "mark", "burst"],
+  "yeni öğeler (type)": ["kinetic", "lower", "bars", "particles", "route", "spotlight", "mark", "burst", "focus"],
+  "odak kartı (focus) girişi/çıkışı": ["lift (varsayılan; yalnız focus)", "ya da genel giriş/çıkış adları"],
+  "odak kartı etiketi (focus.labelAt)": ["bottom", "top", "tl", "tr", "bl", "br"],
   "parçacık (particles.kind)": ["dust", "snow", "rain", "embers", "confetti", "bokeh"],
   "el çizimi vurgu (mark.kind)": ["underline", "circle", "box", "strike", "highlight"],
 };

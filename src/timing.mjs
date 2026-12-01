@@ -77,7 +77,7 @@ export function audioDuration(path) {
   return Math.round((+m[1] * 3600 + +m[2] * 60 + +m[3]) * 100) / 100;
 }
 
-// ── Altyazı dosyası (1.4) ───────────────────────────────────────────────────────────────────
+// ── Altyazı dosyası (1.5) ───────────────────────────────────────────────────────────────────
 const stamp = (t, sep) => { const ms = Math.max(0, Math.round(t * 1000)), p = (n, l = 2) => String(n).padStart(l, "0"); return `${p(Math.floor(ms / 3600000))}:${p(Math.floor(ms / 60000) % 60)}:${p(Math.floor(ms / 1000) % 60)}${sep}${p(ms % 1000, 3)}`; };
 // Altyazı parçaları: kelime zamanı varsa kısa parçalar (en çok maxChars harf, cümle sonunda ve uzun duraklamada bölünür),
 // yoksa cümleler. Çıktı: [{ start, end, text }].

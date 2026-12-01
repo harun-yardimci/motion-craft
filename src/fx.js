@@ -44,6 +44,8 @@
     spin: (k) => ({ rot: -110 * k, sc: Math.max(0.001, 1 - 0.7 * k) }), flip: (k) => ({ sx: Math.max(0.001, 1 - k) }),
     swing: (k) => ({ rot: -14 * k, dy: 20 * k }),
     wipe: (k, a) => ({ clip: ["wipe", a.dir ?? "right", clamp(1 - k)], op: 1 }), iris: (k) => ({ clip: ["iris", null, clamp(1 - k)], op: 1 }),
+    // lift: yalnız `focus` öğesinde; kartın kaynaktan kalkışını öğe kendisi çizer (aşağıda draw.focus), burada yalnız saydamlık sabit kalır.
+    lift: () => ({ op: 1 }),
   };
   const PRE_EASE = { pop: "outBack", stamp: "inCubic", spin: "outBack", swing: "outBack", wipe: "inOutCubic", iris: "inOutCubic" };
   const PRE_DUR = { fade: 0.45, pop: 0.5, stamp: 0.35, blur: 0.6, wipe: 0.6, iris: 0.6 };
@@ -284,6 +286,7 @@
   }
   function root(svg, defs, t) {
     layers = []; uid = 0;
+    for (const n of softened) n.removeAttribute("filter"); softened = [];
     if (TH.bg2) { const id = "mkthbg", gr = el("linearGradient", { id, x1: 0, y1: 0, x2: TH.bgAngle ? 1 : 0, y2: 1 }, defs); el("stop", { offset: 0, "stop-color": window.MK_BG ?? C.bg }, gr); el("stop", { offset: 1, "stop-color": TH.bg2 }, gr); el("rect", { x: 0, y: 0, width: W, height: H, fill: `url(#${id})` }, svg); }
     const L = LOOK; if (!L || !(L.grade || L.chroma || L.bloom)) return null;
     const r = document.createElementNS(NS, "g"); while (svg.childNodes.length > 1) r.appendChild(svg.childNodes[1]); svg.appendChild(r);
@@ -372,7 +375,7 @@
   draw.kinetic = (o, t, g) => {
     const x = val(o.x, t), y = val(o.y, t), by = o.by ?? "word", fx = o.fx ?? TH.motion?.text ?? "rise", grp = `k${uid++}`, txt = up(String(val(o.text, t)), o);
     const baseOf = (sz) => ({ "font-size": sz, "font-weight": o.weight ?? 800, "font-family": o.font ?? DISPLAY(), "letter-spacing": o.tracking ?? null, "dominant-baseline": "central" });
-    // Sığdırma (1.4): maxHeight verilirse yazı, satırları o yüksekliğe (ve en uzun sözcük maxWidth'e) sığana dek küçültülür.
+    // Sığdırma (1.5): maxHeight verilirse yazı, satırları o yüksekliğe (ve en uzun sözcük maxWidth'e) sığana dek küçültülür.
     let size = val(o.size ?? 56, t);
     if (o.maxHeight) {
       const fk = `${txt}|${size}|${o.maxWidth}|${o.maxHeight}`;
@@ -387,7 +390,7 @@
     const L = layout(o, g, txt, base, o.maxWidth, by === "char"), keys = (o.keys ?? []).map((k) => k.toLocaleLowerCase(LANG)), accent = o.accent ?? C.accent ?? C.red;
     const at = o.at ?? o.show?.[0] ?? 0, step = o.step ?? (by === "char" ? 0.03 : by === "line" ? 0.22 : 0.09), dur = o.dur ?? (fx === "type" ? 0.001 : 0.55), e = ez(o.ease, fx === "pop" ? "outBack" : "outExpo"), fn = need(UNIT, fx, "yazı hareketi");
     const y0 = y - (o.valign === "middle" ? ((L.lines.length - 1) * lh) / 2 : 0), units = [];
-    // Anlatıma eşleme (1.4): sync: true iken her sözcük (ya da satır), anlatımda söylendiği anda gelir. Yazının sözcükleri
+    // Anlatıma eşleme (1.5): sync: true iken her sözcük (ya da satır), anlatımda söylendiği anda gelir. Yazının sözcükleri
     // kelime zamanlarında `at`ten (yoksa show[0]) sonra sırayla aranır; bulunamayan sözcük sabit adımla gelir.
     let syncT = null;
     if (o.sync && by !== "char" && window.MK_WORDS?.length) {
@@ -564,11 +567,89 @@
     for (let i = 0; i < n; i++) { const a = (i / n) * 2 * Math.PI + (o.rot ?? 0), r1 = R * (0.35 + 0.65 * e), r0 = r1 - R * 0.34 * fade; el("line", { x1: x + r0 * Math.cos(a), y1: y + r0 * Math.sin(a), x2: x + r1 * Math.cos(a), y2: y + r1 * Math.sin(a), stroke: col, "stroke-width": o.width ?? 6, "stroke-linecap": "round", opacity: fade }, g); }
   };
 
+  // ── Odak kartı (1.4) ──────────────────────────────────────────────────────────────────────
+  // focus: kaynağın (`on`: photo / frame / disc kimliği) bir bölgesini öne çıkarır. Bölge kaynağın görsel oranıyla verilir:
+  // u, v = sol üst köşe, w, h = boyut (0–1). Kırpım büyütülür (scale), köşesi yuvarlanır, açık zemin, yumuşak gölge ve
+  // hafif eğim (tilt) alır; bölgenin kaynaktaki yerinde durur ve kaynağın kaymasını kilitli `pin` gibi izler.
+  // { on, u, v, w, h, scale: 1.2, tilt: -2, rx, pad, fill, stroke, width, dx, dy, dim, dimAll, defocus, label, labelAt, labelSize,
+  //   safe: { x, y, w, h }, margin: 24, clamp: false, lift: [[t, 0..1]] }
+  // Kalkış: in / out "lift" (varsayılan). k = 0 iken kart bölgeyle birebir üst üstedir (ölçek 1, eğim yok, gölge yok),
+  // k = 1 iken öndedir. dim / defocus kaynağın bölge dışını k ile birlikte karartır / bulandırır.
+  const liftOf = (o, t) => {
+    if (o.lift !== undefined) return val(o.lift, t);
+    const [t0, t1] = o.show ?? [0, 1e9], a = o.in ? spec(o.in) : null, b = o.out ? spec(o.out) : null; let k = 1;
+    if (a?.fx === "lift" && !o.__cutIn) k = ez(a.ease, "outBack")(clamp((t - t0 - (a.delay ?? 0)) / (a.dur ?? 0.6)));
+    if (b?.fx === "lift" && !o.__cutOut) k *= ez(b.ease, "inOutCubic")(clamp((t1 - t) / (b.dur ?? 0.45)));
+    return k;
+  };
+  const imgCopy = (o, key) => (o[key] ??= el("image", { href: window.MK_IMAGES[o.img], preserveAspectRatio: "none" }, document.createElementNS(NS, "g")));
+  // Kaynağın o anki saydamlığı (runtime'daki hesapla aynı): kaynak sönerken kart da onunla söner, havada asılı kalmaz.
+  const fadeOf = (s, t) => { const [t0, t1] = s.show ?? [0, 1e9], f = s.fade ?? 0.45; return clamp(Math.min(s.in || s.__cutIn || !(f > 0) ? 1 : (t - t0) / f, s.out || s.__cutOut || !(f > 0) ? 1 : (t1 - t) / f)) * (s.opacity === undefined ? 1 : val(s.opacity, t)); };
+  let softened = [];
+  draw.focus = (o, t, g) => {
+    const P = MK.pointOn(o.on, 0, 0, t), PX = MK.pointOn(o.on, 1, 0, t), PY = MK.pointOn(o.on, 0, 1, t), src = window.MK_SCENE.find((x) => x.id === o.on);
+    const IW = Math.hypot(PX[0] - P[0], PX[1] - P[1]), IH = Math.hypot(PY[0] - P[0], PY[1] - P[1]), deg = (Math.atan2(PX[1] - P[1], PX[0] - P[0]) * 180) / Math.PI;
+    const u = val(o.u, t), v = val(o.v, t), fw = val(o.w, t), fh = val(o.h, t), rw = fw * IW, rh = fh * IH, [x0, y0] = MK.pointOn(o.on, u + fw / 2, v + fh / 2, t);
+    g.setAttribute("opacity", Number(g.getAttribute("opacity")) * fadeOf(src, t));
+    const k = liftOf(o, t), kd = clamp(k), tiltEnd = val(o.tilt ?? -2, t), padEnd = o.pad ?? 0;
+    // Güvenli alan: öndeki kart (büyütülmüş, eğik) alanın dışına çıkmasın; sığmıyorsa ölçek küçülür. Kamera altında uygulanmaz.
+    const S = o.safe ?? { x: o.margin ?? 24, y: o.margin ?? 24, w: W - 2 * (o.margin ?? 24), h: H - 2 * (o.margin ?? 24) }, fit = o.clamp !== false && (!MK.cam || o.hud);
+    const q = ((deg + tiltEnd) * Math.PI) / 180, ext = (s) => { const a = (rw / 2) * s + padEnd, b = (rh / 2) * s + padEnd; return [a * Math.abs(Math.cos(q)) + b * Math.abs(Math.sin(q)), a * Math.abs(Math.sin(q)) + b * Math.abs(Math.cos(q))]; };
+    let scEnd = val(o.scale ?? 1.2, t);
+    if (fit) { const [e1x, e1y] = ext(1); scEnd = Math.max(1, Math.min(scEnd, (S.w - 2 * padEnd) / (2 * (e1x - padEnd)), (S.h - 2 * padEnd) / (2 * (e1y - padEnd)))); }
+    let x1 = x0 + val(o.dx ?? 0, t), y1 = y0 + val(o.dy ?? 0, t);
+    if (fit) { const [ex, ey] = ext(scEnd); x1 = 2 * ex > S.w ? S.x + S.w / 2 : Math.max(S.x + ex, Math.min(S.x + S.w - ex, x1)); y1 = 2 * ey > S.h ? S.y + S.h / 2 : Math.max(S.y + ey, Math.min(S.y + S.h - ey, y1)); }
+    const sc = 1 + (scEnd - 1) * k, cx = x0 + (x1 - x0) * k, cy = y0 + (y1 - y0) * k, tilt = tiltEnd * k, pad = (padEnd * kd) / sc, id = `mkx${uid++}`;
+    const rx = o.rx !== undefined ? o.rx / scEnd : Math.min(rw, rh) * 0.12, unit = Math.min(W, H) / 1080;
+    // Kaynağın bölge dışı: bulanık kopya (defocus) ve karartma (dim). Öğenin kendi grubunun dışına, hemen altına çizilir ki
+    // vurgu / döngü hareketi (emph, loop) yalnız kartı oynatsın.
+    if ((o.dim || o.defocus) && kd > 0.002) {
+      const bg = document.createElementNS(NS, "g"); bg.setAttribute("opacity", g.getAttribute("opacity")); g.parentNode.insertBefore(bg, g);
+      const shape = (attrs, parent) => src.type === "disc" ? el("circle", { cx: val(src.x, t), cy: val(src.y, t), r: val(src.r, t), ...attrs }, parent)
+        : src.type === "frame" ? el("rect", { x: val(src.x, t), y: val(src.y, t), width: val(src.w, t), height: val(src.h, t), rx: src.rx ?? 18, ...attrs }, parent)
+        : el("rect", { x: 0, y: 0, width: W, height: H, ...attrs }, parent);
+      // defocus: kaynağın kendi görsel düğümü bulanır (üstündeki yazılar net kalır). Bulanıklık görselin kenarını saydamlaştırmasın diye
+      // saydamlık yeniden doldurulur. Düğüm kareler arasında saklandığı için süzgeç her karenin başında (root) kaldırılır.
+      if (o.defocus && src.__node?.isConnected) {
+        const f = el("filter", { id: id + "b", "color-interpolation-filters": "sRGB" }, el("defs", {}, bg)); el("feGaussianBlur", { stdDeviation: (o.defocus * kd * IW) / (src.__node.width.baseVal.value || IW) }, f);
+        el("feFuncA", { type: "linear", slope: 60 }, el("feComponentTransfer", {}, f));
+        src.__node.setAttribute("filter", `url(#${id}b)`); softened.push(src.__node);
+      }
+      if (o.dim) { if (o.dimAll) el("rect", { x: 0, y: 0, width: W, height: H, fill: "#050914", opacity: o.dim * kd, transform: !o.hud && MK.cam ? MK.cam[1] : null }, bg); else shape({ fill: "#050914", opacity: o.dim * kd }, bg); }
+    }
+    const card = el("g", { transform: `translate(${cx} ${cy}) rotate(${deg + tilt}) scale(${sc})` }, g), defs = el("defs", {}, card), bx = -rw / 2 - pad, by = -rh / 2 - pad, bw = rw + 2 * pad, bh = rh + 2 * pad;
+    if (kd > 0.002) {
+      const sd = (26 * unit * kd) / sc, f = el("filter", { id: id + "f", filterUnits: "userSpaceOnUse", x: bx - 4 * sd, y: by - 4 * sd, width: bw + 8 * sd, height: bh + 10 * sd }, defs);
+      el("feDropShadow", { dx: 0, dy: (18 * unit * kd) / sc, stdDeviation: sd, "flood-color": "#04060E", "flood-opacity": 0.5 * kd }, f);
+      // Açık zemin: saydam kenarlı kırpımda (ekran görüntüsü, PNG) kartın arkası görünmesin. Kenardan yarım piksel içeride durur (kenar sızıntısı olmasın).
+      const ins = pad ? 0 : 0.6 / sc; el("rect", { x: bx + ins, y: by + ins, width: bw - 2 * ins, height: bh - 2 * ins, rx: rx + pad, fill: o.fill ?? "#FFFFFF", filter: `url(#${id}f)` }, card);
+    }
+    el("rect", { x: -rw / 2, y: -rh / 2, width: rw, height: rh, rx }, el("clipPath", { id }, defs));
+    const n = imgCopy(o, "__node"); n.setAttribute("x", -rw / 2 - u * IW); n.setAttribute("y", -rh / 2 - v * IH); n.setAttribute("width", IW); n.setAttribute("height", IH);
+    el("g", { "clip-path": `url(#${id})` }, card).appendChild(n);
+    // Kenar çizgisi: varsayılan ince beyaz; stroke ile vurgu rengi, stroke: "none" ile kapalı. Denetim kartın kutusunu bu düğümden okur.
+    const line = o.stroke === "none" ? null : o.stroke ?? "#FFFFFF";
+    el("rect", { x: bx, y: by, width: bw, height: bh, rx: rx + pad, fill: "none", stroke: line, "stroke-width": line ? (o.width ?? (o.stroke ? 4 : 2.5)) / sc : null, "stroke-opacity": line ? (o.stroke ? 1 : 0.85) * kd : null, "data-mk-focus": o.on }, card);
+    // Etiket: karta tutturulmuş cam etiket (kenarın üstüne biner, kartla birlikte eğilir ama büyümez).
+    if (o.label !== undefined && k > 0.6) {
+      const at = o.labelAt ?? "bottom", a = (rw / 2) * sc + padEnd * kd, b = (rh / 2) * sc + padEnd * kd, size = o.labelSize ?? (H > W ? 40 : 28);
+      const lx = /l$/.test(at) ? -a + size : /r$/.test(at) ? a - size : 0, ly = /^t/.test(at) ? -b : b;
+      MK.glass(String(val(o.label, t)), lx, ly, size, el("g", { transform: `translate(${cx} ${cy}) rotate(${deg + tilt})` }, g), clamp((k - 0.6) / 0.4), o.labelColor, o.stroke && o.stroke !== "none" ? o.stroke : undefined);
+    }
+  };
+
   window.MKFX = { root, active, layer, opacity, after, finish,
     names: { ease: Object.keys(E), inout: Object.keys(PRE), emph: Object.keys(EMPH), loop: Object.keys(LOOP), tone: Object.keys(TONE), transition: Object.keys(TR), grade: Object.keys(GRADE), text: Object.keys(UNIT) } };
   // Sahne denetimi: yanlış yazılmış ad ilk karede değil, yüklenirken söylenir.
   for (const o of window.MK_SCENE) {
     if (!draw[o.type]) throw new Error(`öğe türü yok: "${o.type}"`);
+    if (o.type === "focus") {
+      const src = window.MK_SCENE.find((x) => x.id === o.on);
+      if (!src || !src.img) throw new Error(`focus: "${o.on}" kimlikli görsel yok (kaynağa id ver; photo, frame ya da disc olmalı)`);
+      for (const f of ["u", "v", "w", "h"]) if (o[f] === undefined) throw new Error(`focus: bölge eksik ("${f}"); u, v, w, h kaynağın 0–1 oranıdır`);
+      // Kaynağın görseli karta da bağlanır (çekirdek, görseli olan her öğeyi ilk kareden önce bir kez çizer); kalkış varsayılan giriş/çıkıştır.
+      o.img = src.img; if (o.lift === undefined) { o.in ??= "lift"; o.out ??= "lift"; }
+    } else for (const k of ["in", "out"]) if (o[k] && spec(o[k]).fx === "lift") throw new Error(`"lift" yalnız focus öğesinin giriş/çıkışıdır (öğe: ${o.type})`);
     for (const k of ["in", "out"]) if (o[k]) need(PRE, spec(o[k]).fx, k === "in" ? "giriş hareketi" : "çıkış hareketi");
     for (const a of o.emph ?? []) need(EMPH, spec(a).fx, "vurgu");
     if (o.loop) need(LOOP, spec(o.loop).fx, "döngü"); if (o.tone) need(TONE, o.tone, "ton");

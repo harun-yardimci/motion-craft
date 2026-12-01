@@ -66,6 +66,36 @@ Hepsi isteğe bağlı; adların tam listesi: `node bin/motionkit.mjs --liste`. �
 | `burst` | `x, y, r, n, at, kind: lines/ring` vurgu patlaması |
 | `particles` | `kind: dust/snow/rain/embers/confetti/bokeh, n, color, speed` |
 
+## Odak kartı (1.4)
+Çekim neyi anlatıyorsa o öne çıkar: `focus`, bir `photo` / `frame` / `disc` kaynağının (tipik olarak uygulama ekran görüntüsü) bir bölgesini kırpar, büyütür, köşesini yuvarlar, açık zemin, yumuşak gölge ve hafif eğim verir. Kart bölgenin kaynaktaki yerinden kalkar ve kaynağın kaymasını kilitli `pin` gibi izler. Örnek: `ornek/odak-karti.mjs`.
+
+```js
+{ id: "ekran", type: "frame", src: "gorsel/ana-ekran.png", x: 240, y: 330, w: 600, h: 1300, from: [0.5, 0.5, 1], to: [0.5, 0.5, 1], show: [0, t2] },
+{ type: "focus", on: "ekran", u: 0.05, v: 0.15, w: 0.9, h: 0.2, dim: 0.4, label: "günlük kalori", show: [T("kalori"), t2 - 0.5] },
+```
+
+| Alan | Kullanım |
+| --- | --- |
+| `on` | kaynağın `id`'si (photo, frame, disc) |
+| `u, v, w, h` | bölge, kaynak görselin 0–1 oranıyla: `u, v` sol üst köşe, `w, h` boyut (ekrandaki kutu değil, görselin kendisi) |
+| `scale`, `tilt` | büyütme (varsayılan 1,2) ve eğim (derece, varsayılan −2) |
+| `rx`, `pad`, `fill` | köşe yarıçapı (varsayılan kısa kenarın %12'si), kırpımın çevresinde zemin payı (piksel, varsayılan 0), zemin rengi (beyaz) |
+| `stroke`, `width` | kenar çizgisi: varsayılan ince beyaz; vurgu rengi verilebilir, `"none"` kapatır |
+| `dx, dy` | öndeki kartı kaydırır (piksel; ör. dikeyde boş kalan alt yarıya doğru) |
+| `dim`, `defocus` | kart öndeyken kaynağın geri kalanını karartır (0–1) / bulandırır (piksel). Varsayılan kapalı. `dimAll: true` bütün kareyi karartır |
+| `label`, `labelAt`, `labelSize` | karta tutturulmuş cam etiket ya da numara; yer: `bottom` (varsayılan), `top`, `tl`, `tr`, `bl`, `br` |
+| `safe`, `margin`, `clamp` | kart bu alanın dışına çıkmaz, sığmıyorsa ölçek küçülür: `safe: kit.safe` ya da kenar payı `margin` (varsayılan 24); `clamp: false` kapatır |
+| `in`, `out` | varsayılan `"lift"`: kart bölgeyle birebir üst üste başlar (ölçek 1, eğim ve gölge yok), hafif taşarak öne gelir; çıkışta yerine oturur. `{ fx: "lift", dur, ease, delay }`. Başka giriş/çıkış adı da verilebilir |
+| `lift` | kalkışı elle sür: `[[t0, 0], [t1, 1, 0.6, "outBack"]]` (0 = yerinde, 1 = önde) |
+
+- `emph` ve `loop` yalnız kartı oynatır (ör. `emph: [{ fx: "pulse", at }]`); karartma yerinde kalır.
+- Kartı kaynak sönmeden yarım saniye önce bitir (`show[1]`), yerine oturduğu görülsün. Kaynak sönerse kart da onunla söner.
+- `dim`, focus'tan önce yazılmış her şeyi karartır (tam ekran `photo`'da bütün kareyi). Başlığı ve altyazıyı focus'tan sonra yaz.
+- Bölge, kart yerindeyken de kadrajda olmalı: kayan fotoğrafta bölgenin ekrandan çıkmadığı bir `from`/`to` seç (denetim söyler).
+- Dönen `disc`'te kart da döner; `depth` verilmiş kaynakta kart kalkarken birkaç piksel oynar. Kamera (`camera`) altında güvenli alan sınırı uygulanmaz.
+- Denetim: karttan önce yazılıp kartın altında kalan yazı `örtülü yazı`, tuvalden taşan kart `taşma` olarak yazılır; kartın kendi kaynağını örtmesi sorun sayılmaz.
+- Aynı anda tek odak kartı; kart bir vurgudur, sahnenin her yerine koyma.
+
 ## Dikkat
 - Dikey fotoğrafı yatay `photo` yapma (yüz kesilir): `frame` kullan. Küçük ve grenli görseli tam ekran yapma: `disc` kullan.
 - Koyu zeminde başlık `font: "MKDisplay"`, beyaz, `shadow: true`. En küçük içerik yazısı 22 (dikeyde 40).
@@ -79,7 +109,7 @@ Hepsi isteğe bağlı; adların tam listesi: `node bin/motionkit.mjs --liste`. �
 - Hareket anlatıma hizmet eder: aynı anda en çok bir vurgu, sahne başına bir giriş türü. Fotoğrafa `pop`, `spin`, `flip` verme; fotoğraf `fade` ya da geçişle gelir.
 - `bloom`, `chroma` ve `dissolve`/`glitch` kare başına süreyi artırır; uzun videoda ölç.
 
-## Önizleme, hız, altyazı (1.4)
+## Önizleme, hız, altyazı (1.5)
 - **Önizleme:** `--onizle` sahneyi tarayıcıda sesle oynatan bir sayfa yazar ve açar (`--acma`: yalnız yaz). Zaman çubuğunda cümleler, geçişler, vuruşlar ve efekt anları görünür. Boşluk oynatır, ← → kare kare, ⇧← ⇧→ saniye saniye, ↑ ↓ cümleden cümleye gider, G dikeyde güvenli alanı gösterir. Efekt sesleri önizlemede çalmaz; son karar yine videodadır.
 - **Koşut çekim:** `--is 4` videoyu dört sayfayla çeker (iki üç kat hızlı). Uyum 1.3'ün altında `dyn` kullanan sahnede kendiliğinden tek sayfaya düşer.
 - **Altyazı dosyası:** `--altyazi` çıktı klasörüne `.srt` yazar (kelime zamanı varsa kısa parçalar, yoksa cümleler). `--kelimeler altyazi.srt` hazır altyazıdan yaklaşık kelime zamanı çıkarır; `caption` görünümleri ve `T.w` onunla çalışır.
