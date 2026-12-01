@@ -19,7 +19,13 @@ export const DRAFT_CHARS_PER_SECOND = 17;
 
 export function timingOf({ text, duration, words, audio, lang = "tr" }) {
   const sents = sentences(text);
-  if (audio && !existsSync(audio)) throw new Error(`ses dosyası yok: ${audio}`);
+  // Eksik ses dosyası yalnız süre de bilinmiyorsa engeldir. Süre verilmişse (bağdaştırıcıların kaydı) 1.3.0'daki gibi sürer:
+  // kelime zamanı varsa dosyaya hiç bakılmaz, yoksa cümleler harf sayısına göre dağıtılır (sessizlik okunamaz) ve uyarı yazılır.
+  // Böylece sesi yerelde olmayan eski dersin denetimi ve kare tabakası çalışır; video çekimi eksik seste yine hata verir (core).
+  if (audio && !existsSync(audio)) {
+    if (!duration) throw new Error(`ses dosyası yok: ${audio}`);
+    if (sents.length && !words?.length) console.error(`uyarı: ses dosyası yok, cümle zamanları tahminî: ${audio}`);
+  }
   if (duration != null && duration !== 0 && !(duration > 0)) throw new Error(`süre geçersiz: ${duration}`);
   // Anlatımsız video (müzikli jenerik, alıntı kartı): metin yok, süre açıkça verilir.
   if (!sents.length) {

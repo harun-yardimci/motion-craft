@@ -34,7 +34,8 @@ if (!(compat >= 1)) bad(`uyum düzeyi geçersiz: ${compat}`);
 if (!(timing?.duration >= 0) || !Array.isArray(timing.cues)) bad("zamanlama geçersiz: timingOf() çıktısı bekleniyor");
 if (mode === "kareler" && !(Array.isArray(frames) && frames.length && frames.every((t) => Number.isFinite(t) && t >= 0))) bad(`kare zamanları geçersiz: ${JSON.stringify(frames)} (ör. 1,5,9)`);
 if (typeof name !== "string" || !name || /[\\/]/.test(name) || name === "..") bad(`çıktı adı geçersiz: "${name}"`);
-if (mp3 && !existsSync(mp3)) bad(`ses dosyası yok: ${mp3}`);
+// Eksik ses yalnız videoda engeldir; denetim ve kare tabakası sesi kullanmaz, uyarıp sürer (1.4.1: 1.3.1'de her modda hataydı, sesi yerelde olmayan eski dersler denetlenemiyordu).
+if (mp3 && !existsSync(mp3)) { if (mode === "video") bad(`ses dosyası yok: ${mp3}`); console.error(`uyarı: ses dosyası yok (video çekiminde hata olur): ${mp3}`); }
 if (typeof spec.build !== "function") bad("sahne dosyasında build(T, kit) yok");
 const lint = mode === "denetle", framesArg = mode === "kareler" ? frames : null;
 

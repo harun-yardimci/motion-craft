@@ -1,5 +1,8 @@
 # Değişiklikler
 
+## 1.4.1 (1 Aralık 2026)
+- **Uyum düzeltmesi:** 1.3.1'de eksik ses dosyası her modda hataydı; bilgi-atlasi'nda sesi yerelde olmayan derslerin `--denetle` ve `--kareler` komutları çalışmıyordu. Eksik ses artık yalnız video çekiminde hatadır; denetim ve kare tabakası uyarıp sürer. `timingOf`, süre verilmişse eksik seste durmaz: kelime zamanı varsa dosyaya bakmaz, yoksa cümle zamanlarını 1.3.0'daki gibi harf sayısına göre dağıtıp uyarır.
+
 ## 1.4.0 (1 Aralık 2026)
 - **Odak kartı** (`focus`): kaynağın (`photo`, `frame`, `disc`) bir bölgesi kırpılır, büyütülür, yuvarlak köşe, açık zemin, yumuşak gölge ve hafif eğimle bölgenin kendi yerinden öne çıkar. `{ on, u, v, w, h, scale, tilt, rx, pad, stroke, dx, dy }`; kaynağın kaymasını ve dönmesini kilitli `pin` gibi izler.
 - **Kalkış:** `in` / `out: "lift"` (focus'ta varsayılan). Kart bölgeyle birebir üst üste başlar, hafif taşarak öne gelir, çıkışta yerine oturur. `lift` anahtar listesiyle elle de sürülür. `emph` ve `loop` kartta çalışır.
