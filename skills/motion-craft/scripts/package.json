@@ -1,14 +1,15 @@
 {
-  "name": "motionkit",
-  "version": "1.5.0",
+  "name": "motion-craft",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Sesli anlatıma oturan fotoğraflı hareketli video: sahne = zamanın saf fonksiyonu (SVG), kare kare çekim, mp4.",
+  "description": "Narrated motion-graphics video engine: a scene is a pure function of time (SVG), captured frame by frame and encoded to MP4.",
   "bin": {
     "motion-craft": "motion.mjs"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "sync": "node sync.mjs"
   },
   "exports": {
     ".": "./engine/index.mjs",
@@ -24,5 +25,6 @@
     "@phosphor-icons/core": "^2.1.1",
     "ffmpeg-static": "^5.2.0",
     "playwright-core": "^1.48.0"
-  }
+  },
+  "license": "MIT"
 }

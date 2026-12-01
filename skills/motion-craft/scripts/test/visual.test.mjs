@@ -20,7 +20,7 @@ test("sample scenes draw the same as the saved record", { timeout: 180000 }, asy
   for (const [name, frames, opt] of CASES) {
     const specPath = fileURLToPath(new URL(`../../examples/${name}.mjs`, import.meta.url)), spec = await import(pathToFileURL(specPath)), n = spec.narration ?? {};
     let r;
-    try { r = await run({ spec, specPath, name, timing: timingOf({ text: n.text, words: n.words, duration: n.duration }), outDir: "out", mode: "signature", frames, ...opt }); }
+    try { r = await run({ spec, specPath, name, timing: timingOf({ text: n.text, words: n.words, duration: n.duration, lang: "en" }), lang: "en", outDir: "out", mode: "signature", frames, ...opt }); }
     catch (e) { if (/Chrome not found/.test(e.message)) return t.skip("Chrome not available"); throw e; }
     const key = `${name} · style ${opt.style} · compat ${opt.compat}${opt.theme ? ` · ${opt.theme}` : ""}`; now[key] = r.signatures;
     if (!write) assert.deepEqual(r.signatures, saved[key], `${key}: drawing changed (if intentional, run MK_GOLDEN=write npm test)`);
