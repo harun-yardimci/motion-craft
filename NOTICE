@@ -1,0 +1,26 @@
+Motion Craft
+Copyright (c) 2026 Harun Yardimci
+
+Licensed under the MIT License (see LICENSE).
+
+This project does not bundle third-party code. `npm install` in
+skills/motion-craft/scripts fetches these packages, each under its own license:
+
+- playwright-core (Apache-2.0), Microsoft: drives the installed Chrome or Edge.
+- ffmpeg-static (GPL-3.0-or-later for the package; it downloads an FFmpeg build
+  licensed under GPL): encodes video and audio. Set FFMPEG_BIN to use another
+  FFmpeg build instead.
+- @phosphor-icons/core (MIT), Phosphor Icons: the `icon` element.
+- @fontsource/fraunces, kalam, anton, space-grotesk, jetbrains-mono, inter
+  (SIL Open Font License 1.1 for the fonts): embedded in rendered frames only
+  when a scene or theme uses them.
+
+The system UI font (San Francisco on macOS) is referenced from the operating
+system when present and is not distributed.
+
+Example images in skills/motion-craft/examples/img are NASA images in the
+public domain: the Sun (NASA/SDO), Venus cloud tops (NASA, Mariner 10,
+processed color) and the Venus radar globe (NASA/JPL, Magellan). NASA does not
+endorse this project. The example music loop
+(skills/motion-craft/examples/audio/beat.m4a) was synthesized with FFmpeg for
+this repository.

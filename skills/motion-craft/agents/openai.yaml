@@ -1,0 +1,4 @@
+interface:
+  display_name: "Motion Craft"
+  short_description: "Narrated motion-graphics videos from code"
+  default_prompt: "Use $motion-craft to make a short narrated video about this topic from real photos."

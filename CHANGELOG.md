@@ -1,0 +1,76 @@
+# Changelog
+
+## 2.0.0 (1 December 2026)
+The project becomes **motion-craft**, an agent skill for Claude Code, Codex and Gemini CLI. The engine's drawing is unchanged: every example renders the same SVG as 1.5.0.
+- **Skill layout:** `skills/motion-craft/` holds `SKILL.md`, five reference documents, the engine (`scripts/engine`), the CLI (`scripts/motion.mjs`) and examples. Plugin manifests for Claude Code, Codex and Gemini CLI.
+- **English everywhere:** documentation, CLI options, messages, lint output, theme and look names, code comments. The earlier Turkish names keep working: CLI options (`--denetle`, `--kareler`, …), `run()` modes (`denetle`, `kareler`, `onizle`, `iz`), themes (`gece`, `belgesel`, …) and looks (`sinema`, `eski-film`, …). Called with the earlier mode names, the engine also keeps the earlier output file names.
+- **Language:** the CLI defaults to `--lang en` (was `tr`); `run()` keeps `tr` as its default so existing callers are unaffected. Numbers in `counter` and `bars` follow the language (`1,234.5` in English, `1.234,5` in Turkish).
+- **Sync:** `sync.mjs` writes `VERSION.json` and replaces a copy made by an earlier version (`SURUM.json`).
+- **Drafts:** in a text-only draft the CLI estimates word times, so captions, `sync` and `T.w` work before the voice exists. A scene with a caption and no word times prints a warning instead of silently drawing nothing.
+- **Exact length:** a video without narration (`--duration 8`) is exactly that long (`run({ tail: 0 })`); narrated videos keep the 1.5 s tail.
+- `narration.words` in a scene may be a path to a `.json`, `.srt` or `.vtt` file. `--help` lists every option. `--subtitles` writes the `.srt` only when rendering.
+- The preview opens on Linux and Windows too.
+
+## 1.5.1 (1 December 2026)
+- **Compatibility fix:** since 1.3.1 a missing audio file was an error in every mode, which stopped lint and contact sheets for scenes whose recordings are not on the machine. It is now an error only when rendering the video; lint and frames warn and go on. `timingOf` no longer stops on a missing file when a duration is given: with word times the file is not read, otherwise sentence times are spread by character count with a warning.
+
+## 1.5.0 (1 December 2026)
+All optional; existing scenes draw the same.
+- **Preview** (`--preview`): a page that plays the scene in the browser with its audio. Sentences, transitions, beats and effect times on the timeline; frame-by-frame and sentence-by-sentence navigation; safe-area overlay for vertical video.
+- **Parallel capture** (`--workers N`, `run({ workers })`): frames are drawn on several pages and fed to ffmpeg in order. The showcase example renders in 11 s instead of 25 s with four pages.
+- **Subtitles:** `--subtitles` writes an `.srt`; `srtOf`, `vttOf`, `subtitleCues`. `--words x.srt` / `wordsFromSubtitles` derives approximate word times from an existing subtitle file.
+- **`kinetic`:** `sync: true` lands each word when the narration says it; `maxHeight` shrinks the text to fit a box.
+- **Visual regression test:** `run({ mode: "signature" })` returns a hash of the SVG at given times; `test/visual.test.mjs` compares the examples with `test/golden.json`.
+- Example: `examples/short-video.mjs`.
+
+## 1.4.0 (1 December 2026)
+- **Focus card** (`focus`): a region of a `photo`, `frame` or `disc` is cropped, enlarged and lifted out with rounded corners, a light backing, a soft shadow and a slight tilt. The card follows the source as it pans.
+- **Lift:** `in` / `out: "lift"` (default for focus). The card starts exactly over its region, comes forward with a slight overshoot and settles back on exit.
+- **Dim and defocus:** `dim` darkens and `defocus` blurs the rest of the source while the card is up.
+- **Label and bounds:** `label` attaches a glass label to the card; `safe` or `margin` keeps the card inside the safe area.
+- **Lint:** text covered by a focus card and a card that leaves the canvas are reported.
+- New element only: scenes without `focus` draw the same.
+
+## 1.3.1 (1 December 2026)
+Fixes from a code review. Existing scenes draw the same.
+- **Render:** ffmpeg's exit is watched from the start, so an encoding error is reported instead of hanging or passing a broken file as success. The video is written to a temporary file and moved into place when finished. The browser and ffmpeg are closed on every error path.
+- **Contact sheet:** a single frame (`--frames 5`) works.
+- **CLI:** unknown options, missing values, non-numeric values, missing files and conflicting modes are rejected before the scene loads. Errors are one line (`MK_DEBUG=1` for a stack).
+- **Video without narration:** `--duration` / `narration.duration`. Empty text no longer crashes.
+- **Pre-flight checks** in every mode: size, fps, frame times, output name, missing images (named by element), missing audio, unknown effect names.
+- **Music:** a silent or beat-less track no longer hangs beat detection. With `start`, the beat grid matches what ffmpeg actually plays after the first loop.
+- **Sound effects:** an explicit `sfx` on a transition plays without the global `sfx: true`. An effect that would start before 0 is trimmed so its peak still lands on the cut.
+- **Timing:** with word times and no audio, the duration comes from the last word; malformed word lists are reported.
+- **Drawing fixes:** `</script>` in scene text no longer breaks the page; `fade: 0` no longer yields `NaN` opacity; a negative `step` in `plane` / `numberline` is an error instead of a hang; `bars` with all-zero values, `caption` (`box`) with punctuation-only words and numbers with four or more decimals are fixed; an unknown `particles.kind` is an error.
+- **`dyn` (compat 1.3):** each frame starts from the element's original values, so the result no longer depends on capture order.
+- **Lint:** an empty stretch that runs to the end of the video is reported; issues are sorted by time.
+- **Sync:** `--check` also verifies the version record and leftover files.
+
+## 1.3.0 (30 November 2026)
+- **Sound effects:** 13 effects synthesized with ffmpeg, no audio files shipped. `sfx: true` gives transitions their own sound; `sfx` on an element; `sounds: [{ at, name | src, gain }]`.
+- **Music:** `export const music = { src, gain, duck, start }` or `--music`. Lowered under the narration, loops when short, fades out at the end.
+- **Beat:** tempo and beat times are computed from the music. `kit.beat.snap(t, tolerance)` moves a cut to the nearest beat; `kit.beat.beats`, `.bpm`, `.between(t0, t1)`; `loop: "beat"`.
+- **Depth (2.5D):** `depth: "floor" | "center" | "sphere" | { src }` on `photo`, `frame` and `disc`. No model involved.
+- **Compat level:** `--compat` / `export const compat` / `run({ compat })`. From 1.2 the hand and display fonts take the Turkish dotless "ı" from the right font file.
+
+## 1.2.0 (30 November 2026)
+Motion layer and themes. All optional: scenes that do not use the new fields draw as before.
+- **Transitions:** 16 scene transitions through `transitions: [{ at, type }]`: fade, wipe, push, whip, cover, zoom, blur, iris, clock, blinds, dissolve, flash, dip, punch, glitch, leak. They work in screen space under a moving camera too.
+- **Element motion:** `in` / `out` (14 motions), `emph` (7), `loop` (5), `tone` (6).
+- **Easing:** fourth item of a keyframe, `[t, value, duration, "outBack"]`; more than 30 curves including springs.
+- **New elements:** `kinetic`, `lower`, `bars`, `particles`, `route`, `spotlight`, `mark`, `burst`.
+- **Captions:** `caption` with `look: "pop" | "box" | "karaoke" | "build"`.
+- **Look:** color grade, vignette, grain, light leak, bloom, chromatic shift, scanlines, flicker, dust, letterbox; 11 presets.
+- **Themes:** 10 themes (palette, background, fonts, look, default transition). `build(T, kit)` receives the palette, safe area and fonts.
+- New fonts, embedded only when used: Anton, Space Grotesk, JetBrains Mono, Inter.
+- `--fps`, `--list`. A misspelled element type, motion or transition name is a clear error at load.
+
+## 1.1.0 (30 November 2026)
+- **Fix:** once `dyn` set opacity to 0 the element was never drawn again; `dyn` now runs before opacity.
+- `pin` locks to a photo with `on` + `u`, `v` (camera and spin included).
+- `credit` on `frame`; credits are readable on light backgrounds.
+
+## 1.0.0 (30 November 2026)
+- The engine was split out of the project it was written for and no longer knows any project-specific path.
+- Photo layer: `photo`, `frame`, `disc`, `pin`, `glass`, `stars`.
+- Free canvas size, vertical contact sheet, language setting, external audio and timing.

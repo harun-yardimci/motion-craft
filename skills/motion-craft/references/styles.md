@@ -1,0 +1,64 @@
+# Styles
+
+Seven kinds of video the engine is used for, ordered by how well it covers them today. Each recipe says which elements carry the style and where the engine stops. When a request needs something from a "not yet" line, say so instead of faking it.
+
+## 1. Photo documentary and science explainer
+The home style. Landscape or vertical, narration-led.
+- **Carry it with:** `photo` (slow push or pan), `disc` for round objects, `frame` for portrait or small images, `depth` for a little parallax, `pin` locked to the photo for labels, `glass` and `lower` for facts, `counter` for one number, `focus` to lift a detail.
+- **Theme and look:** `night` or `documentary`; `cinema` or `documentary` look. Transitions `fade`, `dip`, `dissolve`; one `zoom` or `iris` for a section change.
+- **Pattern:** one photo per sentence or two; the label appears on the word that names it (`T.w`).
+- **Not yet:** a locked pin does not follow a photo that is moved with `tx`/`rot`/`sc` or an entrance motion; lock pins only to photos that move by `from`/`to` or `spin`.
+- Example: `examples/showcase.mjs`, `examples/venus-vertical.mjs`.
+
+## 2. Vertical short with captions
+`size = [1080, 1920]`, 15 to 60 seconds, word-level captions.
+- **Carry it with:** `caption` with `look: "box"`, `"pop"`, `"karaoke"` or `"build"`; `kinetic` with `sync: true` and `maxHeight` for the hook line; `disc` or `frame` for the subject; `kit.safe` for every position; music with `kit.beat.snap` for cuts.
+- **Needs:** word times (from the TTS, or `--words subs.srt`).
+- **Pattern:** hook headline in the first second, subject in the middle band, captions at about 80% height, credit raised with `creditY` out of the bottom 22%.
+- **Not yet:** captions cannot be edited chunk by chunk (chunking is automatic: `maxWords`, `maxChars`); no emoji or sticker layer.
+- Example: `examples/short-video.mjs`.
+
+## 3. Kinetic typography and beat-cut intros
+Text is the picture. Works without narration (`--duration`), usually with music.
+- **Carry it with:** `kinetic` (`by: word/char/line`, `fx: rise/pop/blur/reveal/type/track`, `keys`, `marker`), `mark` for hand-drawn underlines and circles, `burst`, `particles`, transitions `punch`, `whip`, `flash`, `glitch`, `sfx: true`.
+- **Theme:** `poster`, `neon`, `newspaper`.
+- **Pattern:** one idea per screen, three to seven words; cut on `kit.beat.snap`; with a voice, `sync: true` so words land when spoken.
+- **Not yet:** letters are split by code point, not grapheme (combining marks and some emoji split badly with `by: "char"`); no text on a path.
+
+## 4. Quote cards, news cards, lower thirds
+A sentence, a source, maybe a portrait. Often no narration.
+- **Carry it with:** `kinetic` with `anchor: "middle"`, `valign: "middle"`, `maxWidth` and `maxHeight` (fits quotes of unknown length), `keys` plus `marker: true` to highlight the key word, `text` for a source line or `lower` for name and role, `frame` for a portrait.
+- **Length:** no narration, so give `--duration 8`; the video is exactly that long.
+- **Theme:** `newspaper`, `poster`, `calm`, `archive`.
+- **Pattern for many cards:** one scene file that reads `process.env` or a JSON file for the text and is rendered once per card with a different `--out`.
+- **Not yet:** no built-in batch mode or template registry; the loop is yours.
+
+## 5. Data stories and lessons
+One chart at a time, explained by the voice.
+- **Carry it with:** `bars` (growing columns or rows), `counter`, `plane` with `curves` and `dots`, `numberline`, `grid`, `arc` (angles, pie wedges), `route` on a plain background, `write` for hand-written notes, `spotlight` to isolate a part.
+- **Theme:** `calm` or `technical`.
+- **Pattern:** the value appears when the narration says it; highlight one bar, not all.
+- **Not yet:** `bars` does not draw negative values; no line, area, scatter or stacked charts as elements (draw simple ones with `plane` curves or `path`); no automatic axis labels or legends; `arc` cannot draw a full 360° circle in one piece.
+
+## 6. Product and feature walkthroughs
+Screenshots and product photos with call-outs.
+- **Carry it with:** `frame` for the screenshot, `focus` to lift the part being described (with `dim` and a `label`), `pin` and `spotlight` for call-outs, `kinetic` for benefit lines, `lower` for the product name, music.
+- **Theme:** `calm`, `night` or brand colors through `kit.C` overrides in the scene.
+- **Not yet:** no video clips as elements (screen recordings cannot be embedded; use a sequence of screenshots); logos must be PNG, JPEG or WebP (`image`); no price or feature-card component.
+- Example: `examples/focus-card.mjs`.
+
+## 7. Route and map stories
+A journey drawn over a map image.
+- **Carry it with:** a real map as `photo` (licensed, credited), `route` with `draw` keyed to the narration, `pin` for stops, `camera` to follow the route by hand, `atlas` theme.
+- **Not yet:** no geographic coordinates or projection (points are pixels on your map image); the camera does not follow a route automatically; labels are not de-cluttered. Never draw an invented map.
+
+## Choosing
+- Has real photos and a voice → 1 (or 2 if vertical).
+- For social feeds, under a minute → 2.
+- No photos, strong lines, music → 3.
+- One sentence and a source → 4.
+- Numbers are the story → 5.
+- Screenshots of an app or product → 6.
+- "From A to B" → 7.
+
+For illustrative styles with no photographs at all (whiteboard, claymation, pixel art, paper cut-out), a different tool fits better: use `animation-styles` if it is installed.

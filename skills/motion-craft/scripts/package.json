@@ -1,0 +1,30 @@
+{
+  "name": "motion-craft",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Narrated motion-graphics video engine: a scene is a pure function of time (SVG), captured frame by frame and encoded to MP4.",
+  "bin": {
+    "motion-craft": "motion.mjs"
+  },
+  "scripts": {
+    "test": "node --test",
+    "sync": "node sync.mjs"
+  },
+  "exports": {
+    ".": "./engine/index.mjs",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@fontsource/anton": "^5.3.0",
+    "@fontsource/fraunces": "^5.3.0",
+    "@fontsource/inter": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/kalam": "^5.3.0",
+    "@fontsource/space-grotesk": "^5.3.0",
+    "@phosphor-icons/core": "^2.1.1",
+    "ffmpeg-static": "^5.2.0",
+    "playwright-core": "^1.48.0"
+  },
+  "license": "MIT"
+}
