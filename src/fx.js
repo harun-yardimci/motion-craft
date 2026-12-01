@@ -370,21 +370,47 @@
   // kinetic: sözcük sözcük / harf harf / satır satır gelen başlık. { text, x, y, size, by: "word"|"char"|"line",
   // fx: rise|drop|fade|pop|blur|slide|reveal|type|track, at, step, dur, ease, maxWidth, keys, accent, marker, upper }
   draw.kinetic = (o, t, g) => {
-    const size = val(o.size ?? 56, t), x = val(o.x, t), y = val(o.y, t), lh = size * (o.leading ?? 1.2), by = o.by ?? "word", fx = o.fx ?? TH.motion?.text ?? "rise", grp = `k${uid++}`;
-    const base = { "font-size": size, "font-weight": o.weight ?? 800, "font-family": o.font ?? DISPLAY(), "letter-spacing": o.tracking ?? null, "dominant-baseline": "central" };
-    const L = layout(o, g, up(String(val(o.text, t)), o), base, o.maxWidth, by === "char"), keys = (o.keys ?? []).map((k) => k.toLocaleLowerCase(LANG)), accent = o.accent ?? C.accent ?? C.red;
+    const x = val(o.x, t), y = val(o.y, t), by = o.by ?? "word", fx = o.fx ?? TH.motion?.text ?? "rise", grp = `k${uid++}`, txt = up(String(val(o.text, t)), o);
+    const baseOf = (sz) => ({ "font-size": sz, "font-weight": o.weight ?? 800, "font-family": o.font ?? DISPLAY(), "letter-spacing": o.tracking ?? null, "dominant-baseline": "central" });
+    // Sığdırma (1.4): maxHeight verilirse yazı, satırları o yüksekliğe (ve en uzun sözcük maxWidth'e) sığana dek küçültülür.
+    let size = val(o.size ?? 56, t);
+    if (o.maxHeight) {
+      const fk = `${txt}|${size}|${o.maxWidth}|${o.maxHeight}`;
+      if (o.__fit?.key !== fk) {
+        let sz = size;
+        for (let i = 0; i < 24; i++) { const l = layout({}, g, txt, baseOf(sz), o.maxWidth, false); if (l.lines.length * sz * (o.leading ?? 1.2) <= o.maxHeight && (!o.maxWidth || Math.max(...l.lines.map((q) => q.w)) <= o.maxWidth)) break; sz = Math.max(size * (o.minScale ?? 0.4), sz * 0.94); }
+        o.__fit = { key: fk, size: Math.round(sz * 10) / 10 };
+      }
+      size = o.__fit.size;
+    }
+    const lh = size * (o.leading ?? 1.2), base = baseOf(size);
+    const L = layout(o, g, txt, base, o.maxWidth, by === "char"), keys = (o.keys ?? []).map((k) => k.toLocaleLowerCase(LANG)), accent = o.accent ?? C.accent ?? C.red;
     const at = o.at ?? o.show?.[0] ?? 0, step = o.step ?? (by === "char" ? 0.03 : by === "line" ? 0.22 : 0.09), dur = o.dur ?? (fx === "type" ? 0.001 : 0.55), e = ez(o.ease, fx === "pop" ? "outBack" : "outExpo"), fn = need(UNIT, fx, "yazı hareketi");
     const y0 = y - (o.valign === "middle" ? ((L.lines.length - 1) * lh) / 2 : 0), units = [];
+    // Anlatıma eşleme (1.4): sync: true iken her sözcük (ya da satır), anlatımda söylendiği anda gelir. Yazının sözcükleri
+    // kelime zamanlarında `at`ten (yoksa show[0]) sonra sırayla aranır; bulunamayan sözcük sabit adımla gelir.
+    let syncT = null;
+    if (o.sync && by !== "char" && window.MK_WORDS?.length) {
+      const sk = `${txt}|${at}`;
+      if (o.__sync?.key !== sk) {
+        const Wd = window.MK_WORDS, toks = L.lines.flatMap((ln) => ln.words.map((w) => plain(w.s))), times = []; let wi = Wd.findIndex((w) => (w[2] ?? w[1]) >= at - 0.3); if (wi < 0) wi = Wd.length;
+        for (const tk of toks) { let k = wi; while (k < Wd.length && k < wi + 12 && !(tk && plain(Wd[k][0]).startsWith(tk))) k++; if (k < Wd.length && k < wi + 12) { times.push(Wd[k][1] - (o.lead ?? 0.08)); wi = k + 1; } else times.push(null); }
+        o.__sync = { key: sk, times };
+      }
+      let wi = 0, last = at; syncT = [];
+      L.lines.forEach((ln) => { if (by === "line") { const tt = o.__sync.times[wi] ?? last + step; syncT.push(tt); last = tt; wi += ln.words.length; } else for (const _ of ln.words) { const tt = o.__sync.times[wi++] ?? last + step; syncT.push(tt); last = tt; } });
+    }
+    const T0 = (i) => syncT?.[i] ?? at + i * step;
     L.lines.forEach((ln, li) => {
       const lx = lineX(x, ln.w, o.anchor ?? "start"), ly = y0 + li * lh;
       if (by === "line") units.push({ s: ln.words.map((w) => w.s).join(" "), x: lx, w: ln.w, y: ly, li, key: false, word: ln.words });
       else for (const w of ln.words) { const key = isKey(w.s, keys); if (by === "char") for (const ch of w.chars) units.push({ s: ch.s, x: lx + ch.x, w: ch.w, y: ly, li, key }); else units.push({ s: w.s, x: lx + w.x, w: w.w, y: ly, li, key }); }
       // Fosforlu kalem: anahtar sözcüğün arkasında soldan sağa açılan bant.
-      if (o.marker) for (const w of ln.words) if (isKey(w.s, keys)) { const i = units.findIndex((u) => u.li === li && u.x >= lx + w.x - 0.5), q = E.outCubic(clamp((t - at - i * step - 0.25) / 0.4)); if (q > 0) el("rect", { x: lx + w.x - size * 0.12, y: ly - size * 0.42, width: (w.w + size * 0.24) * q, height: size * 0.92, rx: size * 0.08, fill: o.markerColor ?? accent, "fill-opacity": o.markerOpacity ?? 0.9, transform: `rotate(-1.2 ${lx + w.x} ${ly})` }, g); }
+      if (o.marker) for (const w of ln.words) if (isKey(w.s, keys)) { const i = units.findIndex((u) => u.li === li && u.x >= lx + w.x - 0.5), q = E.outCubic(clamp((t - T0(i) - 0.25) / 0.4)); if (q > 0) el("rect", { x: lx + w.x - size * 0.12, y: ly - size * 0.42, width: (w.w + size * 0.24) * q, height: size * 0.92, rx: size * 0.08, fill: o.markerColor ?? accent, "fill-opacity": o.markerOpacity ?? 0.9, transform: `rotate(-1.2 ${lx + w.x} ${ly})` }, g); }
     });
     let lastShown = null;
     units.forEach((u, i) => {
-      const p = clamp((t - at - i * step) / dur); if (p <= 0) return; lastShown = u;
+      const p = clamp((t - T0(i)) / dur); if (p <= 0) return; lastShown = u;
       const k = 1 - e(p), d = fn(k, size, i, units.length), tx = u.x + (d.dx ?? 0), ty = u.y + (d.dy ?? 0);
       let parent = g;
       if (d.clip && p < 1) { const id = `mkx${uid++}`; el("rect", { x: u.x - size, y: u.y - lh * 0.55, width: u.w + 2 * size, height: lh * 1.1 }, el("clipPath", { id }, el("defs", {}, g))); parent = el("g", { "clip-path": `url(#${id})` }, g); }

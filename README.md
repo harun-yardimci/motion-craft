@@ -4,6 +4,7 @@ Sesli anlatıma oturan, gerçek fotoğraf üstünde hareketli grafik videosu. Sa
 
 ```bash
 npm install
+node bin/motionkit.mjs ornek/vitrin.mjs --onizle          # tarayıcıda sesli önizleme
 node bin/motionkit.mjs ornek/venus-dikey.mjs --denetle
 node bin/motionkit.mjs ornek/venus-dikey.mjs --kareler 1,5,9
 node bin/motionkit.mjs sahne.mjs --metin anlatim.txt --ses anlatim.mp3 --boyut 1080x1920
@@ -15,7 +16,8 @@ node bin/motionkit.mjs sahne.mjs --metin anlatim.txt --ses anlatim.mp3 --boyut 1
 - **Ses:** efekt sesleri sentezlenir, müzikten ritim çıkarılır, kesimler vuruşa oturur (`sfx`, `music`, `kit.beat`).
 - **Hareket, geçiş, tema:** `node bin/motionkit.mjs --liste` adları sayar; `ornek/vitrin.mjs` bir kısmını bir arada gösterir (`--tema neon` gibi bir temayla yeniden dene).
 - **Anlatımsız video:** metin vermeden `--sure 12` (ya da sahnede `narration = { duration: 12 }`); müzikli jenerik, alıntı kartı.
-- **Test:** `npm test` (tarayıcısız temel denetimler). Görsel regresyon için eski sahnelerden kare karşılaştırması ayrıca yapılır.
+- **Önizleme ve hız:** `--onizle` sesli, sürüklenebilir önizleme sayfası; `--is 4` koşut çekim; `--altyazi` `.srt` çıktısı.
+- **Test:** `npm test`: temel denetimler ve görsel regresyon (örnek sahnelerin SVG özeti `test/altin.json` ile karşılaştırılır). Çizimi bilerek değiştirdiysen `MK_ALTIN=yaz npm test`. Kayıt, alındığı makinenin yazı tiplerine bağlıdır.
 
 ## Kullanan projeler
 

@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 1.4.0 (1 Aralık 2026)
+Hepsi isteğe bağlı; var olan sahnelerin çizimi değişmez.
+- **Önizleme** (`--onizle`, `src/preview.js`): sahneyi tarayıcıda sesle oynatan sayfa. Zaman çubuğunda cümleler, geçişler, vuruşlar, efekt anları; kare kare ve cümleden cümleye gezinme; dikeyde güvenli alan.
+- **Koşut çekim** (`--is N`, `run({ workers })`): kareler birden çok sayfada çizilir, ffmpeg'e sırayla verilir. Vitrin örneği 25 sn yerine 11 sn'de çekildi (4 sayfa).
+- **Altyazı:** `--altyazi` `.srt` yazar; `srtOf`, `vttOf`, `subtitleCues`. `--kelimeler x.srt` / `wordsFromSubtitles` hazır altyazıdan yaklaşık kelime zamanı çıkarır.
+- **`kinetic`:** `sync: true` sözcükleri anlatımda söylendikleri ana oturtur; `maxHeight` yazıyı kutuya sığdırır.
+- **Görsel regresyon testi:** `run({ mode: "iz" })` seçili anların SVG özetini verir; `test/gorsel.test.mjs` örnekleri `test/altin.json` ile karşılaştırır.
+- Örnek: `ornek/kisa-video.mjs` (dikey, anlatıma eşlenen başlık, altyazı).
+
 ## 1.3.1 (1 Aralık 2026)
 Kod incelemesi düzeltmeleri. Var olan sahnelerin çizimi değişmez (örnek kareler bayt bayt karşılaştırıldı).
 - **Çekim:** ffmpeg'in çıkışı baştan izlenir; kodlama hatası artık asılı kalmak ya da bozuk dosyayı başarı saymak yerine hata döner. Video geçici dosyaya yazılıp bitince taşınır (yarıda kalan render önceki videoyu bozmaz). Hata yolunda tarayıcı kapanır, ffmpeg sonlanır.
