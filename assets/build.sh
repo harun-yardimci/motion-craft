@@ -1,0 +1,44 @@
+#!/bin/sh
+# Rebuilds every image in this folder from the example scenes. Run from the repository root: sh assets/build.sh
+set -e
+ROOT=$(cd "$(dirname "$0")/.." && pwd); M="$ROOT/skills/motion-craft/scripts/motion.mjs"; EX="$ROOT/skills/motion-craft/examples"; A="$ROOT/assets"
+FF="$ROOT/skills/motion-craft/scripts/node_modules/ffmpeg-static/ffmpeg"; TMP=$(mktemp -d)
+gif() { "$FF" -v error -y $4 -i "$1" -vf "fps=${5:-12},scale=$3:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=${6:-64}:stats_mode=diff[p];[b][p]paletteuse=dither=none" "$2"; }
+sheet() { node "$M" "$EX/$1.mjs" --frames "$2" --out "$TMP" >/dev/null; "$FF" -v error -y -i "$TMP/$1-frames.png" -q:v 3 "$A/$1.jpg"; }
+
+# Animated: the intro (hero), a vertical short, an app walkthrough.
+for s in intro short-video app-walkthrough; do node "$M" "$EX/$s.mjs" --workers 4 --out "$TMP" >/dev/null 2>&1; done
+gif "$TMP/intro.mp4" "$A/hero.gif" 720 "" 12 48
+gif "$TMP/short-video.mp4" "$A/short.gif" 300
+gif "$TMP/app-walkthrough.mp4" "$A/app.gif" 300 "" 12 48
+
+# Contact sheets.
+sheet showcase 3,8,13,17.5
+sheet focus-card 2,6,11,15
+sheet short-video 1.2,2.6,5.4,7.4
+sheet morph 1.83,4.85,6.95,13.9
+sheet quote-card 1.2,2.4,3.1,6
+sheet data-story 2.6,5.4,8.4,12.4
+
+# Galleries: every transition caught mid-way, every look on one photo, six themes on one scene.
+cell() { "$FF" -v error -y -i "$1" -vf scale=320:180 "$2"; }
+i=0; IN=""; for t in fade wipe push whip cover zoom blur iris clock blinds dissolve flash dip punch glitch leak morph slideOver slideBack sheet tab; do
+  at=1.5; case $t in flash|dip|punch) at=1.32;; esac   # these peak as a full-frame flash; catch them just before
+  MK_TR=$t node "$M" "$A/src/transition.mjs" --frames $at --out "$TMP/tr-$t" >/dev/null; IN="$IN -i $TMP/tr-$t/transition-frame-$at.jpg"; i=$((i+1)); done
+LAY=$(node -e 'console.log(Array.from({length:21},(_,i)=>`${(i%7)*320}_${Math.floor(i/7)*180}`).join("|"))')
+"$FF" -v error -y $IN -filter_complex "$(node -e 'console.log(Array.from({length:21},(_,i)=>`[${i}:v]scale=320:180[s${i}]`).join(";")+";"+Array.from({length:21},(_,i)=>`[s${i}]`).join(""))')xstack=inputs=21:layout=$LAY" -frames:v 1 -q:v 3 "$A/transitions.jpg"
+IN=""; for l in clean cinema documentary old-film black-white faded vivid cold neon vhs light-leak; do
+  MK_LOOK=$l node "$M" "$A/src/look.mjs" --frames 1 --out "$TMP/lk-$l" >/dev/null; IN="$IN -i $TMP/lk-$l/look-frame-1.jpg"; done
+"$FF" -v error -y $IN -filter_complex "$(node -e 'console.log(Array.from({length:11},(_,i)=>`[${i}:v]scale=320:180[s${i}]`).join(";")+";"+Array.from({length:11},(_,i)=>`[s${i}]`).join(""))')xstack=inputs=11:fill=0x0E1118:layout=$(node -e 'console.log(Array.from({length:11},(_,i)=>`${(i%6)*320}_${Math.floor(i/6)*180}`).join("|"))')" -frames:v 1 -q:v 3 "$A/looks.jpg"
+IN=""; for th in night newspaper neon poster technical pastel; do node "$M" "$EX/showcase.mjs" --theme $th --frames 17.5 --out "$TMP/th-$th" >/dev/null; IN="$IN -i $TMP/th-$th/showcase-frame-17.5.jpg"; done
+"$FF" -v error -y $IN -filter_complex "[0:v]scale=640:360[a];[1:v]scale=640:360[b];[2:v]scale=640:360[c];[3:v]scale=640:360[d];[4:v]scale=640:360[e];[5:v]scale=640:360[f];[a][b][c][d][e][f]xstack=inputs=6:layout=0_0|640_0|1280_0|0_360|640_360|1280_360" -frames:v 1 -q:v 3 "$A/themes.jpg"
+
+# The preview page.
+node "$M" "$EX/showcase.mjs" --preview --no-open --out "$TMP" >/dev/null
+node --input-type=module -e "
+import { launchBrowser } from '$ROOT/skills/motion-craft/scripts/engine/tools.mjs'; import { pathToFileURL } from 'node:url';
+const b = await launchBrowser(), p = await b.newPage({ viewport: { width: 1280, height: 860 } });
+await p.goto(pathToFileURL('$TMP/showcase-preview.html').href + '#t=7.6'); await p.waitForFunction(() => window.__mkPreviewReady, null, { timeout: 15000 });
+await p.screenshot({ path: '$TMP/preview.png' }); await b.close();"
+"$FF" -v error -y -i "$TMP/preview.png" -q:v 3 "$A/preview.jpg"
+ls -la "$A" | awk '{print $5, $9}'

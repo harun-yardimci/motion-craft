@@ -13,6 +13,8 @@ const CASES = [
   ["locked-pin", [0.3, 1, 3, 5], { style: 1, compat: 1.1 }], ["locked-pin", [1, 3, 5], { style: 2, compat: 1.3 }],
   ["showcase", [0.5, 1, 2, 3, 4.7, 6, 8, 10.2, 11, 12, 14, 16, 18, 20, 22, 24], { style: 2, compat: 1.2 }], ["showcase", [1, 4.7, 10.2, 16, 20], { style: 2, compat: 1.3, theme: "neon" }],
   ["short-video", [0.9, 1.6, 2.6, 4.2, 5.2, 6.5], { style: 2, compat: 1.3 }], ["focus-card", [0.5, 1.5, 2.5, 4, 5.5, 7, 9, 11], { style: 2, compat: 1.3 }],
+  ["intro", [1, 2.6, 3.2, 5, 7.2, 7.6, 9, 10.8], { style: 2, compat: 1.3 }], ["quote-card", [1.2, 2.4, 3.1, 6], { style: 2, compat: 1.3 }],
+  ["data-story", [1, 2.6, 5.4, 8.4, 12.4], { style: 2, compat: 1.3 }], ["app-walkthrough", [1.5, 4.1, 4.45, 5.6, 6.05, 7.6, 8.3, 9.9], { style: 2, compat: 1.3 }],
   ["morph", [1, 1.7, 1.83, 2, 3.5, 4.7, 4.85, 6.7, 6.9, 9.85, 10.5, 12.3, 13.5, 15], { style: 2, compat: 1.3 }],
 ];
 const saved = existsSync(golden) ? JSON.parse(readFileSync(golden, "utf8")) : {}, now = {};

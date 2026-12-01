@@ -30,6 +30,7 @@ A sentence, a source, maybe a portrait. Often no narration.
 - **Carry it with:** `kinetic` with `anchor: "middle"`, `valign: "middle"`, `maxWidth` and `maxHeight` (fits quotes of unknown length), `keys` plus `marker: true` to highlight the key word, `text` for a source line or `lower` for name and role, `frame` for a portrait.
 - **Length:** no narration, so give `--duration 8`; the video is exactly that long.
 - **Theme:** `newspaper`, `poster`, `calm`, `archive`.
+- Example: `examples/quote-card.mjs`.
 - **Pattern for many cards:** one scene file that reads `process.env` or a JSON file for the text and is rendered once per card with a different `--out`.
 - **Not yet:** no built-in batch mode or template registry; the loop is yours.
 
@@ -39,6 +40,7 @@ One chart at a time, explained by the voice.
 - **Carry it with:** `bars` (growing columns or rows), `counter`, `plane` with `curves` and `dots`, `numberline`, `grid`, `arc` (angles, pie wedges), `route` on a plain background, `write` for hand-written notes, `spotlight` to isolate a part.
 - **Theme:** `calm` or `technical`.
 - **Pattern:** the value appears when the narration says it; highlight one bar, not all.
+- Example: `examples/data-story.mjs`.
 - **Not yet:** `bars` does not draw negative values; no line, area, scatter or stacked charts as elements (draw simple ones with `plane` curves or `path`); no automatic axis labels or legends; `arc` cannot draw a full 360° circle in one piece.
 
 ## 6. Product and feature walkthroughs
@@ -46,7 +48,7 @@ Screenshots and product photos with call-outs.
 - **Carry it with:** `frame` for the screenshot, `focus` to lift the part being described (with `dim` and a `label`), `pin` and `spotlight` for call-outs, `kinetic` for benefit lines, `lower` for the product name, music. Between screens use the app's own grammar: `slideOver` into a detail screen, `slideBack` out of it, `sheet` for a modal, `tab` between tabs, and `morph` when a thumbnail or card becomes the next screen's hero. A `pointer` that taps the control a moment before the transition makes the cause visible.
 - **Theme:** `calm`, `night` or brand colors through `kit.C` overrides in the scene.
 - **Not yet:** no video clips as elements (screen recordings cannot be embedded; use a sequence of screenshots); logos must be PNG, JPEG or WebP (`image`); no price or feature-card component.
-- Examples: `examples/focus-card.mjs`, `examples/morph.mjs`.
+- Examples: `examples/app-walkthrough.mjs`, `examples/focus-card.mjs`, `examples/morph.mjs`.
 
 ## 7. Route and map stories
 A journey drawn over a map image.
