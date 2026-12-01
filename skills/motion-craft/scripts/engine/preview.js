@@ -1,6 +1,6 @@
-// Önizleme (1.5): sahneyi tarayıcıda sesle birlikte oynatır. Çekim yapmaz; renderAt(t) canlı çağrılır.
-// Zaman çubuğunda cümleler, geçişler, vuruşlar ve efekt sesleri görünür. Efekt sesleri önizlemede çalmaz.
-// Kısayollar: boşluk oynat/durdur · ← → bir kare · ⇧← ⇧→ bir saniye · ↑ ↓ önceki/sonraki cümle · G güvenli alan.
+// Preview (1.5): plays the scene in the browser together with its audio. Nothing is captured; renderAt(t) is called live.
+// The timeline shows sentences, transitions, beats and sound effects. Sound effects do not play in the preview.
+// Shortcuts: space play/pause · ← → one frame · ⇧← ⇧→ one second · ↑ ↓ previous/next sentence · G safe area.
 (async () => {
   const P = window.MK_PREVIEW, [W, H] = window.MK_SIZE, stage = document.getElementById("stage");
   const css = document.createElement("style");
@@ -34,10 +34,10 @@
   if (P.safe) safe.innerHTML = `<i style="top:0;height:${P.safe[0] * 100}%;border-bottom-width:2px"></i><i style="bottom:0;height:${P.safe[1] * 100}%;border-top-width:2px"></i>`;
   box.appendChild(safe);
   const bar = Object.assign(document.createElement("div"), { id: "mkp-bar" });
-  bar.innerHTML = `<div id="mkp-row"><button id="mkp-play">Oynat</button><span id="mkp-time"></span>
-    <label>Hız <select id="mkp-rate"><option>0.5</option><option selected>1</option><option>1.5</option><option>2</option></select></label>
-    ${P.safe ? '<label><input type="checkbox" id="mkp-safe-on"> Güvenli alan</label>' : ""}
-    <span id="mkp-cue"></span><span id="mkp-note">${P.draft ? "taslak zamanlama (ses yok) · " : ""}efekt sesleri önizlemede çalmaz</span></div>
+  bar.innerHTML = `<div id="mkp-row"><button id="mkp-play">Play</button><span id="mkp-time"></span>
+    <label>Speed <select id="mkp-rate"><option>0.5</option><option selected>1</option><option>1.5</option><option>2</option></select></label>
+    ${P.safe ? '<label><input type="checkbox" id="mkp-safe-on"> Safe area</label>' : ""}
+    <span id="mkp-cue"></span><span id="mkp-note">${P.draft ? "draft timing (no audio) · " : ""}sound effects do not play in the preview</span></div>
     <div id="mkp-tl"><div id="mkp-head"></div></div>`;
   document.body.appendChild(bar);
   const $ = (id) => document.getElementById(id), tl = $("mkp-tl"), pct = (t) => `${(t / P.total) * 100}%`;
@@ -48,7 +48,7 @@
   P.beats.forEach((b) => add("b", b));
   P.sounds.forEach((x) => { add("s", x.at).title = x.name; });
 
-  // Hazırlık: çekimdeki ile aynı sıra (yazı tipleri, görsel boyutları).
+  // Setup: same order as in capture (fonts, image sizes).
   await document.fonts.ready;
   for (const f of ["MKHand", "MKDisplay", "MKPoster", "MKGeo", "MKMono", "MKSans"]) { try { await document.fonts.load(`700 30px ${f}`, "ğüşıöçİ"); } catch {} }
   const dims = {};
@@ -62,21 +62,21 @@
   const draw = () => {
     try { window.renderAt(t); err = null; } catch (e) { err = e.message; }
     $("mkp-head").style.left = pct(t);
-    $("mkp-time").textContent = `${t.toFixed(2)} / ${P.total.toFixed(2)} sn · kare ${Math.round(t * P.fps)}`;
+    $("mkp-time").textContent = `${t.toFixed(2)} / ${P.total.toFixed(2)} s · frame ${Math.round(t * P.fps)}`;
     const cue = P.cues.findLast?.((c) => t >= c.start) ?? null;
-    $("mkp-cue").textContent = err ? `HATA: ${err}` : cue ? cue.text : "";
+    $("mkp-cue").textContent = err ? `ERROR: ${err}` : cue ? cue.text : "";
     $("mkp-cue").style.color = err ? "#ff6b60" : "";
   };
   const syncAudio = () => {
     if (nar) { if (t < nar.duration) { nar.currentTime = t; nar.playbackRate = rate; if (playing) nar.play().catch(() => {}); } else nar.pause(); }
     if (mus) { const d = mus.duration || 1e9, first = d - P.music.start; mus.currentTime = t < first ? P.music.start + t : (t - first) % d; mus.playbackRate = rate; if (playing) mus.play().catch(() => {}); }
   };
-  const pause = () => { playing = false; nar?.pause(); mus?.pause(); $("mkp-play").textContent = "Oynat"; };
-  const play = () => { if (t >= P.total - 0.02) t = 0; playing = true; base = performance.now() - (t * 1000) / rate; syncAudio(); $("mkp-play").textContent = "Durdur"; requestAnimationFrame(tick); };
+  const pause = () => { playing = false; nar?.pause(); mus?.pause(); $("mkp-play").textContent = "Play"; };
+  const play = () => { if (t >= P.total - 0.02) t = 0; playing = true; base = performance.now() - (t * 1000) / rate; syncAudio(); $("mkp-play").textContent = "Pause"; requestAnimationFrame(tick); };
   const seek = (x) => { t = Math.max(0, Math.min(P.total, x)); base = performance.now() - (t * 1000) / rate; if (playing) syncAudio(); draw(); };
   function tick() {
     if (!playing) return;
-    // Saat anlatım sesinden alınır (ses ile görüntü kaymaz); ses bittiyse ya da yoksa duvar saatinden.
+    // The clock is taken from the narration audio (sound and picture do not drift apart); if the audio has ended or is absent, from the wall clock.
     t = nar && !nar.paused && !nar.ended ? nar.currentTime : ((performance.now() - base) / 1000) * rate;
     if (t >= P.total) { t = P.total; draw(); return pause(); }
     draw(); requestAnimationFrame(tick);
@@ -99,7 +99,7 @@
     else if (e.code === "ArrowUp") seek(cues.findLast?.((c) => c < t - 0.3) ?? 0);
     else if (e.code === "KeyG" && P.safe) { $("mkp-safe-on").checked = !$("mkp-safe-on").checked; $("mkp-safe-on").onchange({ target: $("mkp-safe-on") }); }
   });
-  // Adres çubuğundan başlangıç anı: dosya.html#t=12.5
+  // Start time from the address bar: file.html#t=12.5
   const m = /t=([\d.]+)/.exec(location.hash); seek(m ? Number(m[1]) : 0);
   window.__mkPreviewReady = true;
 })();

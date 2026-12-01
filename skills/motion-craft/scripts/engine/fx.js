@@ -1,6 +1,6 @@
-// Hareket katmanı (1.2): yumuşatma eğrileri, giriş/çıkış/vurgu hareketleri, sahne geçişleri, film görünümü
-// ve yeni öğeler. runtime.js'ten sonra yüklenir ve window.MK üstüne kurulur. Buradaki her şey isteğe bağlıdır:
-// yeni alanları (in, out, emph, loop, tone, transitions, look, theme) kullanmayan sahne eskisiyle aynı çizilir.
+// Motion layer (1.2): easing curves, entrance/exit/emphasis motions, scene transitions, film look
+// and new elements. Loaded after runtime.js and built on top of window.MK. Everything here is optional:
+// a scene that does not use the new fields (in, out, emph, loop, tone, transitions, look, theme) draws exactly as before.
 (() => {
   const MK = window.MK, { el, val, C, W, H, NS, draw, mix } = MK;
   const TH = window.MK_THEME ?? {}, LOOK = window.MK_LOOK ?? null, LANG = window.MK_LANG ?? "tr";
@@ -9,8 +9,8 @@
   const g0 = (parent) => el("g", {}, parent);
   let uid = 0;
 
-  // ── Yumuşatma eğrileri ────────────────────────────────────────────────────────────────────
-  // Anahtar listesinde dördüncü alan: [t, değer, süre, "outBack"]. Ad verilmezse eski eğri (inOutCubic).
+  // ── Easing curves ─────────────────────────────────────────────────────────────────────────
+  // Fourth field in a keyframe list: [t, value, duration, "outBack"]. With no name, the old curve is used (inOutCubic).
   const bounce = (x) => { const n = 7.5625, d = 2.75; return x < 1 / d ? n * x * x : x < 2 / d ? n * (x -= 1.5 / d) * x + 0.75 : x < 2.5 / d ? n * (x -= 2.25 / d) * x + 0.9375 : n * (x -= 2.625 / d) * x + 0.984375; };
   const pw = (n) => [(x) => x ** n, (x) => 1 - (1 - x) ** n, (x) => (x < 0.5 ? 2 ** (n - 1) * x ** n : 1 - (-2 * x + 2) ** n / 2)];
   const E = { linear: (x) => x };
@@ -23,7 +23,7 @@
     inOutBack: (x) => { const c = 1.70158 * 1.525; return x < 0.5 ? ((2 * x) ** 2 * ((c + 1) * 2 * x - c)) / 2 : ((2 * x - 2) ** 2 * ((c + 1) * (x * 2 - 2) + c) + 2) / 2; },
     outElastic: (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 2 ** (-10 * x) * Math.sin(((x * 10 - 0.75) * 2 * Math.PI) / 3) + 1),
     outBounce: bounce, inBounce: (x) => 1 - bounce(1 - x),
-    // Yay: kapalı biçimli sönümlü salınım (hafif taşar, oturur). spring = canlı, springSoft = taşmasız.
+    // Spring: closed-form damped oscillation (overshoots slightly, then settles). spring = lively, springSoft = no overshoot.
     spring: (x) => (x >= 1 ? 1 : 1 - Math.exp(-6.5 * x) * Math.cos(10.5 * x)),
     springSoft: (x) => (x >= 1 ? 1 : 1 - Math.exp(-7 * x) * (1 + 7 * x)),
     steps4: (x) => Math.floor(x * 4) / 4, steps8: (x) => Math.floor(x * 8) / 8,
@@ -31,9 +31,9 @@
   window.MK_EASE = E;
   const ez = (name, fallback) => E[name] ?? E[fallback] ?? MK.ease;
 
-  // ── Giriş / çıkış hareketleri ─────────────────────────────────────────────────────────────
-  // in / out: "rise" ya da { fx: "rise", dur, ease, dist, amount, dir, delay }. k: 1 = tamamen uzakta, 0 = yerinde.
-  // Yön adları hareketin yönüdür: girişte "rise" aşağıdan yükselir, çıkışta yukarı gider.
+  // ── Entrance / exit motions ───────────────────────────────────────────────────────────────
+  // in / out: "rise" or { fx: "rise", dur, ease, dist, amount, dir, delay }. k: 1 = fully away, 0 = in place.
+  // Direction names are the direction of travel: on entrance "rise" comes up from below, on exit it moves up.
   const PRE = {
     fade: () => ({}),
     rise: (k, a) => ({ dy: (a.dist ?? 44) * k }), drop: (k, a) => ({ dy: -(a.dist ?? 44) * k }),
@@ -44,12 +44,12 @@
     spin: (k) => ({ rot: -110 * k, sc: Math.max(0.001, 1 - 0.7 * k) }), flip: (k) => ({ sx: Math.max(0.001, 1 - k) }),
     swing: (k) => ({ rot: -14 * k, dy: 20 * k }),
     wipe: (k, a) => ({ clip: ["wipe", a.dir ?? "right", clamp(1 - k)], op: 1 }), iris: (k) => ({ clip: ["iris", null, clamp(1 - k)], op: 1 }),
-    // lift: yalnız `focus` öğesinde; kartın kaynaktan kalkışını öğe kendisi çizer (aşağıda draw.focus), burada yalnız saydamlık sabit kalır.
+    // lift: only on the `focus` element; the element itself draws the card lifting off the source (see draw.focus below), here only the opacity stays constant.
     lift: () => ({ op: 1 }),
   };
   const PRE_EASE = { pop: "outBack", stamp: "inCubic", spin: "outBack", swing: "outBack", wipe: "inOutCubic", iris: "inOutCubic" };
   const PRE_DUR = { fade: 0.45, pop: 0.5, stamp: 0.35, blur: 0.6, wipe: 0.6, iris: 0.6 };
-  // Vurgu (emph: [{ fx, at, dur, amp }]) ve döngü (loop: "float" | { fx, amp, period, phase }).
+  // Emphasis (emph: [{ fx, at, dur, amp }]) and loop (loop: "float" | { fx, amp, period, phase }).
   const EMPH = {
     pulse: (p, a) => ({ sc: 1 + (a.amp ?? 0.1) * Math.sin(Math.PI * p) }),
     shake: (p, a) => ({ dx: (a.amp ?? 10) * Math.sin(p * 38) * (1 - p) }),
@@ -64,12 +64,12 @@
     float: (q, a) => ({ dy: (a.amp ?? 8) * Math.sin(q) }), breathe: (q, a) => ({ sc: 1 + (a.amp ?? 0.025) * Math.sin(q) }),
     sway: (q, a) => ({ rot: (a.amp ?? 2) * Math.sin(q) }), drift: (q, a) => ({ dx: (a.amp ?? 10) * Math.sin(q), dy: (a.amp ?? 10) * 0.6 * Math.cos(q * 0.7) }),
     blink: (q) => ({ op: 0.55 + 0.45 * Math.cos(q) }),
-    // beat: müziğin her vuruşunda küçük bir büyüme (müzik verilmişse; window.MK_BEATS).
+    // beat: a small scale-up on every beat of the music (if music is given; window.MK_BEATS).
     beat: (q, a, t) => { const B = window.MK_BEATS ?? []; let b = -1e9; for (const x of B) { if (x > t) break; b = x; } return { sc: 1 + (a.amp ?? 0.06) * Math.exp(-(t - b) * (a.decay ?? 9)) }; },
   };
   const TONE = { mono: "grayscale(1)", sepia: "sepia(0.85) contrast(1.05)", faded: "saturate(0.6) contrast(0.9) brightness(1.08)", vivid: "saturate(1.4) contrast(1.08)", dim: "brightness(0.55)", invert: "invert(1)" };
   const spec = (v, key = "fx") => (typeof v === "string" ? { [key]: v } : v);
-  const need = (table, name, what) => { if (!table[name]) throw new Error(`${what} yok: "${name}" (olanlar: ${Object.keys(table).join(", ")})`); return table[name]; };
+  const need = (table, name, what) => { if (!table[name]) throw new Error(`unknown ${what}: "${name}" (available: ${Object.keys(table).join(", ")})`); return table[name]; };
   function add(st, d, sign = 1) {
     if (d.dx) st.dx += d.dx * sign; if (d.dy) st.dy += d.dy * sign; if (d.rot) st.rot += d.rot * sign;
     if (d.sc !== undefined) st.sc *= d.sc; if (d.sx !== undefined) st.sx *= d.sx; if (d.blur) st.blur += d.blur;
@@ -79,21 +79,21 @@
     const st = { dx: 0, dy: 0, rot: 0, sc: 1, sx: 1, blur: 0, op: 1, bright: 1, clip: null }, [t0, t1] = o.show ?? [0, 1e9];
     if (o.in && !o.__cutIn) {
       const a = spec(o.in), dur = a.dur ?? PRE_DUR[a.fx] ?? 0.55, p = clamp((t - t0 - (a.delay ?? 0)) / dur);
-      if (p < 1) { const d = need(PRE, a.fx, "giriş hareketi")(1 - ez(a.ease ?? PRE_EASE[a.fx], "outCubic")(p), a); add(st, { op: clamp(p * 2.5), ...d }); }
+      if (p < 1) { const d = need(PRE, a.fx, "entrance motion")(1 - ez(a.ease ?? PRE_EASE[a.fx], "outCubic")(p), a); add(st, { op: clamp(p * 2.5), ...d }); }
     }
     if (o.out && !o.__cutOut) {
       const a = spec(o.out), dur = a.dur ?? (PRE_DUR[a.fx] ?? 0.55) * 0.7, p = clamp((t1 - t) / dur);
-      if (p < 1) { const d = need(PRE, a.fx, "çıkış hareketi")(1 - E.outCubic(p), a); add(st, { op: clamp(p * 2.5), ...d }, -1); }
+      if (p < 1) { const d = need(PRE, a.fx, "exit motion")(1 - E.outCubic(p), a); add(st, { op: clamp(p * 2.5), ...d }, -1); }
     }
-    for (const a0 of o.emph ?? []) { const a = spec(a0), dur = a.dur ?? EMPH_DUR[a.fx] ?? 0.5, p = (t - (a.at ?? t0)) / dur; if (p > 0 && p < 1) add(st, need(EMPH, a.fx, "vurgu")(p, a)); }
-    if (o.loop) { const a = spec(o.loop); add(st, need(LOOP, a.fx, "döngü")(((t - t0) / (a.period ?? 3.2)) * 2 * Math.PI + (a.phase ?? 0), a, t)); }
+    for (const a0 of o.emph ?? []) { const a = spec(a0), dur = a.dur ?? EMPH_DUR[a.fx] ?? 0.5, p = (t - (a.at ?? t0)) / dur; if (p > 0 && p < 1) add(st, need(EMPH, a.fx, "emphasis")(p, a)); }
+    if (o.loop) { const a = spec(o.loop); add(st, need(LOOP, a.fx, "loop")(((t - t0) / (a.period ?? 3.2)) * 2 * Math.PI + (a.phase ?? 0), a, t)); }
     return st;
   }
-  // Öğe çizildikten sonra: hareket varsa öğeyi bir sarmalayıcıya alıp dönüşümü kutusunun ortasından uygular.
-  // ── Fotoğrafta derinlik (2.5D) ────────────────────────────────────────────────────────────
-  // depth: "floor" | "center" | "sphere" | { type, amp, period, x, y, focus, … } | { src: gri derinlik haritası }.
-  // Beyaz = yakın. Fotoğraf, derinlik haritasıyla çarpılmış küçük bir kaydırmayla bükülür: yakın yerler çok,
-  // uzak yerler az oynar ve kamera hafifçe yer değiştiriyormuş gibi görünür. Model yok; harita ya hazır biçimdir ya dosya.
+  // After the element is drawn: if there is motion, wraps the element and applies the transform from the center of its box.
+  // ── Depth in photos (2.5D) ────────────────────────────────────────────────────────────────
+  // depth: "floor" | "center" | "sphere" | { type, amp, period, x, y, focus, … } | { src: grayscale depth map }.
+  // White = near. The photo is warped by a small displacement multiplied by the depth map: near areas move a lot,
+  // far areas move little, so the camera appears to shift slightly. No model; the map is either a preset shape or a file.
   function depthMap(o, D) {
     if (D.img) return window.MK_IMAGES[D.img];
     const key = JSON.stringify([D.type, D.cx, D.cy, D.r, D.horizon, o.sx, o.sy, o.sr, o.size]), cache = (window.__mkDepth ??= {}); if (cache[key]) return cache[key];
@@ -103,7 +103,7 @@
       if (D.type === "floor") { const hz = D.horizon ?? 0.35; d = v < hz ? 0 : sm((v - hz) / (1 - hz)); }
       else if (D.type === "center") d = sm(clamp(1 - Math.hypot((u - (D.cx ?? 0.5)) * iw, (v - (D.cy ?? 0.5)) * ih) / ((D.r ?? 0.45) * Math.max(iw, ih))));
       else if (D.type === "sphere") { const rr = Math.hypot((u - (D.cx ?? o.sx ?? 0.5)) * iw, (v - (D.cy ?? o.sy ?? 0.5)) * ih) / ((D.r ?? o.sr ?? 0.5) * iw); d = rr >= 1 ? 0 : Math.sqrt(1 - rr * rr); }
-      else throw new Error(`derinlik biçimi yok: "${D.type}" (olanlar: floor, center, sphere ya da { src })`);
+      else throw new Error(`unknown depth type: "${D.type}" (available: floor, center, sphere or { src })`);
       const k = (j * n + i) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = Math.round(d * 255); im.data[k + 3] = 255;
     }
     cx.putImageData(im, 0, 0); return (cache[key] = cv.toDataURL("image/png"));
@@ -117,7 +117,7 @@
     el("feImage", { href: depthMap(o, D), x, y, width: w, height: h, preserveAspectRatio: "none", result: "d" }, fl);
     el("feColorMatrix", { in: "d", type: "matrix", values: `${ax} 0 0 0 ${0.5 - ax * f}  ${ay} 0 0 0 ${0.5 - ay * f}  0 0 0 0 0  0 0 0 0 1`, result: "m" }, fl);
     el("feDisplacementMap", { in: "SourceGraphic", in2: "m", scale: amp * 2, xChannelSelector: "R", yChannelSelector: "G" }, fl);
-    // Kenarda açılan boşluğu kapatmak için görsel, kaydırma payı kadar büyütülür.
+    // To cover the gap that opens at the edges, the image is enlarged by the displacement margin.
     wg.setAttribute("filter", `url(#${id})`); wg.setAttribute("transform", about(x + w / 2, y + h / 2, 1 + (2.2 * amp) / Math.min(w, h)));
   }
   function after(o, t, g) {
@@ -125,10 +125,10 @@
     if (!o.in && !o.out && !o.emph && !o.loop && !o.tone) return;
     const st = motion(o, t), moved = Math.abs(st.dx) + Math.abs(st.dy) + Math.abs(st.rot) + Math.abs(st.sc - 1) + Math.abs(st.sx - 1) > 1e-4;
     if (st.op < 0.999) g.setAttribute("opacity", Number(g.getAttribute("opacity")) * clamp(st.op));
-    const css = [o.tone ? need(TONE, o.tone, "ton") : null, st.blur > 0.05 ? `blur(${st.blur.toFixed(2)}px)` : null, Math.abs(st.bright - 1) > 0.005 ? `brightness(${st.bright.toFixed(3)})` : null].filter(Boolean).join(" ");
+    const css = [o.tone ? need(TONE, o.tone, "tone") : null, st.blur > 0.05 ? `blur(${st.blur.toFixed(2)}px)` : null, Math.abs(st.bright - 1) > 0.005 ? `brightness(${st.bright.toFixed(3)})` : null].filter(Boolean).join(" ");
     if (!moved && !css && !st.clip) return;
     const w = document.createElementNS(NS, "g"); g.parentNode.replaceChild(w, g); w.appendChild(g);
-    // Künye öğeyle birlikte kaymaz: sarmalayıcının dışına, aynı saydamlıkla alınır.
+    // The credit does not shift with the element: it is moved outside the wrapper, with the same opacity.
     const cr = g.querySelector("[data-mk-credit]"); if (cr) { const cg = document.createElementNS(NS, "g"); cg.setAttribute("opacity", g.getAttribute("opacity")); w.parentNode.insertBefore(cg, w.nextSibling); cg.appendChild(cr); }
     if (css) w.style.filter = css;
     if (!moved && !st.clip) return;
@@ -141,7 +141,7 @@
       g.setAttribute("clip-path", `url(#${id})`);
     }
   }
-  // Saydamlık: giriş/çıkış hareketi ya da geçiş olan kenarda eski "fade" uygulanmaz (hareket kendi saydamlığını taşır).
+  // Opacity: on an edge that has an entrance/exit motion or a transition, the old "fade" is not applied (the motion carries its own opacity).
   function opacity(o, t, side) {
     if (!o.in && !o.out && !o.__cutIn && !o.__cutOut) return null;
     const [t0, t1] = o.show ?? [0, 1e9], f = o.fade ?? 0.45;
@@ -149,10 +149,10 @@
     return Math.max(0, Math.min(a, b)) * (o.opacity === undefined ? 1 : val(o.opacity, t));
   }
 
-  // ── Sahne geçişleri ───────────────────────────────────────────────────────────────────────
-  // transitions: [{ at, type, dur, dir, color, x, y, ease }]. `at` anında biten öğeler (show[1] ≈ at) A, başlayanlar
-  // (show[0] ≈ at) B katmanıdır; geçiş [at − dur/2, at + dur/2] arasında oynar. Kesimi aşan öğeler (zemin, altyazı)
-  // yerinde kalır. Katmanlar ekran uzayında işlenir; kamera varsa tersine çevrilir.
+  // ── Scene transitions ─────────────────────────────────────────────────────────────────────
+  // transitions: [{ at, type, dur, dir, color, x, y, ease }]. Elements ending at `at` (show[1] ≈ at) form layer A, those starting
+  // (show[0] ≈ at) form layer B; the transition plays over [at − dur/2, at + dur/2]. Elements that span the cut (background, caption)
+  // stay in place. Layers are processed in screen space; if there is a camera, it is inverted.
   const TRANS = (window.MK_TRANS ?? []).map((x) => ({ type: TH.transition ?? "fade", ...x })).map((x) => ({ dur: { whip: 0.4, punch: 0.3, glitch: 0.4, flash: 0.5, dip: 0.8 }[x.type] ?? 0.6, ...x }));
   for (const tr of TRANS) for (const o of window.MK_SCENE) if (o.show) {
     if (Math.abs(o.show[1] - tr.at) <= 0.11) o.__cutOut = tr;
@@ -166,10 +166,10 @@
     return L[side];
   }
   const DIRV = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
-  // Yardımcılar: ekran uzayı dönüşümü (kamera altında fwd⁻¹·S·fwd), yumuşak kenarlı maske, yönlü bulanıklık.
+  // Helpers: screen-space transform (fwd⁻¹·S·fwd under a camera), soft-edged mask, directional blur.
   const T = (L, g, s) => g.setAttribute("transform", L.inv ? `${L.inv[1]} ${s} ${L.inv[0]}` : s);
   const about = (x, y, sc) => `translate(${x} ${y}) scale(${sc}) translate(${-x} ${-y})`;
-  // Maske B'yi açar; A aynı maskenin tersiyle kapanır (B'nin zemini saydamsa A altta kalıp sonda birden kaybolmasın).
+  // The mask reveals B; A is hidden with the inverse of the same mask (so that, if B's background is transparent, A does not stay underneath and vanish abruptly at the end).
   function mask(L, g, defs, build, other = L.A) {
     const id = `mkm${uid++}`, m = el("mask", { id, maskUnits: "userSpaceOnUse", x: -1e5, y: -1e5, width: 2e5, height: 2e5 }, defs);
     build(el("g", { transform: L.inv ? L.inv[1] : null }, m)); g.setAttribute("mask", `url(#${id})`);
@@ -189,13 +189,13 @@
   const lin = (defs, a, stops) => { const id = `mkl${uid++}`, gr = el("linearGradient", { id, gradientUnits: "userSpaceOnUse", x1: a[0], y1: a[1], x2: a[2], y2: a[3] }, defs); for (const [off, c] of stops) el("stop", { offset: clamp(off), "stop-color": c }, gr); return `url(#${id})`; };
   const TR = {
     fade: (c) => { op(c.A, 1 - c.e ** 3); op(c.B, c.e); },
-    // wipe: B, yumuşak kenarlı bir perdeyle açılır (dir: perdenin ilerlediği yön).
+    // wipe: B is revealed by a soft-edged curtain (dir: the direction the curtain travels).
     wipe: (c) => {
       const [dx, dy] = DIRV[c.tr.dir ?? "right"], soft = c.tr.soft ?? 0.12, a = c.e * (1 + soft) - soft, b = a + soft;
       const line = dx > 0 ? [0, 0, W, 0] : dx < 0 ? [W, 0, 0, 0] : dy > 0 ? [0, 0, 0, H] : [0, H, 0, 0];
       mask(c.L, c.B, c.defs, (m) => el("rect", { x: 0, y: 0, width: W, height: H, fill: lin(c.defs, line, [[0, "#fff"], [a, "#fff"], [b, "#000"], [1, "#000"]]) }, m));
     },
-    // push: iki sahne birlikte kayar. cover: B, A'nın üstüne kayar. whip: çok hızlı, yönlü bulanık kaydırma.
+    // push: both scenes slide together. cover: B slides over A. whip: a very fast slide with directional blur.
     push: (c, k = 0.012) => {
       const [dx, dy] = DIRV[c.tr.dir ?? "left"], sp = Math.sin(Math.PI * c.p) * k;
       T(c.L, c.A, `translate(${dx * W * c.e} ${dy * H * c.e})`); T(c.L, c.B, `translate(${-dx * W * (1 - c.e)} ${-dy * H * (1 - c.e)})`);
@@ -203,7 +203,7 @@
     },
     whip: (c) => TR.push(c, 0.075),
     cover: (c) => { const [dx, dy] = DIRV[c.tr.dir ?? "left"]; T(c.L, c.B, `translate(${-dx * W * (1 - c.e)} ${-dy * H * (1 - c.e)})`); T(c.L, c.A, about(W / 2, H / 2, 1 - 0.06 * c.e)); c.A.style.filter = `brightness(${(1 - 0.45 * c.e).toFixed(3)})`; },
-    // zoom: A büyüyüp bulanarak geçer, B geriden yerine oturur.
+    // zoom: A grows and blurs away, B settles into place from behind.
     zoom: (c) => {
       const x = c.tr.x ?? W / 2, y = c.tr.y ?? H / 2;
       T(c.L, c.A, about(x, y, 1 + 0.9 * c.e)); c.A.style.filter = `blur(${(14 * c.e).toFixed(2)}px)`; op(c.A, 1 - clamp((c.e - 0.25) / 0.6));
@@ -225,7 +225,7 @@
       const n = c.tr.n ?? 8, vert = (c.tr.dir ?? "right") === "right" || c.tr.dir === "left";
       mask(c.L, c.B, c.defs, (m) => { for (let i = 0; i < n; i++) { const k = clamp(c.e * 1.5 - (i / n) * 0.5); el("rect", vert ? { x: (i * W) / n, y: 0, width: (W / n) * k + 0.5, height: H, fill: "#fff" } : { x: 0, y: (i * H) / n, width: W, height: (H / n) * k + 0.5, fill: "#fff" }, m); } });
     },
-    // dissolve: gürültü eşiğiyle çözülme (kâğıt yanığı gibi parça parça).
+    // dissolve: dissolving by noise threshold (piece by piece, like burning paper).
     dissolve: (c) => {
       const id = `mkn${uid++}`, f = el("filter", { id, filterUnits: "userSpaceOnUse", x: 0, y: 0, width: W, height: H, "color-interpolation-filters": "sRGB" }, c.defs), th = 0.82 - 0.64 * c.e, k = 14;
       el("feTurbulence", { type: "fractalNoise", baseFrequency: c.tr.scale ?? 0.011, numOctaves: 3, seed: 7 }, f);
@@ -233,10 +233,10 @@
       const ct = el("feComponentTransfer", {}, f); for (const ch of ["R", "G", "B"]) el("feFunc" + ch, { type: "linear", slope: k, intercept: 0.5 - k * th }, ct);
       mask(c.L, c.B, c.defs, (m) => el("rect", { x: 0, y: 0, width: W, height: H, filter: `url(#${id})` }, m));
     },
-    // flash / dip: ortada sert kesim, üstünde renk parlaması (flash: beyaz ve kısa, dip: siyaha inip çıkar).
+    // flash / dip: hard cut in the middle with a color flash on top (flash: white and short, dip: goes down to black and back).
     flash: (c, color = "#FFFFFF") => { op(c.A, c.p < 0.5 ? 1 : 0); op(c.B, c.p < 0.5 ? 0 : 1); c.over = [c.tr.color ?? color, 1 - Math.abs(2 * c.p - 1) ** 1.6]; },
     dip: (c) => TR.flash(c, TH.colors?.bg && MK.lum(TH.colors.bg) > 0.5 ? "#FFFFFF" : "#000000"),
-    // punch: sert kesim + kısa parlama + B hafif büyükten oturur (kısa videoların "vurgulu kesim"i).
+    // punch: hard cut + short flash + B settles from slightly enlarged (the "punch cut" of short videos).
     punch: (c) => { op(c.A, c.p < 0.5 ? 1 : 0); op(c.B, c.p < 0.5 ? 0 : 1); if (c.p < 0.5) T(c.L, c.A, about(W / 2, H / 2, 1 + 0.05 * E.inCubic(c.p * 2))); else T(c.L, c.B, about(W / 2, H / 2, 1.07 - 0.07 * E.outCubic(c.p * 2 - 1))); c.over = [c.tr.color ?? "#FFFFFF", 0.55 * (1 - Math.abs(2 * c.p - 1)) ** 2]; },
     glitch: (c) => {
       op(c.A, c.p < 0.5 ? 1 : 0); op(c.B, c.p < 0.5 ? 0 : 1);
@@ -250,7 +250,7 @@
       el("feBlend", { in: "r2", in2: "gb2", mode: "screen" }, f);
       (c.p < 0.5 ? c.A : c.B).setAttribute("filter", `url(#${id})`);
     },
-    // leak: çapraz geçiş + sıcak ışık sızıntısı (film yanığı).
+    // leak: crossfade + warm light leak (film burn).
     leak: (c) => { TR.fade(c); c.leak = Math.sin(Math.PI * c.p); },
   };
   function leak(svg, defs, amt, phase, colors = ["#FF7A18", "#FFD36B", "#FF3D6E"]) {
@@ -263,9 +263,9 @@
     });
   }
 
-  // ── Görünüm (film işlemi) ─────────────────────────────────────────────────────────────────
-  // look: { grade, vignette, grain, letterbox, scanlines, chroma, bloom, flicker, dust, leak }. Renk işlemi kök
-  // gruba filtre olarak, diğerleri en üstte katman olarak uygulanır.
+  // ── Look (film treatment) ─────────────────────────────────────────────────────────────────
+  // look: { grade, vignette, grain, letterbox, scanlines, chroma, bloom, flicker, dust, leak }. The color grade is applied
+  // to the root group as a filter, the others as layers on top.
   const tbl = (r, g, b, sat = 1) => ({ r, g, b, sat });
   const GRADE = {
     cinema: tbl("0 0.21 0.51 0.80 1", "0.01 0.24 0.5 0.76 0.98", "0.07 0.30 0.50 0.70 0.91", 1.08),
@@ -293,7 +293,7 @@
     const f = el("filter", { id: "mklook", filterUnits: "userSpaceOnUse", x: 0, y: 0, width: W, height: H, "color-interpolation-filters": "sRGB" }, defs);
     let last = "SourceGraphic";
     if (L.grade) {
-      const G = typeof L.grade === "string" ? need(GRADE, L.grade, "renk işlemi") : L.grade;
+      const G = typeof L.grade === "string" ? need(GRADE, L.grade, "color grade") : L.grade;
       if (G.matrix) { el("feColorMatrix", { in: last, type: "matrix", values: G.matrix, result: "gm" }, f); last = "gm"; }
       if (G.sat !== undefined && G.sat !== 1) { el("feColorMatrix", { in: last, type: "saturate", values: G.sat, result: "gs" }, f); last = "gs"; }
       const ct = el("feComponentTransfer", { in: last, result: "gt" }, f); for (const ch of ["r", "g", "b"]) if (G[ch]) el("feFunc" + ch.toUpperCase(), { type: "table", tableValues: G[ch] }, ct); last = "gt";
@@ -315,7 +315,7 @@
   }
   function finish(svg, defs, t, tr) {
     if (tr) {
-      const p = clamp((t - (tr.at - tr.dur / 2)) / tr.dur), e = ez(tr.ease, tr.type === "whip" ? "inOutExpo" : "inOutCubic")(p), fn = need(TR, tr.type, "geçiş");
+      const p = clamp((t - (tr.at - tr.dur / 2)) / tr.dur), e = ez(tr.ease, tr.type === "whip" ? "inOutExpo" : "inOutCubic")(p), fn = need(TR, tr.type, "transition");
       let over = null, lk = 0;
       for (const L of layers) { const c = { L, A: L.A, B: L.B, defs, p, e, t, tr }; fn(c); over = c.over ?? over; lk = c.leak ?? lk; }
       if (!layers.length) { const c = { L: {}, A: g0(defs), B: g0(defs), defs, p, e, t, tr }; fn(c); over = c.over; lk = c.leak ?? 0; }
@@ -341,13 +341,13 @@
     if (L.letterbox) { const bar = L.letterbox > 1 ? Math.max(0, (H - W / L.letterbox) / 2) : H * L.letterbox; if (bar > 0) { el("rect", { x: 0, y: 0, width: W, height: bar, fill: "#000" }, svg); el("rect", { x: 0, y: H - bar, width: W, height: bar, fill: "#000" }, svg); } }
   }
 
-  // ── Yeni öğeler ───────────────────────────────────────────────────────────────────────────
+  // ── New elements ──────────────────────────────────────────────────────────────────────────
   const DISPLAY = () => TH.fonts?.display ?? null;
   const tnode = (attrs, text, g) => { const n = el("text", attrs, g); n.textContent = text; return n; };
   const up = (s, o) => (o.upper ? s.toLocaleUpperCase(LANG) : s);
   const plain = (w) => w.toLocaleLowerCase(LANG).replace(/[^\p{L}\p{N}]/gu, "");
   const isKey = (w, keys) => { const p = plain(w); return keys.some((k) => p.startsWith(k)); };
-  // Yazı yerleşimi: sözcük genişlikleri ölçülür, maxWidth'e göre satıra bölünür; sonuç öğede saklanır.
+  // Text layout: word widths are measured and wrapped into lines by maxWidth; the result is stored on the element.
   function layout(o, g, text, base, maxWidth, chars, gap = 0) {
     const key = `${text}|${base["font-size"]}|${maxWidth}`; if (o.__lay?.key === key) return o.__lay;
     const probe = el("text", { ...base, x: 0, y: -9999, "text-anchor": "start" }, g), meas = (s) => { probe.textContent = s; return probe.getComputedTextLength(); };
@@ -370,12 +370,12 @@
     blur: (k) => ({ blur: 14 * Math.max(0, k) }), slide: (k, s) => ({ dx: 0.9 * s * k }), reveal: (k, s) => ({ dy: 1.15 * s * k, op: 1, clip: true }),
     type: () => ({ op: 1 }), track: (k, s, i, n) => ({ dx: (i - (n - 1) / 2) * 0.35 * s * k }),
   };
-  // kinetic: sözcük sözcük / harf harf / satır satır gelen başlık. { text, x, y, size, by: "word"|"char"|"line",
+  // kinetic: a headline that arrives word by word / letter by letter / line by line. { text, x, y, size, by: "word"|"char"|"line",
   // fx: rise|drop|fade|pop|blur|slide|reveal|type|track, at, step, dur, ease, maxWidth, keys, accent, marker, upper }
   draw.kinetic = (o, t, g) => {
     const x = val(o.x, t), y = val(o.y, t), by = o.by ?? "word", fx = o.fx ?? TH.motion?.text ?? "rise", grp = `k${uid++}`, txt = up(String(val(o.text, t)), o);
     const baseOf = (sz) => ({ "font-size": sz, "font-weight": o.weight ?? 800, "font-family": o.font ?? DISPLAY(), "letter-spacing": o.tracking ?? null, "dominant-baseline": "central" });
-    // Sığdırma (1.5): maxHeight verilirse yazı, satırları o yüksekliğe (ve en uzun sözcük maxWidth'e) sığana dek küçültülür.
+    // Fit (1.5): if maxHeight is given, the text is shrunk until its lines fit that height (and the longest word fits maxWidth).
     let size = val(o.size ?? 56, t);
     if (o.maxHeight) {
       const fk = `${txt}|${size}|${o.maxWidth}|${o.maxHeight}`;
@@ -388,10 +388,10 @@
     }
     const lh = size * (o.leading ?? 1.2), base = baseOf(size);
     const L = layout(o, g, txt, base, o.maxWidth, by === "char"), keys = (o.keys ?? []).map((k) => k.toLocaleLowerCase(LANG)), accent = o.accent ?? C.accent ?? C.red;
-    const at = o.at ?? o.show?.[0] ?? 0, step = o.step ?? (by === "char" ? 0.03 : by === "line" ? 0.22 : 0.09), dur = o.dur ?? (fx === "type" ? 0.001 : 0.55), e = ez(o.ease, fx === "pop" ? "outBack" : "outExpo"), fn = need(UNIT, fx, "yazı hareketi");
+    const at = o.at ?? o.show?.[0] ?? 0, step = o.step ?? (by === "char" ? 0.03 : by === "line" ? 0.22 : 0.09), dur = o.dur ?? (fx === "type" ? 0.001 : 0.55), e = ez(o.ease, fx === "pop" ? "outBack" : "outExpo"), fn = need(UNIT, fx, "text motion");
     const y0 = y - (o.valign === "middle" ? ((L.lines.length - 1) * lh) / 2 : 0), units = [];
-    // Anlatıma eşleme (1.5): sync: true iken her sözcük (ya da satır), anlatımda söylendiği anda gelir. Yazının sözcükleri
-    // kelime zamanlarında `at`ten (yoksa show[0]) sonra sırayla aranır; bulunamayan sözcük sabit adımla gelir.
+    // Narration sync (1.5): with sync: true, each word (or line) arrives at the moment it is spoken in the narration. The text's words
+    // are looked up in order in the word timings after `at` (or show[0] if absent); a word that is not found arrives at the fixed step.
     let syncT = null;
     if (o.sync && by !== "char" && window.MK_WORDS?.length) {
       const sk = `${txt}|${at}`;
@@ -408,7 +408,7 @@
       const lx = lineX(x, ln.w, o.anchor ?? "start"), ly = y0 + li * lh;
       if (by === "line") units.push({ s: ln.words.map((w) => w.s).join(" "), x: lx, w: ln.w, y: ly, li, key: false, word: ln.words });
       else for (const w of ln.words) { const key = isKey(w.s, keys); if (by === "char") for (const ch of w.chars) units.push({ s: ch.s, x: lx + ch.x, w: ch.w, y: ly, li, key }); else units.push({ s: w.s, x: lx + w.x, w: w.w, y: ly, li, key }); }
-      // Fosforlu kalem: anahtar sözcüğün arkasında soldan sağa açılan bant.
+      // Highlighter: a band behind the key word that opens from left to right.
       if (o.marker) for (const w of ln.words) if (isKey(w.s, keys)) { const i = units.findIndex((u) => u.li === li && u.x >= lx + w.x - 0.5), q = E.outCubic(clamp((t - T0(i) - 0.25) / 0.4)); if (q > 0) el("rect", { x: lx + w.x - size * 0.12, y: ly - size * 0.42, width: (w.w + size * 0.24) * q, height: size * 0.92, rx: size * 0.08, fill: o.markerColor ?? accent, "fill-opacity": o.markerOpacity ?? 0.9, transform: `rotate(-1.2 ${lx + w.x} ${ly})` }, g); }
     });
     let lastShown = null;
@@ -422,8 +422,8 @@
     });
     if (fx === "type" && o.cursor !== false && lastShown && (t - at) % 0.9 < 0.55) el("rect", { x: lastShown.x + lastShown.w + size * 0.08, y: lastShown.y - size * 0.5, width: size * 0.09, height: size, fill: accent }, g);
   };
-  // Altyazı görünümleri: caption öğesine look: "pop" | "box" | "karaoke" | "build" verilirse sözcükler tek tek
-  // yerleştirilir (çok satır, kontur, etkin sözcük vurgusu). look yoksa eski tek satır altyazı çizilir.
+  // Caption looks: if the caption element is given look: "pop" | "box" | "karaoke" | "build", words are placed one by one
+  // (multiple lines, outline, active word highlight). Without look, the old single-line caption is drawn.
   const capOld = draw.caption;
   function chunksOf(o, Wd) {
     if (o.__chunks) return o.__chunks;
@@ -464,7 +464,7 @@
       tnode({ ...base, x: pos[i].x, y: pos[i].y, fill, "fill-opacity": o.look === "karaoke" && !said ? 0.4 : 1, stroke: sw ? (o.stroke ?? "#0A0D18") : null, "stroke-width": sw || null, "stroke-linejoin": "round", "paint-order": "stroke", "data-grp": grp, transform: sc !== 1 ? about(pos[i].x + pos[i].w / 2, pos[i].y, sc) : null }, w.s, inner);
     });
   };
-  // lower: alt bant (isim / kaynak). { x, y (sol üst), title, sub, size, accent }: çizgi uzar, yazılar perdeden çıkar.
+  // lower: lower third (name / source). { x, y (top left), title, sub, size, accent }: the line extends, the texts come out from behind a mask.
   draw.lower = (o, t, g) => {
     const x = val(o.x, t), y = val(o.y, t), size = o.size ?? 40, [t0, t1] = o.show ?? [0, 1e9], accent = o.accent ?? C.accent ?? C.red;
     const k = Math.min(E.outExpo(clamp((t - t0) / 0.7)), E.outCubic(clamp((t1 - t) / 0.4))), k2 = Math.min(E.outExpo(clamp((t - t0 - 0.15) / 0.7)), E.outCubic(clamp((t1 - t) / 0.4)));
@@ -477,10 +477,10 @@
     for (const [n, kk] of [[a, k], [b, k2]]) if (n) { n.setAttribute("clip-path", `url(#${id})`); n.setAttribute("transform", `translate(${-(1 - kk) * size * 0.9} 0)`); n.setAttribute("opacity", clamp(kk * 1.6)); }
     el("rect", { x: x - size * 0.16, y: y + (h * (1 - k)) / 2, width: size * 0.16, height: h * k, fill: accent }, g);
   };
-  // bars: sütun grafiği. { x, y, w, h, data: [{ label, value, color }], max, at, step, dur, dir: "up"|"right", prefix, suffix, decimals }
+  // bars: bar chart. { x, y, w, h, data: [{ label, value, color }], max, at, step, dur, dir: "up"|"right", prefix, suffix, decimals }
   draw.bars = (o, t, g) => {
     const { x, y, w, h, data } = o, n = data.length, max = (o.max ?? Math.max(...data.map((d) => d.value)) * 1.08) || 1, at = o.at ?? o.show?.[0] ?? 0, step = o.step ?? 0.14, dur = o.dur ?? 0.9, e = ez(o.ease, "outExpo");
-    const size = o.size ?? 24, grp = `b${uid++}`, ink = o.color ?? C.ink, fmt = (v) => `${o.prefix ?? ""}${((p) => p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (p[1] ? "," + p[1] : ""))(v.toFixed(o.decimals ?? 0).split("."))}${o.suffix ?? ""}`;
+    const size = o.size ?? 24, grp = `b${uid++}`, ink = o.color ?? C.ink, fmt = (v) => `${o.prefix ?? ""}${((p) => p[0].replace(/\B(?=(\d{3})+(?!\d))/g, MK.num[0]) + (p[1] ? MK.num[1] + p[1] : ""))(v.toFixed(o.decimals ?? 0).split("."))}${o.suffix ?? ""}`;
     const horiz = o.dir === "right", gap = o.gap ?? 0.32, band = (horiz ? h : w) / n, th = band * (1 - gap);
     if (!horiz) el("line", { x1: x, y1: y + h, x2: x + w, y2: y + h, stroke: o.axis ?? C.soft, "stroke-width": 2, "stroke-opacity": 0.6 }, g);
     data.forEach((d, i) => {
@@ -498,9 +498,9 @@
       }
     });
   };
-  // particles: zamandan hesaplanan parçacıklar. kind: dust | snow | rain | embers | confetti | bokeh. { n, color, x, y, w, h, at (konfeti patlaması) }
+  // particles: particles computed from time. kind: dust | snow | rain | embers | confetti | bokeh. { n, color, x, y, w, h, at (confetti burst) }
   draw.particles = (o, t, g) => {
-    const kind = o.kind ?? "dust"; if (!["dust", "snow", "rain", "embers", "confetti", "bokeh"].includes(kind)) throw new Error(`parçacık türü yok: "${kind}" (olanlar: dust, snow, rain, embers, confetti, bokeh)`);
+    const kind = o.kind ?? "dust"; if (!["dust", "snow", "rain", "embers", "confetti", "bokeh"].includes(kind)) throw new Error(`unknown particle kind: "${kind}" (available: dust, snow, rain, embers, confetti, bokeh)`);
     const n = o.n ?? { dust: 70, snow: 110, rain: 130, embers: 50, confetti: 90, bokeh: 16 }[kind], X = o.x ?? 0, Y = o.y ?? 0, w = o.w ?? W, h = o.h ?? H, u = Math.max(W, H) / 1000, sp = o.speed ?? 1;
     const wrap = (v, m) => ((v % m) + m) % m, cols = o.colors ?? [C.red, C.yellow, C.teal, C.purple, C.green];
     for (let i = 0; i < n; i++) {
@@ -515,11 +515,11 @@
         const ox = o.ox ?? X + w / 2, oy = o.oy ?? Y + h * 0.45, ang = -Math.PI / 2 + (a - 0.5) * 2.6, v = (700 + 900 * b) * u, drag = 1 - Math.exp(-1.6 * s);
         const px = ox + (Math.cos(ang) * v * drag) / 1.6 + 30 * u * Math.sin(s * 3 + i), py = oy + (Math.sin(ang) * v * drag) / 1.6 + 240 * u * s * s, sz = (9 + 9 * c) * u;
         el("rect", { x: -sz / 2, y: -sz / 4, width: sz, height: sz / 2, fill: cols[i % cols.length], opacity: clamp(3.2 - s), transform: `translate(${px} ${py}) rotate(${(a * 360 + s * (200 + 400 * d)) % 360}) scale(1 ${Math.cos(s * (4 + 5 * c) + i)})` }, g);
-      } else throw new Error(`parçacık türü yok: "${kind}"`);
+      } else throw new Error(`unknown particle kind: "${kind}"`);
     }
   };
   const smooth = (P) => { let d = `M${P[0][0]},${P[0][1]}`; for (let i = 0; i < P.length - 1; i++) { const p0 = P[i - 1] ?? P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] ?? p2; d += ` C${p1[0] + (p2[0] - p0[0]) / 6},${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6},${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]},${p2[1]}`; } return d; };
-  // route: güzergâh. { points, draw, color, width, dash, head: false, label, straight }: çizgi ilerler, ucunda nabız atan nokta (ve etiket) gider.
+  // route: route line. { points, draw, color, width, dash, head: false, label, straight }: the line advances, with a pulsing dot (and label) traveling at its tip.
   draw.route = (o, t, g) => {
     const d = o.straight ? o.points.map((p, i) => `${i ? "L" : "M"}${p[0]},${p[1]}`).join(" ") : smooth(o.points), col = o.color ?? C.accent ?? C.red, wd = o.width ?? 6, p = clamp(o.draw === undefined ? 1 : val(o.draw, t));
     const base = { d, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" }, id = `mkx${uid++}`;
@@ -534,7 +534,7 @@
     el("circle", { cx: pt.x, cy: pt.y, r: wd * 1.25, fill: "#fff", stroke: col, "stroke-width": wd * 0.6 }, g);
     if (o.label) MK.glass(val(o.label, t), pt.x + (o.ldx ?? 0), pt.y + (o.ldy ?? -wd * 6 - 20), o.size ?? 26, g);
   };
-  // spotlight: belirtilen bölge dışını karartır. { x, y, r | w, h, rx, dim, feather } ya da { on: görsel id, u, v, r }
+  // spotlight: darkens everything outside the given region. { x, y, r | w, h, rx, dim, feather } or { on: image id, u, v, r }
   draw.spotlight = (o, t, g) => {
     const [x, y] = o.on ? MK.pointOn(o.on, o.u, o.v, t) : [val(o.x, t), val(o.y, t)], id = `mkx${uid++}`, defs = el("defs", {}, g), fe = o.feather ?? 30;
     const f = el("filter", { id: id + "f", filterUnits: "userSpaceOnUse", x: -W, y: -H, width: 3 * W, height: 3 * H }, defs); el("feGaussianBlur", { stdDeviation: fe }, f);
@@ -543,7 +543,7 @@
     else el("circle", { cx: x, cy: y, r: val(o.r, t), fill: "#000", filter: `url(#${id}f)` }, m);
     el("rect", { x: -W, y: -H, width: 3 * W, height: 3 * H, fill: o.color ?? "#050914", "fill-opacity": val(o.dim ?? 0.7, t), mask: `url(#${id})` }, g);
   };
-  // mark: el çizimi vurgu. kind: underline | circle | box | strike | highlight; hedefin kutusu { x, y, w, h }; at/dur ya da draw.
+  // mark: hand-drawn emphasis. kind: underline | circle | box | strike | highlight; the target's box { x, y, w, h }; at/dur or draw.
   draw.mark = (o, t, g) => {
     const { x, y, w, h } = o, kind = o.kind ?? "underline", sd = o.seed ?? Math.round(x + y), j = (i, a) => (rnd(sd + i, 3) - 0.5) * a, col = o.color ?? C.accent ?? C.red;
     const p = o.draw !== undefined ? val(o.draw, t) : ez(o.ease, "outCubic")(clamp((t - (o.at ?? o.show?.[0] ?? 0)) / (o.dur ?? 0.6)));
@@ -553,12 +553,12 @@
     else if (kind === "highlight") { pts = [[x, y + h * 0.5 + j(1, 4)], [x + w * 0.5, y + h * 0.5 + j(2, 4)], [x + w, y + h * 0.5 + j(3, 4)]]; wd = o.width ?? h * 0.85; opac = o.opacity ?? 0.42; cap = "butt"; }
     else if (kind === "box") { const q = 8; pts = [[x - q, y - q + j(1, 6)], [x + w + q + j(2, 6), y - q], [x + w + q, y + h + q + j(3, 6)], [x - q + j(4, 6), y + h + q], [x - q + j(5, 4), y - q - 6]]; }
     else if (kind === "circle") { const cx = x + w / 2, cy = y + h / 2, rx = w * 0.62 + 10, ry = h * 0.75 + 10; for (let i = 0; i <= 26; i++) { const a = -2.5 + (i / 26) * Math.PI * 2.2, r = 1 + 0.07 * (i / 26) + j(i, 0.03); pts.push([cx + rx * r * Math.cos(a), cy + ry * r * Math.sin(a)]); } }
-    else throw new Error(`vurgu çizgisi yok: "${kind}"`);
+    else throw new Error(`unknown mark kind: "${kind}"`);
     const d = kind === "box" ? pts.map((q, i) => `${i ? "L" : "M"}${q[0]},${q[1]}`).join(" ") : smooth(pts);
     const n = el("path", { d, fill: "none", stroke: col, "stroke-width": wd, "stroke-linecap": cap, "stroke-linejoin": "round", "stroke-opacity": opac }, g), Ln = n.getTotalLength();
     if (p < 1) n.setAttribute("stroke-dasharray", `${Ln * clamp(p)} ${Ln + 10}`);
   };
-  // burst: bir noktadan saçılan kısa çizgiler ya da halka (vurgu patlaması). { x, y, r, n, color, at, dur, kind: "lines"|"ring" }
+  // burst: short lines or a ring radiating from a point (emphasis burst). { x, y, r, n, color, at, dur, kind: "lines"|"ring" }
   draw.burst = (o, t, g) => {
     const x = val(o.x, t), y = val(o.y, t), R = o.r ?? 90, n = o.n ?? 12, p = clamp((t - (o.at ?? o.show?.[0] ?? 0)) / (o.dur ?? 0.55)), col = o.color ?? C.accent ?? C.red;
     if (p <= 0 || p >= 1) return;
@@ -567,14 +567,14 @@
     for (let i = 0; i < n; i++) { const a = (i / n) * 2 * Math.PI + (o.rot ?? 0), r1 = R * (0.35 + 0.65 * e), r0 = r1 - R * 0.34 * fade; el("line", { x1: x + r0 * Math.cos(a), y1: y + r0 * Math.sin(a), x2: x + r1 * Math.cos(a), y2: y + r1 * Math.sin(a), stroke: col, "stroke-width": o.width ?? 6, "stroke-linecap": "round", opacity: fade }, g); }
   };
 
-  // ── Odak kartı (1.4) ──────────────────────────────────────────────────────────────────────
-  // focus: kaynağın (`on`: photo / frame / disc kimliği) bir bölgesini öne çıkarır. Bölge kaynağın görsel oranıyla verilir:
-  // u, v = sol üst köşe, w, h = boyut (0–1). Kırpım büyütülür (scale), köşesi yuvarlanır, açık zemin, yumuşak gölge ve
-  // hafif eğim (tilt) alır; bölgenin kaynaktaki yerinde durur ve kaynağın kaymasını kilitli `pin` gibi izler.
+  // ── Focus card (1.4) ──────────────────────────────────────────────────────────────────────
+  // focus: brings a region of the source (`on`: id of a photo / frame / disc) forward. The region is given as a fraction of the source image:
+  // u, v = top left corner, w, h = size (0–1). The crop is enlarged (scale), gets rounded corners, a light background, a soft shadow and
+  // a slight tilt (tilt); it sits at the region's place on the source and follows the source's movement like a locked `pin`.
   // { on, u, v, w, h, scale: 1.2, tilt: -2, rx, pad, fill, stroke, width, dx, dy, dim, dimAll, defocus, label, labelAt, labelSize,
   //   safe: { x, y, w, h }, margin: 24, clamp: false, lift: [[t, 0..1]] }
-  // Kalkış: in / out "lift" (varsayılan). k = 0 iken kart bölgeyle birebir üst üstedir (ölçek 1, eğim yok, gölge yok),
-  // k = 1 iken öndedir. dim / defocus kaynağın bölge dışını k ile birlikte karartır / bulandırır.
+  // Lift: in / out "lift" (default). At k = 0 the card sits exactly on top of the region (scale 1, no tilt, no shadow),
+  // at k = 1 it is in front. dim / defocus darken / blur the source outside the region along with k.
   const liftOf = (o, t) => {
     if (o.lift !== undefined) return val(o.lift, t);
     const [t0, t1] = o.show ?? [0, 1e9], a = o.in ? spec(o.in) : null, b = o.out ? spec(o.out) : null; let k = 1;
@@ -583,7 +583,7 @@
     return k;
   };
   const imgCopy = (o, key) => (o[key] ??= el("image", { href: window.MK_IMAGES[o.img], preserveAspectRatio: "none" }, document.createElementNS(NS, "g")));
-  // Kaynağın o anki saydamlığı (runtime'daki hesapla aynı): kaynak sönerken kart da onunla söner, havada asılı kalmaz.
+  // The source's current opacity (same calculation as in runtime): as the source fades the card fades with it, it does not stay hanging in the air.
   const fadeOf = (s, t) => { const [t0, t1] = s.show ?? [0, 1e9], f = s.fade ?? 0.45; return clamp(Math.min(s.in || s.__cutIn || !(f > 0) ? 1 : (t - t0) / f, s.out || s.__cutOut || !(f > 0) ? 1 : (t1 - t) / f)) * (s.opacity === undefined ? 1 : val(s.opacity, t)); };
   let softened = [];
   draw.focus = (o, t, g) => {
@@ -592,7 +592,7 @@
     const u = val(o.u, t), v = val(o.v, t), fw = val(o.w, t), fh = val(o.h, t), rw = fw * IW, rh = fh * IH, [x0, y0] = MK.pointOn(o.on, u + fw / 2, v + fh / 2, t);
     g.setAttribute("opacity", Number(g.getAttribute("opacity")) * fadeOf(src, t));
     const k = liftOf(o, t), kd = clamp(k), tiltEnd = val(o.tilt ?? -2, t), padEnd = o.pad ?? 0;
-    // Güvenli alan: öndeki kart (büyütülmüş, eğik) alanın dışına çıkmasın; sığmıyorsa ölçek küçülür. Kamera altında uygulanmaz.
+    // Safe area: the raised card (enlarged, tilted) must not leave the area; if it does not fit, the scale is reduced. Not applied under a camera.
     const S = o.safe ?? { x: o.margin ?? 24, y: o.margin ?? 24, w: W - 2 * (o.margin ?? 24), h: H - 2 * (o.margin ?? 24) }, fit = o.clamp !== false && (!MK.cam || o.hud);
     const q = ((deg + tiltEnd) * Math.PI) / 180, ext = (s) => { const a = (rw / 2) * s + padEnd, b = (rh / 2) * s + padEnd; return [a * Math.abs(Math.cos(q)) + b * Math.abs(Math.sin(q)), a * Math.abs(Math.sin(q)) + b * Math.abs(Math.cos(q))]; };
     let scEnd = val(o.scale ?? 1.2, t);
@@ -601,15 +601,15 @@
     if (fit) { const [ex, ey] = ext(scEnd); x1 = 2 * ex > S.w ? S.x + S.w / 2 : Math.max(S.x + ex, Math.min(S.x + S.w - ex, x1)); y1 = 2 * ey > S.h ? S.y + S.h / 2 : Math.max(S.y + ey, Math.min(S.y + S.h - ey, y1)); }
     const sc = 1 + (scEnd - 1) * k, cx = x0 + (x1 - x0) * k, cy = y0 + (y1 - y0) * k, tilt = tiltEnd * k, pad = (padEnd * kd) / sc, id = `mkx${uid++}`;
     const rx = o.rx !== undefined ? o.rx / scEnd : Math.min(rw, rh) * 0.12, unit = Math.min(W, H) / 1080;
-    // Kaynağın bölge dışı: bulanık kopya (defocus) ve karartma (dim). Öğenin kendi grubunun dışına, hemen altına çizilir ki
-    // vurgu / döngü hareketi (emph, loop) yalnız kartı oynatsın.
+    // Source outside the region: blurred copy (defocus) and darkening (dim). Drawn outside the element's own group, right below it, so that
+    // emphasis / loop motion (emph, loop) moves only the card.
     if ((o.dim || o.defocus) && kd > 0.002) {
       const bg = document.createElementNS(NS, "g"); bg.setAttribute("opacity", g.getAttribute("opacity")); g.parentNode.insertBefore(bg, g);
       const shape = (attrs, parent) => src.type === "disc" ? el("circle", { cx: val(src.x, t), cy: val(src.y, t), r: val(src.r, t), ...attrs }, parent)
         : src.type === "frame" ? el("rect", { x: val(src.x, t), y: val(src.y, t), width: val(src.w, t), height: val(src.h, t), rx: src.rx ?? 18, ...attrs }, parent)
         : el("rect", { x: 0, y: 0, width: W, height: H, ...attrs }, parent);
-      // defocus: kaynağın kendi görsel düğümü bulanır (üstündeki yazılar net kalır). Bulanıklık görselin kenarını saydamlaştırmasın diye
-      // saydamlık yeniden doldurulur. Düğüm kareler arasında saklandığı için süzgeç her karenin başında (root) kaldırılır.
+      // defocus: the source's own image node is blurred (texts on top of it stay sharp). So that the blur does not make the image's edge transparent,
+      // the opacity is filled back in. Because the node is kept between frames, the filter is removed at the start of every frame (root).
       if (o.defocus && src.__node?.isConnected) {
         const f = el("filter", { id: id + "b", "color-interpolation-filters": "sRGB" }, el("defs", {}, bg)); el("feGaussianBlur", { stdDeviation: (o.defocus * kd * IW) / (src.__node.width.baseVal.value || IW) }, f);
         el("feFuncA", { type: "linear", slope: 60 }, el("feComponentTransfer", {}, f));
@@ -621,16 +621,16 @@
     if (kd > 0.002) {
       const sd = (26 * unit * kd) / sc, f = el("filter", { id: id + "f", filterUnits: "userSpaceOnUse", x: bx - 4 * sd, y: by - 4 * sd, width: bw + 8 * sd, height: bh + 10 * sd }, defs);
       el("feDropShadow", { dx: 0, dy: (18 * unit * kd) / sc, stdDeviation: sd, "flood-color": "#04060E", "flood-opacity": 0.5 * kd }, f);
-      // Açık zemin: saydam kenarlı kırpımda (ekran görüntüsü, PNG) kartın arkası görünmesin. Kenardan yarım piksel içeride durur (kenar sızıntısı olmasın).
+      // Light background: in a crop with transparent edges (screenshot, PNG) the area behind the card must not show through. It sits half a pixel inside the edge (to avoid edge bleed).
       const ins = pad ? 0 : 0.6 / sc; el("rect", { x: bx + ins, y: by + ins, width: bw - 2 * ins, height: bh - 2 * ins, rx: rx + pad, fill: o.fill ?? "#FFFFFF", filter: `url(#${id}f)` }, card);
     }
     el("rect", { x: -rw / 2, y: -rh / 2, width: rw, height: rh, rx }, el("clipPath", { id }, defs));
     const n = imgCopy(o, "__node"); n.setAttribute("x", -rw / 2 - u * IW); n.setAttribute("y", -rh / 2 - v * IH); n.setAttribute("width", IW); n.setAttribute("height", IH);
     el("g", { "clip-path": `url(#${id})` }, card).appendChild(n);
-    // Kenar çizgisi: varsayılan ince beyaz; stroke ile vurgu rengi, stroke: "none" ile kapalı. Denetim kartın kutusunu bu düğümden okur.
+    // Border: thin white by default; stroke sets an accent color, stroke: "none" turns it off. The checker reads the card's box from this node.
     const line = o.stroke === "none" ? null : o.stroke ?? "#FFFFFF";
     el("rect", { x: bx, y: by, width: bw, height: bh, rx: rx + pad, fill: "none", stroke: line, "stroke-width": line ? (o.width ?? (o.stroke ? 4 : 2.5)) / sc : null, "stroke-opacity": line ? (o.stroke ? 1 : 0.85) * kd : null, "data-mk-focus": o.on }, card);
-    // Etiket: karta tutturulmuş cam etiket (kenarın üstüne biner, kartla birlikte eğilir ama büyümez).
+    // Label: a glass label attached to the card (overlaps the border, tilts with the card but does not scale).
     if (o.label !== undefined && k > 0.6) {
       const at = o.labelAt ?? "bottom", a = (rw / 2) * sc + padEnd * kd, b = (rh / 2) * sc + padEnd * kd, size = o.labelSize ?? (H > W ? 40 : 28);
       const lx = /l$/.test(at) ? -a + size : /r$/.test(at) ? a - size : 0, ly = /^t/.test(at) ? -b : b;
@@ -640,20 +640,20 @@
 
   window.MKFX = { root, active, layer, opacity, after, finish,
     names: { ease: Object.keys(E), inout: Object.keys(PRE), emph: Object.keys(EMPH), loop: Object.keys(LOOP), tone: Object.keys(TONE), transition: Object.keys(TR), grade: Object.keys(GRADE), text: Object.keys(UNIT) } };
-  // Sahne denetimi: yanlış yazılmış ad ilk karede değil, yüklenirken söylenir.
+  // Scene check: a misspelled name is reported at load time, not on the first frame.
   for (const o of window.MK_SCENE) {
-    if (!draw[o.type]) throw new Error(`öğe türü yok: "${o.type}"`);
+    if (!draw[o.type]) throw new Error(`unknown element type: "${o.type}"`);
     if (o.type === "focus") {
       const src = window.MK_SCENE.find((x) => x.id === o.on);
-      if (!src || !src.img) throw new Error(`focus: "${o.on}" kimlikli görsel yok (kaynağa id ver; photo, frame ya da disc olmalı)`);
-      for (const f of ["u", "v", "w", "h"]) if (o[f] === undefined) throw new Error(`focus: bölge eksik ("${f}"); u, v, w, h kaynağın 0–1 oranıdır`);
-      // Kaynağın görseli karta da bağlanır (çekirdek, görseli olan her öğeyi ilk kareden önce bir kez çizer); kalkış varsayılan giriş/çıkıştır.
+      if (!src || !src.img) throw new Error(`focus: no image with id "${o.on}" (give the source an id; it must be a photo, frame or disc)`);
+      for (const f of ["u", "v", "w", "h"]) if (o[f] === undefined) throw new Error(`focus: region is missing ("${f}"); u, v, w, h are 0–1 fractions of the source`);
+      // The source's image is also bound to the card (the core draws every element that has an image once before the first frame); lift is the default entrance/exit.
       o.img = src.img; if (o.lift === undefined) { o.in ??= "lift"; o.out ??= "lift"; }
-    } else for (const k of ["in", "out"]) if (o[k] && spec(o[k]).fx === "lift") throw new Error(`"lift" yalnız focus öğesinin giriş/çıkışıdır (öğe: ${o.type})`);
-    for (const k of ["in", "out"]) if (o[k]) need(PRE, spec(o[k]).fx, k === "in" ? "giriş hareketi" : "çıkış hareketi");
-    for (const a of o.emph ?? []) need(EMPH, spec(a).fx, "vurgu");
-    if (o.loop) need(LOOP, spec(o.loop).fx, "döngü"); if (o.tone) need(TONE, o.tone, "ton");
+    } else for (const k of ["in", "out"]) if (o[k] && spec(o[k]).fx === "lift") throw new Error(`"lift" is an entrance/exit of the focus element only (element: ${o.type})`);
+    for (const k of ["in", "out"]) if (o[k]) need(PRE, spec(o[k]).fx, k === "in" ? "entrance motion" : "exit motion");
+    for (const a of o.emph ?? []) need(EMPH, spec(a).fx, "emphasis");
+    if (o.loop) need(LOOP, spec(o.loop).fx, "loop"); if (o.tone) need(TONE, o.tone, "tone");
   }
-  for (const tr of TRANS) need(TR, tr.type, "geçiş");
-  if (LOOK?.grade && typeof LOOK.grade === "string") need(GRADE, LOOK.grade, "renk işlemi");
+  for (const tr of TRANS) need(TR, tr.type, "transition");
+  if (LOOK?.grade && typeof LOOK.grade === "string") need(GRADE, LOOK.grade, "color grade");
 })();

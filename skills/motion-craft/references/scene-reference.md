@@ -1,0 +1,128 @@
+# Scene reference
+
+## Scene file
+```js
+export const size = [1080, 1920];                 // optional, default 1280×720
+export const theme = "night";                     // optional, see motion-and-style.md
+export const narration = { text, audio, words, duration, lang }; // optional; the CLI can supply these too
+export const music = { src: "audio/track.mp3", gain: 0.2 };       // optional, see audio.md
+
+export function build(T, kit) {
+  const t2 = T("part of the second sentence");
+  return {
+    scene: [ /* elements, drawn in order: later ones are on top */ ],
+    transitions: [{ at: t2, type: "fade" }],
+    bg: "#060A16", look: "cinema", sfx: true, camera: { /* optional */ },
+  };
+}
+```
+`build` may also return the element list alone. Paths (`src`, `audio`) are relative to the scene file.
+
+## Time
+- `T("part of a sentence", +offset)` is the start of the sentence containing that text (case-insensitive). If the text occurs in two sentences the first wins, so pick a distinctive part.
+- `T.w("two three words", +offset, after)` is the moment those words are spoken. Needs word times. A word matches by prefix, so `T.w("planet")` also finds "planets".
+- `T.end` is the end of the narration. The video runs 1.5 s longer.
+- A phrase that is not in the narration is an error, which is the point: the scene cannot drift from the script.
+
+## Every element
+`{ type, show: [t0, t1], ... }`. Common fields:
+
+| Field | Meaning |
+| --- | --- |
+| `show` | `[start, end]` in seconds; `1e9` for "until the end" |
+| `fade` | fade in/out length, default 0.45 s; `0` appears instantly |
+| `opacity` | number or keyframes |
+| `tx, ty, rot, sc`, `ox, oy` | translate, rotate (degrees), scale, with pivot `ox, oy`; all take keyframes |
+| `in`, `out`, `emph`, `loop`, `tone` | motion and color, see motion-and-style.md |
+| `shadow`, `glow`, `blur` | soft drop shadow, glow, blur in px |
+| `hud` | `true` keeps the element fixed on screen when a camera moves |
+| `sfx` | sound when the element appears, see audio.md |
+| `id` | lets `pin`, `spotlight` and `focus` attach to this element |
+
+**Keyframes.** Any numeric field can be `[[t0, v0], [t1, v1, duration, "easing"]]`: at `t1` the value starts moving from `v0` to `v1` over `duration` (default 0.6 s). Text fields take `[[t, "text"], …]` and switch in steps. Easing names: `--list`.
+
+**`dyn`.** A JS function body that returns fields for time `t`: `dyn: "return { x: 400 + 80 * Math.sin(t) }"`. `t`, `val`, `C` (palette) and `ease` are in scope. Return the same fields on every frame.
+
+## Photo layer
+| Type | Fields |
+| --- | --- |
+| `photo` | `src, from: [focusX, focusY, zoom], to, scrim: left/right/bottom/full, dim, credit, creditY, creditSize, depth` full-screen photo with a slow push or pan from `from` to `to` (focus is 0–1 of the image) |
+| `frame` | `src, x, y, w, h, rx, from, to, label, credit, stroke, width, depth` photo card with a shadow |
+| `disc` | `src, x, y, r, sx, sy, sr, spin, light, halo, ring, credit, depth` round object (planet, coin, lens). `sx, sy, sr` are the centre and radius of the circle inside the source image, as fractions of its width |
+| `pin` | `x, y, lx, ly, text, color, size` pointer with a label at `lx, ly`. To lock it to a photo, give the photo an `id` and write `on: "id", u, v` (0–1 in the image); it then follows the pan, zoom and spin. Do not move a locked pin with `tx`/`ty` |
+| `glass` | `x, y, text, size, color, accent` dark glass label |
+| `stars` | `n` starfield background |
+| `image` | `src, x, y, w, h, fit, clip` plain image (logos, diagrams); no pan, no credit |
+
+**Depth (2.5D).** `depth: "sphere"` (planets, balls; `disc` uses its own circle), `"floor"` (landscape: bottom near, top far; `horizon`), `"center"` (central object near; `cx, cy, r`) or `{ src: "depth.png" }` (grayscale map, white is near). Tuning: `amp` (px, default 14), `period`, `x`, `y`. Keep `amp` between 10 and 20: more bends faces and straight lines. A pin locked to a depth photo can drift by a few pixels.
+
+**Pitfalls.** Do not make a portrait photo a landscape `photo` (faces get cropped): use `frame`. Do not show a small or grainy image full-screen: use `disc` or `frame`.
+
+## Focus card
+`focus` lifts a region of a `photo`, `frame` or `disc` (typically an app screenshot) out of its source: cropped, enlarged, rounded, on a light backing with a soft shadow and a slight tilt. The card rises from where the region sits and follows the source as it pans, like a locked pin. Example: `examples/focus-card.mjs`.
+
+```js
+{ id: "screen", type: "frame", src: "img/home.png", x: 240, y: 330, w: 600, h: 1300, show: [0, t2] },
+{ type: "focus", on: "screen", u: 0.05, v: 0.15, w: 0.9, h: 0.2, dim: 0.4, label: "daily calories", show: [T("calories"), t2 - 0.5] },
+```
+
+| Field | Meaning |
+| --- | --- |
+| `on` | `id` of the source |
+| `u, v, w, h` | the region as 0–1 fractions of the source image: top-left corner and size |
+| `scale`, `tilt` | enlargement (default 1.2) and tilt in degrees (default −2) |
+| `rx`, `pad`, `fill` | corner radius (default 12% of the short side), backing around the crop in px, backing color |
+| `stroke`, `width` | border; default thin white, `"none"` removes it |
+| `dx, dy` | shift the lifted card in px |
+| `dim`, `defocus` | darken (0–1) or blur (px) the rest of the source while the card is up. `dimAll: true` darkens the whole frame |
+| `label`, `labelAt`, `labelSize` | glass label attached to the card: `bottom` (default), `top`, `tl`, `tr`, `bl`, `br` |
+| `safe`, `margin`, `clamp` | keep the card inside `kit.safe` or a `margin` (default 24), shrinking if needed; `clamp: false` turns this off |
+| `in`, `out` | default `"lift"`: starts exactly over the region, comes forward with a slight overshoot, settles back on exit |
+| `lift` | drive the lift by hand: `[[t0, 0], [t1, 1, 0.6, "outBack"]]` |
+
+- End the card half a second before its source fades, so it is seen settling back.
+- `dim` darkens everything written before the focus element. Write titles and captions after it.
+- The region must stay in frame while the card is down: choose a `from`/`to` that keeps it on screen (lint reports it).
+- One focus card at a time. It is an emphasis, not decoration.
+
+## Text
+| Type | Fields |
+| --- | --- |
+| `text` | `text, x, y, size, weight, color, anchor: start/middle/end, font, tracking` |
+| `kinetic` | `text, x, y, size, by: word/char/line, fx, at, step, dur, maxWidth, maxHeight, sync, anchor, valign, keys, accent, marker, upper, leading` headline that arrives piece by piece. `keys: ["word"]` colors key words; `marker: true` draws a highlighter behind them. `sync: true` brings each word in when the narration says it (needs word times; the headline's words must occur in the narration in order). `maxHeight` shrinks the text until it fits the box |
+| `caption` | no `look`: one-line classic caption. With `look: pop/box/karaoke/build`: short-video captions, word by word, `size, y, maxWords, maxChars, maxWidth, accent, plate, upper, keys` (needs word times) |
+| `lower` | `x, y, title, sub, size, accent` lower third |
+| `chip` | `text, x, y, size, fill, color` pill label |
+| `write` | `text, x, y, size, write: [t0, duration], font, tilt, pen` handwriting that is written out |
+| `counter` | `from, to, count: [t0, t1], decimals, prefix, suffix, plain, x, y, size` number that counts |
+
+Fonts: `kit.font.display` (serif display), `.sans`, `.geo`, `.mono`, `.poster`, `.hand`. On a dark background use the display font in white with `shadow: true`.
+
+## Charts and diagrams
+| Type | Fields |
+| --- | --- |
+| `bars` | `x, y, w, h, data: [{ label, value, color }], max, at, step, dir: up/right, prefix, suffix, decimals` bar chart that grows (non-negative values) |
+| `plane` | `x, y, w, h, xmin, xmax, ymin, ymax, step, ticks, curves: [{ fn: "Math.sin(x)", color, draw, show }], dots: [{ x, y, label, color, show }]` coordinate plane |
+| `numberline` | `x, y, w, min, max, step, marks: [{ v, label, color, show }]` |
+| `grid` | `x, y, cell, cols, rows, filled, fill, highlightRow, highlightCol` unit grid |
+| `arc` | `x, y, r, a0, a1, wedge, fill, stroke, width` angle arc or pie wedge (degrees, counter-clockwise) |
+| `route` | `points, draw, color, width, dash, label, head, straight` route whose tip pulses as it is drawn |
+
+## Drawing and emphasis
+| Type | Fields |
+| --- | --- |
+| `rect`, `circle` | `x, y, w, h, rx` / `x, y, r`, `fill, stroke, width, fillOpacity, grad` |
+| `poly`, `path`, `curve` | `points` or `d`, `fill, stroke, width, dash, draw` (`draw` 0–1 draws the line progressively) |
+| `arrow` | `x1, y1, x2, y2, stroke, width` |
+| `icon` | `name, x, y, size, color, weight, badge` a Phosphor icon by name. Not for people or real objects |
+| `cross` | `x, y, w, draw` a cross-out |
+| `spotlight` | `x, y, r` (or `w, h, rx`, or `on, u, v`), `dim, feather` darkens everything outside a region |
+| `mark` | `kind: underline/circle/box/strike/highlight, x, y, w, h, at, dur, color` hand-drawn emphasis around a target box |
+| `burst` | `x, y, r, n, at, kind: lines/ring` accent burst |
+| `particles` | `kind: dust/snow/rain/embers/confetti/bokeh, n, color, speed`. Do not run particles over a counter or a headline |
+
+## Camera
+`camera: { x: [[t, v], …], y: …, z: … }` moves a virtual camera over the scene: `x, y` is the world point at the centre of the frame, `z` the zoom. Elements with `hud: true` stay fixed. Fast camera moves get motion blur.
+
+## Angles and directions
+Screen `y` grows downward. `y = cy − R·sin(a)` is counter-clockwise. Claims about direction ("rises in the west", "turns clockwise") must match what is drawn.

@@ -1,6 +1,6 @@
-// Görsel regresyon: örnek sahnelerin seçili anlarındaki SVG özeti, kayıtlı özetle (test/golden.json) karşılaştırılır.
-// "Var olan öğelerin çizimi değişmez" kuralının otomatik denetimi. Bilerek yapılan değişiklikten sonra: MK_GOLDEN=write npm test
-// Özet yazı ölçülerine bağlıdır: kayıt hangi makinede (yazı tipleri, Chrome) alındıysa orada geçerlidir.
+// Visual regression: the SVG digest of the sample scenes at selected moments is compared with the saved digest (test/golden.json).
+// The automatic check of the "the drawing of existing elements does not change" rule. After an intentional change: MK_GOLDEN=write npm test
+// The digest depends on text metrics: it is valid on the machine (fonts, Chrome) where it was recorded.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -16,14 +16,14 @@ const CASES = [
 ];
 const saved = existsSync(golden) ? JSON.parse(readFileSync(golden, "utf8")) : {}, now = {};
 
-test("örnek sahnelerin çizimi kayıtla aynı", { timeout: 180000 }, async (t) => {
+test("sample scenes draw the same as the saved record", { timeout: 180000 }, async (t) => {
   for (const [name, frames, opt] of CASES) {
     const specPath = fileURLToPath(new URL(`../../examples/${name}.mjs`, import.meta.url)), spec = await import(pathToFileURL(specPath)), n = spec.narration ?? {};
     let r;
-    try { r = await run({ spec, specPath, name, timing: timingOf({ text: n.text, words: n.words, duration: n.duration }), outDir: "out", mode: "iz", frames, ...opt }); }
-    catch (e) { if (/Chrome bulunamadı/.test(e.message)) return t.skip("Chrome yok"); throw e; }
+    try { r = await run({ spec, specPath, name, timing: timingOf({ text: n.text, words: n.words, duration: n.duration }), outDir: "out", mode: "signature", frames, ...opt }); }
+    catch (e) { if (/Chrome not found/.test(e.message)) return t.skip("Chrome not available"); throw e; }
     const key = `${name} · style ${opt.style} · compat ${opt.compat}${opt.theme ? ` · ${opt.theme}` : ""}`; now[key] = r.signatures;
-    if (!write) assert.deepEqual(r.signatures, saved[key], `${key}: çizim değişti (bilerek yapıldıysa MK_GOLDEN=write npm test)`);
+    if (!write) assert.deepEqual(r.signatures, saved[key], `${key}: drawing changed (if intentional, run MK_GOLDEN=write npm test)`);
   }
   if (write) writeFileSync(golden, JSON.stringify(now, null, 1) + "\n");
 });

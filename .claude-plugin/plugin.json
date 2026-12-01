@@ -1,0 +1,13 @@
+{
+  "name": "motion-craft",
+  "version": "2.0.0",
+  "description": "Make narrated motion-graphics videos from real photos with code: scenes timed to the voice-over, kinetic captions, transitions, music and sound effects, rendered to MP4 without any image or video model.",
+  "author": {
+    "name": "Harun Yardimci",
+    "url": "https://harun-yardimci.github.io"
+  },
+  "homepage": "https://github.com/harun-yardimci/motion-craft",
+  "repository": "https://github.com/harun-yardimci/motion-craft",
+  "license": "MIT",
+  "keywords": ["video", "motion-graphics", "animation", "svg", "ffmpeg", "captions", "explainer", "shorts", "skill"]
+}

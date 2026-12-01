@@ -1,24 +1,24 @@
-// Ad kataloğu: `motionkit --liste` ve sahne yazan ajanlar için. Hareket adları fx.js ile aynı olmalı
-// (ornek/vitrin.mjs her birini kullanır; yanlış ad yüklenirken hata verir).
+// Name catalog: for `motion.mjs --list` and for agents that write scenes. Motion names must match fx.js
+// (examples/showcase.mjs uses many of them; a wrong name throws while loading).
 import { LOOKS, THEMES } from "./themes.mjs";
 import { SFX } from "./audio.mjs";
 export const catalog = {
-  "temalar (theme / --tema)": Object.keys(THEMES),
-  "görünümler (look / --gorunum)": Object.keys(LOOKS),
-  "geçişler (transitions[].type)": ["fade", "wipe", "push", "whip", "cover", "zoom", "blur", "iris", "clock", "blinds", "dissolve", "flash", "dip", "punch", "glitch", "leak"],
-  "giriş/çıkış (in / out)": ["fade", "rise", "drop", "slideRight", "slideLeft", "pop", "zoom", "stamp", "blur", "spin", "flip", "swing", "wipe", "iris"],
-  "vurgu (emph[].fx)": ["pulse", "shake", "wiggle", "bounce", "tada", "flash", "nod"],
-  "döngü (loop)": ["float", "breathe", "sway", "drift", "blink", "beat"],
-  "efekt sesi (sfx / sounds[].name)": Object.keys(SFX),
-  "derinlik (depth)": ["floor", "center", "sphere", "{ src }"],
-  "ton (tone)": ["mono", "sepia", "faded", "vivid", "dim", "invert"],
-  "yazı hareketi (kinetic.fx)": ["rise", "drop", "fade", "pop", "blur", "slide", "reveal", "type", "track"],
-  "altyazı görünümü (caption.look)": ["pop", "box", "karaoke", "build"],
-  "renk işlemi (look.grade)": ["cinema", "warm", "cold", "faded", "vivid", "night", "mono", "sepia"],
-  "yumuşatma ([t, v, süre, ad])": ["linear", "in/out/inOut + Quad, Cubic, Quart, Quint, Sine, Expo, Back", "outElastic", "outBounce", "inBounce", "spring", "springSoft", "steps4", "steps8"],
-  "yeni öğeler (type)": ["kinetic", "lower", "bars", "particles", "route", "spotlight", "mark", "burst", "focus"],
-  "odak kartı (focus) girişi/çıkışı": ["lift (varsayılan; yalnız focus)", "ya da genel giriş/çıkış adları"],
-  "odak kartı etiketi (focus.labelAt)": ["bottom", "top", "tl", "tr", "bl", "br"],
-  "parçacık (particles.kind)": ["dust", "snow", "rain", "embers", "confetti", "bokeh"],
-  "el çizimi vurgu (mark.kind)": ["underline", "circle", "box", "strike", "highlight"],
+  "themes (theme / --theme)": Object.keys(THEMES),
+  "looks (look / --look)": Object.keys(LOOKS),
+  "transitions (transitions[].type)": ["fade", "wipe", "push", "whip", "cover", "zoom", "blur", "iris", "clock", "blinds", "dissolve", "flash", "dip", "punch", "glitch", "leak"],
+  "entrance / exit (in / out)": ["fade", "rise", "drop", "slideRight", "slideLeft", "pop", "zoom", "stamp", "blur", "spin", "flip", "swing", "wipe", "iris"],
+  "emphasis (emph[].fx)": ["pulse", "shake", "wiggle", "bounce", "tada", "flash", "nod"],
+  "loop (loop)": ["float", "breathe", "sway", "drift", "blink", "beat"],
+  "sound effects (sfx / sounds[].name)": Object.keys(SFX),
+  "depth (depth)": ["floor", "center", "sphere", "{ src }"],
+  "tone (tone)": ["mono", "sepia", "faded", "vivid", "dim", "invert"],
+  "text motion (kinetic.fx)": ["rise", "drop", "fade", "pop", "blur", "slide", "reveal", "type", "track"],
+  "caption look (caption.look)": ["pop", "box", "karaoke", "build"],
+  "color grade (look.grade)": ["cinema", "warm", "cold", "faded", "vivid", "night", "mono", "sepia"],
+  "easing ([t, v, duration, name])": ["linear", "in/out/inOut + Quad, Cubic, Quart, Quint, Sine, Expo, Back", "outElastic", "outBounce", "inBounce", "spring", "springSoft", "steps4", "steps8"],
+  "elements (type)": ["photo", "frame", "disc", "pin", "glass", "stars", "image", "focus", "text", "kinetic", "caption", "lower", "chip", "write", "counter", "bars", "plane", "numberline", "grid", "arc", "route", "rect", "circle", "poly", "path", "curve", "arrow", "icon", "cross", "spotlight", "mark", "burst", "particles"],
+  "focus card entrance / exit": ["lift (default; focus only)", "or any entrance / exit name"],
+  "focus card label (focus.labelAt)": ["bottom", "top", "tl", "tr", "bl", "br"],
+  "particles (particles.kind)": ["dust", "snow", "rain", "embers", "confetti", "bokeh"],
+  "hand-drawn marks (mark.kind)": ["underline", "circle", "box", "strike", "highlight"],
 };

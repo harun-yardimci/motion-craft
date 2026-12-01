@@ -1,16 +1,16 @@
-// Anlatımın cümle zamanları. Girdi: { text, duration?, words?: [[sözcük, başla, bitir]], audio? }.
-// Öncelik: kelime zamanı → sesteki sessizlikler → harf hızından tahmin (taslak, ses yok).
+// Sentence timings of the narration. Input: { text, duration?, words?: [[word, start, end]], audio? }.
+// Priority: word timings → silences in the audio → estimate from character rate (draft, no audio).
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { ffmpegPath } from "./tools.mjs";
 
 export function sentences(text) {
-  // "5.550" ve "3.000.000" gibi sayılardaki nokta cümle sonu değildir: rakamdan önce gelen nokta cümleyi bölmez.
+  // The dot in numbers like "5.550" and "3.000.000" is not a sentence end: a dot that comes before a digit does not split the sentence.
   return (String(text ?? "").replace(/\s+/g, " ").trim().match(/(?:[^.!?]|\.(?=\d))+[.!?]+["'”’)]*\s*|(?:[^.!?]|\.(?=\d))+$/g) ?? []).map((s) => s.trim()).filter(Boolean);
 }
 
 function silenceEnds(mp3) {
-  // silencedetect raporu stderr'e yazılır.
+  // The silencedetect report is written to stderr.
   const r = spawnSync(ffmpegPath, ["-hide_banner", "-i", mp3, "-af", "silencedetect=noise=-38dB:d=0.18", "-f", "null", "-"], { encoding: "utf8" });
   return [...r.stderr.matchAll(/silence_end: ([\d.]+)/g)].map((m) => Number(m[1]));
 }
@@ -19,11 +19,11 @@ export const DRAFT_CHARS_PER_SECOND = 17;
 
 export function timingOf({ text, duration, words, audio, lang = "tr" }) {
   const sents = sentences(text);
-  if (audio && !existsSync(audio)) throw new Error(`ses dosyası yok: ${audio}`);
-  if (duration != null && duration !== 0 && !(duration > 0)) throw new Error(`süre geçersiz: ${duration}`);
-  // Anlatımsız video (müzikli jenerik, alıntı kartı): metin yok, süre açıkça verilir.
+  if (audio && !existsSync(audio)) throw new Error(`audio file not found: ${audio}`);
+  if (duration != null && duration !== 0 && !(duration > 0)) throw new Error(`invalid duration: ${duration}`);
+  // Video without narration (title sequence with music, quote card): no text, the duration is given explicitly.
   if (!sents.length) {
-    if (!duration && !audio) throw new Error("anlatım metni boş: metin ya da açık süre (duration) gerekli");
+    if (!duration && !audio) throw new Error("narration text is empty: text or an explicit duration (duration) is required");
     return { duration: duration ?? audioDuration(audio), cues: [], ...(words?.length ? { words } : {}) };
   }
   if (!audio && !words?.length) {
@@ -32,12 +32,12 @@ export function timingOf({ text, duration, words, audio, lang = "tr" }) {
     return { duration: Math.round(t * 100) / 100, cues, draft: true };
   }
   if (Array.isArray(words) && words.length) {
-    for (const w of words) if (!Array.isArray(w) || typeof w[0] !== "string" || !Number.isFinite(w[1])) throw new Error(`kelime zamanı geçersiz: ${JSON.stringify(w)} ([sözcük, başla, bitir] bekleniyor)`);
-    // Ses yoksa süre son kelimenin bitişinden alınır.
+    for (const w of words) if (!Array.isArray(w) || typeof w[0] !== "string" || !Number.isFinite(w[1])) throw new Error(`invalid word timing: ${JSON.stringify(w)} (expected [word, start, end])`);
+    // Without audio the duration is taken from the end of the last word.
     if (!duration) duration = audio ? audioDuration(audio) : Math.round(Math.max(...words.map((w) => w[2] ?? w[1])) * 100) / 100 + 0.3;
     const norm = (w) => w.toLocaleLowerCase(lang).replace(/[^\p{L}\p{N}]/gu, "");
     const ws = words.map(([w, s]) => [norm(w), s]).filter(([w]) => w);
-    if (!ws.length) throw new Error("kelime zamanlarında sözcük yok (yalnız noktalama)");
+    if (!ws.length) throw new Error("no words in the word timings (punctuation only)");
     let wi = 0;
     const starts = sents.map((s) => {
       const toks = s.split(/\s+/).map(norm).filter(Boolean);
@@ -73,14 +73,14 @@ export function timingOf({ text, duration, words, audio, lang = "tr" }) {
 
 export function audioDuration(path) {
   const m = /Duration: (\d+):(\d+):([\d.]+)/.exec(spawnSync(ffmpegPath, ["-hide_banner", "-i", path], { encoding: "utf8" }).stderr ?? "");
-  if (!m) throw new Error(`ses süresi okunamadı: ${path}`);
+  if (!m) throw new Error(`could not read audio duration: ${path}`);
   return Math.round((+m[1] * 3600 + +m[2] * 60 + +m[3]) * 100) / 100;
 }
 
-// ── Altyazı dosyası (1.5) ───────────────────────────────────────────────────────────────────
+// ── Subtitle file (1.5) ───────────────────────────────────────────────────────────────────
 const stamp = (t, sep) => { const ms = Math.max(0, Math.round(t * 1000)), p = (n, l = 2) => String(n).padStart(l, "0"); return `${p(Math.floor(ms / 3600000))}:${p(Math.floor(ms / 60000) % 60)}:${p(Math.floor(ms / 1000) % 60)}${sep}${p(ms % 1000, 3)}`; };
-// Altyazı parçaları: kelime zamanı varsa kısa parçalar (en çok maxChars harf, cümle sonunda ve uzun duraklamada bölünür),
-// yoksa cümleler. Çıktı: [{ start, end, text }].
+// Subtitle chunks: with word timings, short chunks (at most maxChars characters, split at sentence ends and at long pauses),
+// otherwise sentences. Output: [{ start, end, text }].
 export function subtitleCues(timing, { maxChars = 38, maxGap = 0.6 } = {}) {
   const ws = timing.words;
   if (!ws?.length) return timing.cues.map((c) => ({ start: c.start, end: c.end, text: c.text }));
@@ -93,14 +93,14 @@ export function subtitleCues(timing, { maxChars = 38, maxGap = 0.6 } = {}) {
     if (/[.!?…]["'”’)]*$/.test(w[0])) flush();
   });
   flush();
-  // Parça bir sonraki başlayana kadar ekranda kalır (en çok 0,8 sn), üst üste binmez.
+  // A chunk stays on screen until the next one starts (at most 0.8 s) and never overlaps.
   out.forEach((c, i) => { const next = out[i + 1]?.start ?? timing.duration; c.end = Math.round(Math.max(c.start + 0.2, Math.min(next, c.end + 0.8)) * 1000) / 1000; });
   return out;
 }
 export function srtOf(timing, opt) { return subtitleCues(timing, opt).map((c, i) => `${i + 1}\n${stamp(c.start, ",")} --> ${stamp(c.end, ",")}\n${c.text}\n`).join("\n"); }
 export function vttOf(timing, opt) { return "WEBVTT\n\n" + subtitleCues(timing, opt).map((c) => `${stamp(c.start, ".")} --> ${stamp(c.end, ".")}\n${c.text}\n`).join("\n"); }
-// SRT/VTT → kelime zamanları: her parçanın süresi sözcüklerine harf sayısıyla orantılı dağıtılır (yaklaşık; gerçek kelime
-// hizalaması yoksa altyazı görünümleri ve T.w için yeterli).
+// SRT/VTT → word timings: each chunk's duration is spread over its words in proportion to character count (approximate; without real
+// word alignment it is enough for caption looks and T.w).
 export function wordsFromSubtitles(text) {
   const sec = (s) => { const m = /(?:(\d+):)?(\d+):(\d+)[.,](\d+)/.exec(s); return +(m[1] ?? 0) * 3600 + +m[2] * 60 + +m[3] + +m[4].padEnd(3, "0").slice(0, 3) / 1000; };
   const words = [];
@@ -112,6 +112,6 @@ export function wordsFromSubtitles(text) {
     const total = toks.reduce((n, w) => n + w.length + 1, 0); let t = a;
     for (const w of toks) { const d = ((w.length + 1) / total) * (b - a); words.push([w, Math.round(t * 1000) / 1000, Math.round((t + d * 0.92) * 1000) / 1000]); t += d; }
   }
-  if (!words.length) throw new Error("altyazı dosyasında zamanlı satır yok");
+  if (!words.length) throw new Error("no timed lines in the subtitle file");
   return words;
 }
