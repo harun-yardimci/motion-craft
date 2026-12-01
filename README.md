@@ -13,7 +13,9 @@ node bin/motionkit.mjs sahne.mjs --metin anlatim.txt --ses anlatim.mp3 --boyut 1
 - **Denetim:** taşan yazı, çakışan yazı, 3 saniyeden uzun boş sahne. Kare tabakasına göz denetimi ayrıca şarttır.
 - **Öğeler ve kurallar:** [KILAVUZ.md](KILAVUZ.md).
 - **Ses:** efekt sesleri sentezlenir, müzikten ritim çıkarılır, kesimler vuruşa oturur (`sfx`, `music`, `kit.beat`).
-- **Hareket, geçiş, tema:** `node bin/motionkit.mjs --liste` adları sayar; `ornek/vitrin.mjs` hepsini bir arada gösterir (`--tema neon` gibi bir temayla yeniden dene).
+- **Hareket, geçiş, tema:** `node bin/motionkit.mjs --liste` adları sayar; `ornek/vitrin.mjs` bir kısmını bir arada gösterir (`--tema neon` gibi bir temayla yeniden dene).
+- **Anlatımsız video:** metin vermeden `--sure 12` (ya da sahnede `narration = { duration: 12 }`); müzikli jenerik, alıntı kartı.
+- **Test:** `npm test` (tarayıcısız temel denetimler). Görsel regresyon için eski sahnelerden kare karşılaştırması ayrıca yapılır.
 
 ## Kullanan projeler
 

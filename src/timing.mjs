@@ -1,11 +1,12 @@
 // Anlatımın cümle zamanları. Girdi: { text, duration?, words?: [[sözcük, başla, bitir]], audio? }.
 // Öncelik: kelime zamanı → sesteki sessizlikler → harf hızından tahmin (taslak, ses yok).
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { ffmpegPath } from "./tools.mjs";
 
 export function sentences(text) {
   // "5.550" ve "3.000.000" gibi sayılardaki nokta cümle sonu değildir: rakamdan önce gelen nokta cümleyi bölmez.
-  return text.replace(/\s+/g, " ").trim().match(/(?:[^.!?]|\.(?=\d))+[.!?]+["'”’)]*\s*|(?:[^.!?]|\.(?=\d))+$/g).map((s) => s.trim()).filter(Boolean);
+  return (String(text ?? "").replace(/\s+/g, " ").trim().match(/(?:[^.!?]|\.(?=\d))+[.!?]+["'”’)]*\s*|(?:[^.!?]|\.(?=\d))+$/g) ?? []).map((s) => s.trim()).filter(Boolean);
 }
 
 function silenceEnds(mp3) {
@@ -18,15 +19,25 @@ export const DRAFT_CHARS_PER_SECOND = 17;
 
 export function timingOf({ text, duration, words, audio, lang = "tr" }) {
   const sents = sentences(text);
+  if (audio && !existsSync(audio)) throw new Error(`ses dosyası yok: ${audio}`);
+  if (duration != null && duration !== 0 && !(duration > 0)) throw new Error(`süre geçersiz: ${duration}`);
+  // Anlatımsız video (müzikli jenerik, alıntı kartı): metin yok, süre açıkça verilir.
+  if (!sents.length) {
+    if (!duration && !audio) throw new Error("anlatım metni boş: metin ya da açık süre (duration) gerekli");
+    return { duration: duration ?? audioDuration(audio), cues: [], ...(words?.length ? { words } : {}) };
+  }
   if (!audio && !words?.length) {
     let t = 0;
     const cues = sents.map((s) => { const start = Math.round(t * 100) / 100; t += s.length / DRAFT_CHARS_PER_SECOND + 0.3; return { text: s, start, end: Math.round(t * 100) / 100 }; });
     return { duration: Math.round(t * 100) / 100, cues, draft: true };
   }
-  if (!duration) duration = audioDuration(audio);
   if (Array.isArray(words) && words.length) {
+    for (const w of words) if (!Array.isArray(w) || typeof w[0] !== "string" || !Number.isFinite(w[1])) throw new Error(`kelime zamanı geçersiz: ${JSON.stringify(w)} ([sözcük, başla, bitir] bekleniyor)`);
+    // Ses yoksa süre son kelimenin bitişinden alınır.
+    if (!duration) duration = audio ? audioDuration(audio) : Math.round(Math.max(...words.map((w) => w[2] ?? w[1])) * 100) / 100 + 0.3;
     const norm = (w) => w.toLocaleLowerCase(lang).replace(/[^\p{L}\p{N}]/gu, "");
     const ws = words.map(([w, s]) => [norm(w), s]).filter(([w]) => w);
+    if (!ws.length) throw new Error("kelime zamanlarında sözcük yok (yalnız noktalama)");
     let wi = 0;
     const starts = sents.map((s) => {
       const toks = s.split(/\s+/).map(norm).filter(Boolean);
@@ -39,6 +50,7 @@ export function timingOf({ text, duration, words, audio, lang = "tr" }) {
     starts[0] = 0;
     return { duration, words, cues: sents.map((s, i) => ({ text: s, start: starts[i], end: i + 1 < sents.length ? starts[i + 1] : duration })) };
   }
+  if (!duration) duration = audioDuration(audio);
   const ends = silenceEnds(audio);
   const total = sents.reduce((a, s) => a + s.length, 0);
   let acc = 0;
