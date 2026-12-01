@@ -145,7 +145,7 @@
   function opacity(o, t, side) {
     if (!o.in && !o.out && !o.__cutIn && !o.__cutOut) return null;
     const [t0, t1] = o.show ?? [0, 1e9], f = o.fade ?? 0.45;
-    const a = o.in || o.__cutIn ? 1 : Math.min(1, (t - t0) / f), b = o.out || o.__cutOut ? 1 : Math.min(1, (t1 - t) / f);
+    const a = o.in || o.__cutIn || !(f > 0) ? 1 : Math.min(1, (t - t0) / f), b = o.out || o.__cutOut || !(f > 0) ? 1 : Math.min(1, (t1 - t) / f);
     return Math.max(0, Math.min(a, b)) * (o.opacity === undefined ? 1 : val(o.opacity, t));
   }
 
@@ -426,8 +426,8 @@
     if (o.plate) { const bw = Math.max(...L.lines.map((l) => l.w)) + size * 1.1, bh = L.lines.length * lh + size * 0.5; el("rect", { x: x - bw / 2, y: y0 - lh / 2 - size * 0.25, width: bw, height: bh, rx: size * 0.3, fill: TH.glass ?? "#0A1122", "fill-opacity": 0.72 }, inner); }
     const pos = words.map((w) => ({ x: lineX(x, w.lw, "middle") + w.x, y: y0 + w.li * lh, w: w.w }));
     const starts = chunk.map((i) => Wd[i][1] - 0.05); let ai = -1; starts.forEach((s, i) => { if (t >= s) ai = i; });
-    if (o.look === "box" && ai >= 0) {
-      const q = E.outCubic(clamp((t - starts[ai]) / 0.14)), a = pos[Math.max(0, ai - 1)], b = pos[ai], same = ai > 0 && a.y === b.y, bx = same ? a.x + (b.x - a.x) * q : b.x, bw = same ? a.w + (b.w - a.w) * q : b.w, pad = size * 0.16;
+    if (o.look === "box" && ai >= 0 && pos.length) {
+      const bi = Math.min(ai, pos.length - 1), q = E.outCubic(clamp((t - starts[ai]) / 0.14)), a = pos[Math.max(0, bi - 1)], b = pos[bi], same = bi > 0 && a.y === b.y, bx = same ? a.x + (b.x - a.x) * q : b.x, bw = same ? a.w + (b.w - a.w) * q : b.w, pad = size * 0.16;
       el("rect", { x: bx - pad, y: b.y - size * 0.56, width: bw + 2 * pad, height: size * 1.12, rx: size * 0.2, fill: accent }, inner);
     }
     words.forEach((w, i) => {
@@ -453,8 +453,8 @@
   };
   // bars: sütun grafiği. { x, y, w, h, data: [{ label, value, color }], max, at, step, dur, dir: "up"|"right", prefix, suffix, decimals }
   draw.bars = (o, t, g) => {
-    const { x, y, w, h, data } = o, n = data.length, max = o.max ?? Math.max(...data.map((d) => d.value)) * 1.08, at = o.at ?? o.show?.[0] ?? 0, step = o.step ?? 0.14, dur = o.dur ?? 0.9, e = ez(o.ease, "outExpo");
-    const size = o.size ?? 24, grp = `b${uid++}`, ink = o.color ?? C.ink, fmt = (v) => `${o.prefix ?? ""}${v.toFixed(o.decimals ?? 0).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".")}${o.suffix ?? ""}`;
+    const { x, y, w, h, data } = o, n = data.length, max = (o.max ?? Math.max(...data.map((d) => d.value)) * 1.08) || 1, at = o.at ?? o.show?.[0] ?? 0, step = o.step ?? 0.14, dur = o.dur ?? 0.9, e = ez(o.ease, "outExpo");
+    const size = o.size ?? 24, grp = `b${uid++}`, ink = o.color ?? C.ink, fmt = (v) => `${o.prefix ?? ""}${((p) => p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (p[1] ? "," + p[1] : ""))(v.toFixed(o.decimals ?? 0).split("."))}${o.suffix ?? ""}`;
     const horiz = o.dir === "right", gap = o.gap ?? 0.32, band = (horiz ? h : w) / n, th = band * (1 - gap);
     if (!horiz) el("line", { x1: x, y1: y + h, x2: x + w, y2: y + h, stroke: o.axis ?? C.soft, "stroke-width": 2, "stroke-opacity": 0.6 }, g);
     data.forEach((d, i) => {
@@ -474,7 +474,8 @@
   };
   // particles: zamandan hesaplanan parçacıklar. kind: dust | snow | rain | embers | confetti | bokeh. { n, color, x, y, w, h, at (konfeti patlaması) }
   draw.particles = (o, t, g) => {
-    const kind = o.kind ?? "dust", n = o.n ?? { dust: 70, snow: 110, rain: 130, embers: 50, confetti: 90, bokeh: 16 }[kind], X = o.x ?? 0, Y = o.y ?? 0, w = o.w ?? W, h = o.h ?? H, u = Math.max(W, H) / 1000, sp = o.speed ?? 1;
+    const kind = o.kind ?? "dust"; if (!["dust", "snow", "rain", "embers", "confetti", "bokeh"].includes(kind)) throw new Error(`parçacık türü yok: "${kind}" (olanlar: dust, snow, rain, embers, confetti, bokeh)`);
+    const n = o.n ?? { dust: 70, snow: 110, rain: 130, embers: 50, confetti: 90, bokeh: 16 }[kind], X = o.x ?? 0, Y = o.y ?? 0, w = o.w ?? W, h = o.h ?? H, u = Math.max(W, H) / 1000, sp = o.speed ?? 1;
     const wrap = (v, m) => ((v % m) + m) % m, cols = o.colors ?? [C.red, C.yellow, C.teal, C.purple, C.green];
     for (let i = 0; i < n; i++) {
       const a = rnd(i, 1), b = rnd(i, 2), c = rnd(i, 3), d = rnd(i, 4);
@@ -557,7 +558,7 @@
   };
   const imgCopy = (o, key) => (o[key] ??= el("image", { href: window.MK_IMAGES[o.img], preserveAspectRatio: "none" }, document.createElementNS(NS, "g")));
   // Kaynağın o anki saydamlığı (runtime'daki hesapla aynı): kaynak sönerken kart da onunla söner, havada asılı kalmaz.
-  const fadeOf = (s, t) => { const [t0, t1] = s.show ?? [0, 1e9], f = s.fade ?? 0.45; return clamp(Math.min(s.in || s.__cutIn ? 1 : (t - t0) / f, s.out || s.__cutOut ? 1 : (t1 - t) / f)) * (s.opacity === undefined ? 1 : val(s.opacity, t)); };
+  const fadeOf = (s, t) => { const [t0, t1] = s.show ?? [0, 1e9], f = s.fade ?? 0.45; return clamp(Math.min(s.in || s.__cutIn || !(f > 0) ? 1 : (t - t0) / f, s.out || s.__cutOut || !(f > 0) ? 1 : (t1 - t) / f)) * (s.opacity === undefined ? 1 : val(s.opacity, t)); };
   let softened = [];
   draw.focus = (o, t, g) => {
     const P = MK.pointOn(o.on, 0, 0, t), PX = MK.pointOn(o.on, 1, 0, t), PY = MK.pointOn(o.on, 0, 1, t), src = window.MK_SCENE.find((x) => x.id === o.on);

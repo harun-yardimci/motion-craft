@@ -33,7 +33,9 @@ export function collectSounds({ scene, extras, theme, resolveFile }) {
   const out = [], push = (x, at) => { if (x === false || x == null) return; const s = typeof x === "string" ? { name: x } : x; out.push({ gain: 1, ...s, at: s.at ?? at, src: s.src ? resolveFile(s.src) : undefined }); };
   for (const s of extras.sounds ?? []) push(s, s.at);
   for (const o of scene) if (o.sfx) for (const s of Array.isArray(o.sfx) ? o.sfx : [o.sfx]) push(s, o.show?.[0] ?? 0);
-  if (extras.sfx) for (const tr of extras.transitions ?? []) push(tr.sfx === undefined ? TRANSITION_SFX[tr.type ?? theme?.transition ?? "fade"] : tr.sfx, tr.at);
+  // Geçişte açıkça yazılan sfx her zaman çalar; varsayılan geçiş sesi yalnız sfx: true iken.
+  for (const tr of extras.transitions ?? []) push(tr.sfx === undefined ? (extras.sfx ? TRANSITION_SFX[tr.type ?? theme?.transition ?? "fade"] : null) : tr.sfx === true ? TRANSITION_SFX[tr.type ?? theme?.transition ?? "fade"] : tr.sfx, tr.at);
+  for (const s of out) if (!Number.isFinite(s.at)) throw new Error(`ses zamanı yok: ${JSON.stringify(s.name ?? s.src)} (at: saniye)`);
   for (const s of out) if (!s.src && !SFX[s.name]) throw new Error(`efekt sesi yok: "${s.name}" (olanlar: ${Object.keys(SFX).join(", ")})`);
   return out.sort((a, b) => a.at - b.at);
 }
@@ -51,9 +53,10 @@ export function audioArgs({ narration, sounds, music, total }) {
     n++;
   }
   sounds.forEach((s, i) => {
-    const L = `fx${i}`, start = Math.max(0, s.at - (s.lead ?? PEAK[s.name] ?? 0)), ms = Math.round(start * 1000);
-    if (s.src) { inputs.push("-i", s.src); parts.push(`[${n++}:a]aresample=44100,aformat=channel_layouts=mono,adelay=${ms}:all=1,volume=${s.gain}[${L}d]`); }
-    else parts.push(SFX[s.name](L), `[${L}]aformat=channel_layouts=mono,adelay=${ms}:all=1,volume=${(s.gain * 0.5).toFixed(3)}[${L}d]`);
+    // Efekt videonun başından önce başlayacaksa başı kırpılır: tepe noktası yine kesime denk gelir (eskiden geç kalıyordu).
+    const L = `fx${i}`, raw = s.at - (s.lead ?? PEAK[s.name] ?? 0), ms = Math.round(Math.max(0, raw) * 1000), cut = raw < -0.001 ? `atrim=start=${(-raw).toFixed(3)},asetpts=PTS-STARTPTS,` : "";
+    if (s.src) { inputs.push("-i", s.src); parts.push(`[${n++}:a]aresample=44100,aformat=channel_layouts=mono,${cut}adelay=${ms}:all=1,volume=${s.gain}[${L}d]`); }
+    else parts.push(SFX[s.name](L), `[${L}]aformat=channel_layouts=mono,${cut}adelay=${ms}:all=1,volume=${(s.gain * 0.5).toFixed(3)}[${L}d]`);
     mix.push(`[${L}d]`);
   });
   if (!mix.length) return { inputs, filter: "[1:a]apad=pad_dur=1.0[a]" }; // 1.2 ile aynı ses zinciri
@@ -80,6 +83,8 @@ export function detectBeats(file, { start = 0, duration = 180 } = {}) {
   // Tempo: 70–180 vuruş/dk aralığında özilinti tepesi (iki katı ve yarısı da hesaba katılır).
   let best = 0, bestLag = 0; const ac = (lag) => { let s = 0; for (let i = lag; i < n; i++) s += env[i] * env[i - lag]; return s / (n - lag); };
   for (let lag = Math.round((fps * 60) / 180); lag <= Math.round((fps * 60) / 70); lag++) { const s = ac(lag) + 0.5 * ac(lag * 2) + 0.25 * ac(Math.round(lag / 2)); if (s > best) { best = s; bestLag = lag; } }
+  // Sessiz ya da vuruşsuz parça: tempo tepesi yoksa vuruş da yoktur (eskiden sıfır adımlı döngüde kilitleniyordu).
+  if (!(best > 0) || !bestLag) return { bpm: 0, beats: [], confidence: 0 };
   // Kesirli gecikme: tepe çevresinde parabol.
   const a0 = ac(bestLag - 1), a1 = ac(bestLag), a2 = ac(bestLag + 1), frac = a0 - 2 * a1 + a2 ? (0.5 * (a0 - a2)) / (a0 - 2 * a1 + a2) : 0, period = bestLag + Math.max(-0.5, Math.min(0.5, frac));
   // İnce ayar: tempo ±%3 aralığında ve faz, vuruş ızgarası zarfın en çok enerjisini toplayacak biçimde aranır

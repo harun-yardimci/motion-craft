@@ -80,6 +80,19 @@
     el("path", { d: "M-6,-18 L6,-18 L0,0 Z", fill: "#E9DCC0", stroke: C.ink, "stroke-width": 2 }, pg);
   }
   // Öğe dönüşümü: tx, ty (öteleme), rot (derece), sc (ölçek) — hepsi keyframe alabilir; pivot ox, oy.
+  // dyn: zamandan özellik hesaplayan gövde. Uyum 1.3+: her karede öğe önce özgün değerlerine döner, yani sonuç yalnız t'ye
+  // bağlıdır (eskiden dyn'in bir kez yazdığı alan kalıcıydı; kare tabakası ile video farklı çıkabiliyordu).
+  const PURE_DYN = (window.MK_COMPAT ?? 1.1) >= 1.3;
+  function applyDyn(o, t) {
+    o.__dyn ??= new Function("t", "val", "C", "ease", o.dyn);
+    const d = o.__dyn(t, val, C, ease) ?? {};
+    if (PURE_DYN) {
+      const base = (o.__dynBase ??= {});
+      for (const k in base) { if (base[k].has) o[k] = base[k].v; else delete o[k]; }
+      for (const k in d) if (!(k in base)) base[k] = { has: Object.prototype.hasOwnProperty.call(o, k), v: o[k] };
+    }
+    Object.assign(o, d);
+  }
   function transformOf(o, t) {
     if (o.tx === undefined && o.ty === undefined && o.rot === undefined && o.sc === undefined) return null;
     const tx = val(o.tx ?? 0, t), ty = val(o.ty ?? 0, t), r = val(o.rot ?? 0, t), sc = val(o.sc ?? 1, t), ox = o.ox ?? 0, oy = o.oy ?? 0;
@@ -90,7 +103,8 @@
     const [t0, t1] = o.show ?? [0, 1e9];
     const f = o.fade ?? 0.45;
     if (t < t0 || t > t1) return 0;
-    const a = Math.min(1, (t - t0) / f), b = Math.min(1, (t1 - t) / f);
+    // fade: 0 → anında görünür (eskiden sınır anında 0/0 = NaN saydamlık üretiyordu).
+    const a = f > 0 ? Math.min(1, (t - t0) / f) : 1, b = f > 0 ? Math.min(1, (t1 - t) / f) : 1;
     return Math.max(0, Math.min(a, b)) * (o.opacity === undefined ? 1 : val(o.opacity, t));
   }
 
@@ -110,7 +124,7 @@
   function pointOn(id, u, v, t) {
     const o = window.MK_SCENE.find((x) => x.id === id);
     if (!o) throw new Error(`pin: "${id}" kimlikli görsel yok`);
-    if (o.dyn) { o.__dyn ??= new Function("t", "val", "C", "ease", o.dyn); Object.assign(o, o.__dyn(t, val, C, ease)); }
+    if (o.dyn) applyDyn(o, t);
     if (o.type === "disc") {
       const x = val(o.x, t), y = val(o.y, t), [iw, ih] = o.size, s = val(o.r, t) / ((o.sr ?? 0.5) * iw), q = (val(o.spin ?? 0, t) * Math.PI) / 180;
       const dx = (u - (o.sx ?? 0.5)) * iw * s, dy = (v - (o.sy ?? 0.5)) * ih * s;
@@ -207,6 +221,7 @@
     // düzlemin içine `curves: [{ fn, color, draw, show }]` ve `dots: [{ x, y, color, label, show }]` konur.
     plane(o, t, g) {
       const { x, y, w, h, xmin, xmax, ymin, ymax } = o, step = o.step ?? 1;
+      if (!(step > 0) || !(xmax > xmin) || !(ymax > ymin) || (xmax - xmin + ymax - ymin) / step > 4000) throw new Error(`plane: geçersiz eksen (step ${step}, x ${xmin}..${xmax}, y ${ymin}..${ymax}); step pozitif, sınırlar artan olmalı`);
       const X = (v) => x + ((v - xmin) / (xmax - xmin)) * w, Y = (v) => y + h - ((v - ymin) / (ymax - ymin)) * h;
       for (let v = Math.ceil(xmin / step) * step; v <= xmax + 1e-9; v += step) el("line", { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: C.grid, "stroke-width": 1.5 }, g);
       for (let v = Math.ceil(ymin / step) * step; v <= ymax + 1e-9; v += step) el("line", { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: C.grid, "stroke-width": 1.5 }, g);
@@ -234,6 +249,7 @@
     // Sayı doğrusu: ekran (x, y, w), aralık min..max, step aralıklı çentik; marks: [{ v, label, color, show }].
     numberline(o, t, g) {
       const { x, y, w, min, max } = o, step = o.step ?? 1, X = (v) => x + ((v - min) / (max - min)) * w;
+      if (!(step > 0) || !(max > min) || (max - min) / step > 4000) throw new Error(`numberline: geçersiz eksen (step ${step}, ${min}..${max}); step pozitif, sınırlar artan olmalı`);
       el("line", { x1: x - 10, y1: y, x2: x + w + 10, y2: y, stroke: C.ink, "stroke-width": 4 }, g);
       for (let v = Math.ceil(min / step) * step; v <= max + 1e-9; v += step) {
         el("line", { x1: X(v), y1: y - 10, x2: X(v), y2: y + 10, stroke: C.ink, "stroke-width": 3 }, g);
@@ -285,7 +301,7 @@
       const [t0, t1] = o.count ?? [0, 1];
       const k = ease(Math.max(0, Math.min(1, (t - t0) / Math.max(0.01, t1 - t0))));
       const v = o.from + (o.to - o.from) * k, d = o.decimals ?? 0;
-      const s = v.toFixed(d).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, o.plain ? "" : ".");
+      const [ip, fp] = v.toFixed(d).split("."), s = ip.replace(/\B(?=(\d{3})+(?!\d))/g, o.plain ? "" : ".") + (fp ? "," + fp : "");
       const n = el("text", { x: val(o.x, t), y: val(o.y, t), "font-size": val(o.size ?? 40, t), "font-weight": o.weight ?? 800, fill: o.color ?? C.ink, "text-anchor": o.anchor ?? "middle", "dominant-baseline": "middle", "font-family": o.font ?? null }, g);
       n.textContent = `${o.prefix ?? ""}${s}${o.suffix ?? ""}`;
     },
@@ -458,7 +474,7 @@
       if (o.show && (t < o.show[0] || t > o.show[1]) && !side) continue;
       // dyn: zamandan özellik hesaplayan JS gövdesi (ör. "const a = …; return { d: … }"); t, val, C, ease erişilebilir.
       // dyn, saydamlıktan önce çalışır: dyn saydamlığı bir kez 0 yaparsa öğe bir daha hesaplanmıyordu (1.1).
-      if (o.dyn) { o.__dyn ??= new Function("t", "val", "C", "ease", o.dyn); Object.assign(o, o.__dyn(t, val, C, ease)); }
+      if (o.dyn) applyDyn(o, t);
       const op = FX?.opacity(o, t, side) ?? opacityAt(o, t);
       if (op <= 0.001) continue;
       const parent = side ? FX.layer(side, o.hud ? hud : world, !o.hud) : o.hud ? hud : world;

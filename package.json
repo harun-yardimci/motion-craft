@@ -7,6 +7,9 @@
   "bin": {
     "motionkit": "bin/motionkit.mjs"
   },
+  "scripts": {
+    "test": "node --test"
+  },
   "exports": {
     ".": "./src/index.mjs",
     "./package.json": "./package.json"

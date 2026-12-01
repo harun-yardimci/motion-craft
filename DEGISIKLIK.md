@@ -6,7 +6,23 @@
 - **Odak:** `dim` kaynağın geri kalanını karartır, `defocus` bulandırır (ikisi de varsayılan kapalı, kartla birlikte gelir ve gider).
 - **Etiket ve sınır:** `label` karta tutturulmuş cam etiket / numara; `safe` (`kit.safe`) ya da `margin` ile kart güvenli alanın dışına çıkmaz.
 - **Denetim:** odak kartının altında kalan yazı (`örtülü yazı`) ve tuvalden taşan kart (`taşma`) yazılır; kartın kendi kaynağını örtmesi sorun sayılmaz.
-- Yeni öğedir: `focus` kullanmayan sahne aynı çizilir (üç eski örnekte 19 kareden 19'u bayt bayt aynı). Örnek: `ornek/odak-karti.mjs`.
+- Yeni öğedir: `focus` kullanmayan sahne aynı çizilir (üç eski örnekte 1.3.0'a göre 19 kareden 19'u, 1.3.1 ile birleştirildikten sonra 16'sı bayt bayt aynı; kalan 3'ü dönen ve süzülen fotoğraflı karelerdir, 1.3.1'in kendi iki koşusu arasında da aynı ölçüde, 68 dB üstü, oynar). Örnek: `ornek/odak-karti.mjs`.
+
+## 1.3.1 (1 Aralık 2026)
+Kod incelemesi düzeltmeleri. Var olan sahnelerin çizimi değişmez (örnek kareler bayt bayt karşılaştırıldı).
+- **Çekim:** ffmpeg'in çıkışı baştan izlenir; kodlama hatası artık asılı kalmak ya da bozuk dosyayı başarı saymak yerine hata döner. Video geçici dosyaya yazılıp bitince taşınır (yarıda kalan render önceki videoyu bozmaz). Hata yolunda tarayıcı kapanır, ffmpeg sonlanır.
+- **Kare tabakası:** tek karelik `--kareler 5` çalışır (eskiden ffmpeg çöküyor, komut yine de başarılı bitiyordu).
+- **Komut satırı:** bilinmeyen ya da değersiz seçenek, sayı olmayan değer, olmayan dosya ve `--denetle` + `--kareler` birlikteliği sahne yüklenmeden reddedilir. Hatalar tek satırdır (`MK_DEBUG=1` ayrıntı verir). `--ses` verilince sahnedeki eski kelime zamanları ve süre kullanılmaz.
+- **Anlatımsız video:** `--sure` / `narration.duration` ile metinsiz sahne. Boş metin artık çökmez.
+- **Ön denetim:** boyut, fps, kare zamanları, çıktı adı, eksik görsel (`photo "id" (öğe 3): görsel dosyası yok`), eksik ses, yanlış efekt adı her modda (denetimde de) yakalanır.
+- **Müzik:** sessiz ya da vuruşsuz parça ritim hesabını kilitlemez. `start` verilmiş parça başa sardığında vuruş ızgarası gerçek çalınana uyar (ffmpeg dosyanın başına sarar).
+- **Efekt sesi:** geçişte açıkça yazılan `sfx`, üstte `sfx: true` olmadan da çalar (kılavuzdaki gibi). Videonun başından önce başlaması gereken efektin başı kırpılır, tepesi kesime denk gelir.
+- **Zamanlama:** ses olmadan kelime zamanı verilirse süre son kelimeden alınır; yalnız noktalama içeren ya da biçimi bozuk kelime listesi açık hata verir.
+- **Çizim hataları:** sahne metninde `</script>` sayfayı bozmaz. `fade: 0` saydamlığı `NaN` yapmaz. `plane`/`numberline` negatif adımda kilitlenmez, hata verir. Tüm değerleri sıfır olan `bars`, noktalama-yalnız kelimeyle `caption` (`box`), dört ve üstü ondalıklı `counter`/`bars` sayıları düzeldi. Yanlış `particles.kind` hata verir.
+- **`dyn` (uyum 1.3):** her karede öğe özgün değerlerinden başlar; sonuç çekim sırasına bağlı değildir. CLI yeni sahnede 1.3 verir, `run()` varsayılanı 1.1'de kalır.
+- **Denetim:** videonun sonuna kadar süren boş sahne de bildirilir; sorunlar zamana göre sıralanır.
+- **Eşitleme:** `esitle --denetle` sürüm kaydını ve önceki sürümden kalan dosyaları da denetler; kopyalama artık dosyaları kaldırır.
+- `npm test`; `package-lock.json` sürümü düzeltildi.
 
 ## 1.3.0 (30 Kasım 2026)
 - **Efekt sesleri** (`src/audio.mjs`): 13 ses ffmpeg ile sentezlenir, dosya dağıtılmaz (whoosh, swish, impact, pop, tick, ding, glitch, riser, shimmer, thud, air, shutter, type). `sfx: true` geçişlere kendi sesini verir; öğede `sfx: "pop"`, sahnede `sounds: [{ at, name | src, gain }]`.
