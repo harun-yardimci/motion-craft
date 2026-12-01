@@ -10,7 +10,7 @@
     {
       "name": "motion-craft",
       "description": "Make narrated motion-graphics videos from real photos with code: scenes timed to the voice-over, kinetic captions, transitions, music and sound effects, rendered to MP4 without any image or video model.",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "source": "./",
       "category": "development"
     }

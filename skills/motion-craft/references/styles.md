@@ -20,7 +20,7 @@ The home style. Landscape or vertical, narration-led.
 
 ## 3. Kinetic typography and beat-cut intros
 Text is the picture. Works without narration (`--duration`), usually with music.
-- **Carry it with:** `kinetic` (`by: word/char/line`, `fx: rise/pop/blur/reveal/type/track`, `keys`, `marker`), `mark` for hand-drawn underlines and circles, `burst`, `particles`, transitions `punch`, `whip`, `flash`, `glitch`, `sfx: true`.
+- **Carry it with:** `kinetic` (`by: word/char/line`, `fx: rise/pop/blur/reveal/type/track`, `keys`, `marker`), `mark` for hand-drawn underlines and circles, `path` with `tween` for a shape that turns into another, `burst`, `particles`, transitions `punch`, `whip`, `flash`, `glitch`, `sfx: true`.
 - **Theme:** `poster`, `neon`, `newspaper`.
 - **Pattern:** one idea per screen, three to seven words; cut on `kit.beat.snap`; with a voice, `sync: true` so words land when spoken.
 - **Not yet:** letters are split by code point, not grapheme (combining marks and some emoji split badly with `by: "char"`); no text on a path.
@@ -35,6 +35,7 @@ A sentence, a source, maybe a portrait. Often no narration.
 
 ## 5. Data stories and lessons
 One chart at a time, explained by the voice.
+- **Whiteboard feel:** lines and marks drawn with `pen: true` or `pen: "hand"`, `write` for handwriting, `sketch: true` in the `build` result for a slight hand-drawn wobble.
 - **Carry it with:** `bars` (growing columns or rows), `counter`, `plane` with `curves` and `dots`, `numberline`, `grid`, `arc` (angles, pie wedges), `route` on a plain background, `write` for hand-written notes, `spotlight` to isolate a part.
 - **Theme:** `calm` or `technical`.
 - **Pattern:** the value appears when the narration says it; highlight one bar, not all.
@@ -42,14 +43,14 @@ One chart at a time, explained by the voice.
 
 ## 6. Product and feature walkthroughs
 Screenshots and product photos with call-outs.
-- **Carry it with:** `frame` for the screenshot, `focus` to lift the part being described (with `dim` and a `label`), `pin` and `spotlight` for call-outs, `kinetic` for benefit lines, `lower` for the product name, music.
+- **Carry it with:** `frame` for the screenshot, `focus` to lift the part being described (with `dim` and a `label`), `pin` and `spotlight` for call-outs, `kinetic` for benefit lines, `lower` for the product name, music. Between screens use the app's own grammar: `slideOver` into a detail screen, `slideBack` out of it, `sheet` for a modal, `tab` between tabs, and `morph` when a thumbnail or card becomes the next screen's hero. A `pointer` that taps the control a moment before the transition makes the cause visible.
 - **Theme:** `calm`, `night` or brand colors through `kit.C` overrides in the scene.
 - **Not yet:** no video clips as elements (screen recordings cannot be embedded; use a sequence of screenshots); logos must be PNG, JPEG or WebP (`image`); no price or feature-card component.
-- Example: `examples/focus-card.mjs`.
+- Examples: `examples/focus-card.mjs`, `examples/morph.mjs`.
 
 ## 7. Route and map stories
 A journey drawn over a map image.
-- **Carry it with:** a real map as `photo` (licensed, credited), `route` with `draw` keyed to the narration, `pin` for stops, `camera` to follow the route by hand, `atlas` theme.
+- **Carry it with:** a real map as `photo` (licensed, credited), `route` with `draw` keyed to the narration, a marker that rides it (`along` with the same keyframes as `draw`), `pin` for stops, `camera` to follow the route by hand, `atlas` theme.
 - **Not yet:** no geographic coordinates or projection (points are pixels on your map image); the camera does not follow a route automatically; labels are not de-cluttered. Never draw an invented map.
 
 ## Choosing

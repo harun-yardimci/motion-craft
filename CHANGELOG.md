@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.1.0 (1 December 2026)
+All optional; existing scenes draw the same (the 57 recorded SVG signatures are unchanged).
+- **Morph transition** (`type: "morph"`): an outgoing and an incoming element with the same `morph: "key"` travel and resize as one object while the old drawing dissolves into the new; unmatched elements fade. Shapes and images stretch, text keeps its proportions.
+- **Page transitions:** `slideOver`, `slideBack`, `sheet` and `tab`, modelled on app navigation.
+- **Shape tween:** a `path` with `tween: true` and a keyed `d` morphs from one outline into the next.
+- **Motion along a path:** `along` (an element id, `{ d }` or `{ points }`), `progress` and `orient` on any element.
+- **Drawing tool:** `pen: true`, `"marker"` or `"hand"` on a `path`, `poly`, `curve`, `route` or `mark` puts a pen, a felt marker or a hand holding a pen on the tip of the line while it is drawn.
+- **Pointer:** a new `pointer` element, a pointing finger or a mouse cursor that moves to a point and taps (`tap: [t]`), with a ring spreading from its tip.
+- Example: `examples/morph.mjs`.
+
 ## 2.0.0 (1 December 2026)
 The project becomes **motion-craft**, an agent skill for Claude Code, Codex and Gemini CLI. The engine's drawing is unchanged: every example renders the same SVG as 1.5.0.
 - **Skill layout:** `skills/motion-craft/` holds `SKILL.md`, five reference documents, the engine (`scripts/engine`), the CLI (`scripts/motion.mjs`) and examples. Plugin manifests for Claude Code, Codex and Gemini CLI.

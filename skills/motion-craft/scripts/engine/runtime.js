@@ -158,7 +158,7 @@
     g.insertBefore(box, n);
   }
 
-  Object.assign(MK, { C, mix, lum, hexRGB, glass, pointOn, fillOf });
+  Object.assign(MK, { C, mix, lum, hexRGB, glass, pointOn, fillOf, pen });
   const draw = {
     text(o, t, g) {
       const n = el("text", { x: val(o.x, t), y: val(o.y, t), "font-size": val(o.size ?? 34, t), "font-weight": o.weight ?? 700, fill: o.color ?? C.ink, "text-anchor": o.anchor ?? "start", "dominant-baseline": "middle", "font-family": o.font ?? null, "letter-spacing": o.tracking ?? null }, g);

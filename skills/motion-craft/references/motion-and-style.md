@@ -11,6 +11,8 @@ All of this is optional. `node scripts/motion.mjs --list` prints every name; `ex
 | `tone` | `"mono"`, `"sepia"`, `"faded"`, `"vivid"`, `"dim"`, `"invert"`: color treatment of one element |
 | easing | fourth item of a keyframe: `[[t0, 0], [t1, 1, 0.8, "outBack"]]` (outExpo, spring, outBounce …) |
 
+**Along a path.** `along: "routeId"` (the `id` of a `path` or `route`), or `along: { d }` / `{ points, straight }`, makes the element ride that path: the centre of its box sits on the path at `progress` (0–1, keyframes; without it, 0 → 1 over the element's `show` window). `orient: true` turns it to face the direction of travel; a number adds degrees (an icon that points up-right needs `orient: 45`). Use the same keyframes for a route's `draw` and the rider's `progress` so the marker stays on the tip.
+
 Entrances and exits: fade, rise, drop, slideRight, slideLeft, pop, zoom, stamp, blur, spin, flip, swing, wipe, iris (and `lift` for focus cards).
 
 Rules of thumb: one entrance style per scene, at most one emphasis at a time. Photos enter with `fade` or a transition, never `pop`, `spin` or `flip`. `kit.stagger(n, t0, step)` returns start times for a list arriving one after another.
@@ -26,8 +28,27 @@ Elements that end at `at` (`show[1] = at`) are the outgoing scene, elements that
 | Calm narration | `fade`, `dip`, `dissolve`, `blur` |
 | Section change | `wipe`, `push`, `cover`, `zoom`, `iris`, `clock`, `blinds` |
 | Emphasis, energy | `whip`, `punch`, `flash`, `glitch`, `leak` |
+| App navigation | `slideOver` (a detail page slides in over the list), `slideBack` (it slides away again), `sheet` (a page rises from the bottom with rounded corners), `tab` (the new page fades in with a small side shift) |
+| One object carries over | `morph` (see below) |
 
 Do not mix more than two or three types in one video. `dissolve` and `glitch` cost render time per frame.
+
+Page transitions move whole scenes, so each page needs its own opaque background: start the incoming scene with a full-canvas `rect` (`{ type: "rect", x: 0, y: 0, w: kit.W, h: kit.H, fill, stroke: "none" }`). `slideOver` and `slideBack` take `dir`; `sheet` takes `top` (where the sheet's edge rests before it settles, as a fraction of the height, default 0.06) and `rx`.
+
+### Morph
+```js
+{ type: "frame", src: "img/venus.jpg", x: 470, y: 220, w: 340, h: 340, show: [0, t2], morph: "hero" },      // the card in the grid
+{ type: "frame", src: "img/venus.jpg", x: 90,  y: 110, w: 520, h: 520, show: [t2, t3], morph: "hero" },     // the same image on the detail page
+// …
+transitions: [{ at: t2, type: "morph" }]
+```
+With a `morph` transition, an outgoing and an incoming element that carry the same `morph: "key"` are treated as one object: it travels and resizes from its old box to its new one while the old drawing dissolves into the new. Everything without a partner fades out in the first half and in during the second.
+
+- The key is its own field, not `id`: ids stay unique so `pin`, `spotlight` and `focus` can find their source.
+- Shapes and images (`frame`, `rect`, `image`, `circle`, `disc`, `photo`) stretch to the new box. Text (`text`, `kinetic`, `chip`, `glass`, `counter`, `lower`, `icon`) keeps its proportions and scales by the smaller factor; `morph: { key, fit: "scale" }` forces that for any element.
+- Both elements must be fully drawn at the cut. A `kinetic` headline that has not started arriving has no box yet and simply fades; give the incoming element `at` before the cut, or use `text`.
+- Works best when the two are the same thing in two places (the same photo, the same title, the same card). Morphing unrelated things reads as a glitch.
+- Default duration 0.9 s. Example: `examples/morph.mjs`.
 
 ## Look
 A film treatment over the whole frame: `look: "cinema"` or `{ preset: "cinema", grain: 0.2 }`. Fields: `grade` (cinema, warm, cold, faded, vivid, night, mono, sepia), `vignette`, `grain`, `leak`, `bloom`, `chroma`, `scanlines`, `flicker`, `dust`, `letterbox`.

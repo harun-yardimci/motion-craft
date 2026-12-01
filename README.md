@@ -67,13 +67,31 @@ Source: [`short-video.mjs`](skills/motion-craft/examples/short-video.mjs), 18 li
 
 > **Why:** when the narration talks about one part of an image (a region of a photo, a number in an app screenshot), the `focus` element lifts that part forward and dims the rest, then settles it back. The card follows its source while the photo pans. Source: [`focus-card.mjs`](skills/motion-craft/examples/focus-card.mjs).
 
-### 4. One scene, ten themes
+### 4. Morph, page transitions, a finger that taps, a hand that draws
+
+<p>
+  <img src="assets/morph.gif" alt="A grid of three photo cards; a finger taps the Venus card, which grows and travels into a large picture on a detail page while its title grows with it; a second page slides in over the first; a sheet rises from the bottom with a bar chart" width="49%" align="left">
+</p>
+
+Two elements in consecutive scenes that share a `morph` key are treated as one object: the card in the grid travels and grows into the hero image of the next page, and its title goes with it.
+
+Page changes use the grammar of app navigation: `slideOver` into a detail page, `slideBack` out of it, `sheet` for a page that rises from the bottom, `tab` between tabs.
+
+A `path` can turn from one outline into another (`tween`), and any element can ride along a route (`along`). A finger or cursor can tap what happens next (`pointer`), and a pen, a marker or a hand can draw a line or circle a word as it appears (`pen`).
+
+Source: [`morph.mjs`](skills/motion-craft/examples/morph.mjs).
+
+<br clear="left">
+
+![Four frames: the Venus card halfway through its morph into the detail page; a page sliding over; a sheet rising with rounded corners; a hand drawing a circle around a star next to a rocket riding a dotted route](assets/morph.jpg)
+
+### 5. One scene, ten themes
 
 ![The same bar chart scene in six themes: night, newspaper, neon, poster, technical and pastel](assets/themes.jpg)
 
 > **Why:** scenes take colors and fonts from the theme (`kit.C`, `kit.font`), so `--theme newspaper` restyles the whole video: palette, background, fonts, film look and default transition. Ten themes and eleven looks ship with the skill.
 
-### 5. A preview with sound before any render
+### 6. A preview with sound before any render
 
 ![The preview page: the scene plays in the browser above a timeline that shows each sentence of the narration, the transitions with their names, the beats of the music and the sound effects](assets/preview.jpg)
 
@@ -130,8 +148,8 @@ The rules it holds itself to are short: no hand-typed times; real objects are ph
 | Kinetic typography, beat-cut intros | `kinetic`, `mark`, `burst`, punchy transitions, synthesized effects | text on a path, grapheme-aware letter splitting |
 | Quote cards, news cards, lower thirds | `kinetic` with `maxHeight`, `lower`, `frame`, `mark` | built-in batch mode |
 | Data stories and lessons | `bars`, `counter`, `plane`, `numberline`, `arc`, `route` | negative bars, line and area charts, legends |
-| Product and feature walkthroughs | `frame`, `focus`, `spotlight`, `pin` | video clips as elements |
-| Route and map stories | `route`, `pin`, `camera`, `atlas` theme | geographic projection, route-following camera |
+| Product and feature walkthroughs | `frame`, `focus`, `spotlight`, `pin`, `morph`, `slideOver`, `sheet`, `tab` | video clips as elements |
+| Route and map stories | `route`, a marker riding it (`along`), `pin`, `camera`, `atlas` theme | geographic projection, route-following camera |
 
 The "not yet" column is part of the skill: [styles.md](skills/motion-craft/references/styles.md) tells the agent where the engine stops, so it says so instead of faking it.
 
@@ -247,7 +265,7 @@ node scripts/motion.mjs --help                                   # every option
 
 The engine is also a library: `import { run, timingOf } from "./scripts/engine/index.mjs"`.
 
-**Tests.** `cd skills/motion-craft/scripts && npm test` runs the unit tests and a visual regression test that compares a hash of the SVG at 57 moments across the examples with `test/golden.json`. The record depends on the machine's fonts; after an intentional drawing change run `MK_GOLDEN=write npm test`.
+**Tests.** `cd skills/motion-craft/scripts && npm test` runs the unit tests and a visual regression test that compares a hash of the SVG at 71 moments across the examples with `test/golden.json`. The record depends on the machine's fonts; after an intentional drawing change run `MK_GOLDEN=write npm test`.
 
 ---
 
@@ -263,7 +281,7 @@ skills/motion-craft/
     engine/                runtime.js and fx.js (drawing, in the browser), core.mjs (capture and encode),
                            timing.mjs, audio.mjs, themes.mjs, preview.js
     test/                  unit tests and visual regression
-  examples/                five scenes with their images and a music loop
+  examples/                six scenes with their images and a music loop
 assets/                    images in this README, all rendered by the engine
 docs/                      Codex and Gemini CLI setup
 .claude-plugin/ .codex-plugin/ .agents/ gemini-extension.json   plugin manifests

@@ -116,11 +116,12 @@ for (const o of scene) if (o.type === "image") {
 }
 // Pictograms: the SVG body of each Phosphor icon named in the scene is embedded in the page.
 const icons = {};
-for (const o of scene) if (o.type === "icon") {
-  const w = o.weight ?? "fill", key = `${o.name}:${w}`;
+// A `pointer` element is drawn with the hand or cursor icon of the same set.
+for (const o of scene) if (o.type === "icon" || o.type === "pointer") {
+  const name = o.type === "pointer" ? (o.kind === "cursor" ? "cursor" : "hand-pointing") : o.name, w = o.type === "pointer" ? "fill" : (o.weight ?? "fill"), key = `${name}:${w}`;
   if (icons[key]) continue;
-  const file = join(pkg("@phosphor-icons/core"), "assets", w, `${o.name}${w === "regular" ? "" : "-" + w}.svg`);
-  if (!existsSync(file)) throw new Error(`icon not found: ${o.name} (${w})`);
+  const file = join(pkg("@phosphor-icons/core"), "assets", w, `${name}${w === "regular" ? "" : "-" + w}.svg`);
+  if (!existsSync(file)) throw new Error(`icon not found: ${name} (${w})`);
   icons[key] = readFileSync(file, "utf8").replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
 }
 if (scene.some((o) => o.type === "caption") && !timing.words?.length) console.warn("warning: the scene has a caption but the narration has no word times, so captions will not be drawn (give --words, or word times in narration.words)");
