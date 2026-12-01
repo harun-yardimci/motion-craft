@@ -21,6 +21,9 @@ test("timingOf: draft, duration without narration, silent word list", () => {
   assert.deepEqual(timingOf({ text: "", duration: 12 }), { duration: 12, cues: [] });
   assert.throws(() => timingOf({ text: "" }), /narration text is empty/);
   assert.throws(() => timingOf({ text: "Merhaba.", audio: "/yok/boyle.mp3" }), /audio file not found/);
+  // With a duration a missing audio file is not an error: word times are used as given, otherwise times are estimated.
+  assert.equal(timingOf({ text: "Merhaba. Dünya.", audio: "/yok/boyle.mp3", duration: 3 }).cues.length, 2);
+  assert.equal(timingOf({ text: "Merhaba dünya.", audio: "/yok/boyle.mp3", duration: 2, words: [["Merhaba", 0.1, 0.5], ["dünya.", 0.6, 1]] }).duration, 2);
   const w = timingOf({ text: "Merhaba dünya. Nasılsın?", words: [["Merhaba", 0.2, 0.6], ["dünya.", 0.7, 1.1], ["Nasılsın?", 1.6, 2.2]] });
   assert.equal(w.duration, 2.5); assert.equal(w.cues[1].start, 1.6);
   assert.throws(() => timingOf({ text: "Merhaba.", words: [["!", 0, 0.2]] }), /no words/);

@@ -22,7 +22,13 @@ export const DRAFT_CHARS_PER_SECOND = 17;
 export function timingOf({ text, duration, words, audio, lang = "tr", estimateWords = false }) {
   if (words != null && !Array.isArray(words)) throw new Error("word times must be a list of [word, start, end] (a file path is accepted by the CLI: --words, or narration.words in the scene)");
   const sents = sentences(text);
-  if (audio && !existsSync(audio)) throw new Error(`audio file not found: ${audio}`);
+  // A missing audio file is an error only when the duration is unknown too. With a duration (an adapter's record) timing goes on:
+  // with word times the file is never read; without them sentences are spread by character count (silences cannot be read) and a
+  // warning is printed. Lint and the contact sheet then work without the recording; rendering the video still fails (core).
+  if (audio && !existsSync(audio)) {
+    if (!duration) throw new Error(`audio file not found: ${audio}`);
+    if (sents.length && !words?.length) console.error(`warning: audio file not found, sentence times are estimated: ${audio}`);
+  }
   if (duration != null && duration !== 0 && !(duration > 0)) throw new Error(`invalid duration: ${duration}`);
   // Video without narration (title sequence with music, quote card): no text, the duration is given explicitly.
   if (!sents.length) {

@@ -41,7 +41,9 @@ if (!(compat >= 1)) bad(`invalid compat level: ${compat}`);
 if (!(timing?.duration >= 0) || !Array.isArray(timing.cues)) bad("invalid timing: expected the output of timingOf()");
 if ((mode === "frames" || mode === "signature") && !(Array.isArray(frames) && frames.length && frames.every((t) => Number.isFinite(t) && t >= 0))) bad(`invalid frame times: ${JSON.stringify(frames)} (e.g. 1,5,9)`);
 if (typeof name !== "string" || !name || /[\\/]/.test(name) || name === "..") bad(`invalid output name: "${name}"`);
-if (mp3 && !existsSync(mp3)) bad(`audio file not found: ${mp3}`);
+// A missing audio file blocks only the video render; lint and the contact sheet do not use the audio, so they warn and go on
+// (projects whose recordings are not on this machine can still lint their scenes).
+if (mp3 && !existsSync(mp3)) { if (mode === "video") bad(`audio file not found: ${mp3}`); console.error(`warning: audio file not found (rendering the video will fail): ${mp3}`); }
 if (typeof spec.build !== "function") bad("scene file has no build(T, kit)");
 const lint = mode === "lint", framesArg = mode === "frames" ? frames : null;
 

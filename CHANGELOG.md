@@ -11,6 +11,9 @@ The project becomes **motion-craft**, an agent skill for Claude Code, Codex and 
 - `narration.words` in a scene may be a path to a `.json`, `.srt` or `.vtt` file. `--help` lists every option. `--subtitles` writes the `.srt` only when rendering.
 - The preview opens on Linux and Windows too.
 
+## 1.5.1 (1 December 2026)
+- **Compatibility fix:** since 1.3.1 a missing audio file was an error in every mode, which stopped lint and contact sheets for scenes whose recordings are not on the machine. It is now an error only when rendering the video; lint and frames warn and go on. `timingOf` no longer stops on a missing file when a duration is given: with word times the file is not read, otherwise sentence times are spread by character count with a warning.
+
 ## 1.5.0 (1 December 2026)
 All optional; existing scenes draw the same.
 - **Preview** (`--preview`): a page that plays the scene in the browser with its audio. Sentences, transitions, beats and effect times on the timeline; frame-by-frame and sentence-by-sentence navigation; safe-area overlay for vertical video.
