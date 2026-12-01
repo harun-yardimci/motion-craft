@@ -67,23 +67,23 @@ Source: [`short-video.mjs`](skills/motion-craft/examples/short-video.mjs), 18 li
 
 > **Why:** when the narration talks about one part of an image (a region of a photo, a number in an app screenshot), the `focus` element lifts that part forward and dims the rest, then settles it back. The card follows its source while the photo pans. Source: [`focus-card.mjs`](skills/motion-craft/examples/focus-card.mjs).
 
-### 4. Morph, page transitions, shapes that change, motion along a path
+### 4. Morph, page transitions, a finger that taps, a hand that draws
 
 <p>
-  <img src="assets/morph.gif" alt="A grid of three photo cards; the Venus card grows and travels into a large picture on a detail page while its title grows with it; a second page slides in over the first; a sheet rises from the bottom with a bar chart" width="49%" align="left">
+  <img src="assets/morph.gif" alt="A grid of three photo cards; a finger taps the Venus card, which grows and travels into a large picture on a detail page while its title grows with it; a second page slides in over the first; a sheet rises from the bottom with a bar chart" width="49%" align="left">
 </p>
 
 Two elements in consecutive scenes that share a `morph` key are treated as one object: the card in the grid travels and grows into the hero image of the next page, and its title goes with it.
 
 Page changes use the grammar of app navigation: `slideOver` into a detail page, `slideBack` out of it, `sheet` for a page that rises from the bottom, `tab` between tabs.
 
-A `path` can turn from one outline into another (`tween`), and any element can ride along a route (`along`).
+A `path` can turn from one outline into another (`tween`), and any element can ride along a route (`along`). A finger or cursor can tap what happens next (`pointer`), and a pen, a marker or a hand can draw a line or circle a word as it appears (`pen`).
 
 Source: [`morph.mjs`](skills/motion-craft/examples/morph.mjs).
 
 <br clear="left">
 
-![Four frames: the Venus card halfway through its morph into the detail page; a page sliding over; a sheet rising with rounded corners; a star that was a circle next to a rocket riding a dotted route](assets/morph.jpg)
+![Four frames: the Venus card halfway through its morph into the detail page; a page sliding over; a sheet rising with rounded corners; a hand drawing a circle around a star next to a rocket riding a dotted route](assets/morph.jpg)
 
 ### 5. One scene, ten themes
 

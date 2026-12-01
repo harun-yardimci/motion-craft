@@ -71,4 +71,6 @@ test("catalog: new transitions are listed and have a default sound entry", async
   const names = catalog["transitions (transitions[].type)"];
   for (const n of ["morph", "slideOver", "slideBack", "sheet", "tab"]) assert.ok(names.includes(n), n);
   for (const n of names) assert.ok(n in TRANSITION_SFX, `no sound entry for ${n}`);
+  assert.ok(catalog["elements (type)"].includes("pointer"));
+  assert.deepEqual(catalog["drawing tool (pen on path / poly / curve / route / mark)"], ["pen", "marker", "hand"]);
 });

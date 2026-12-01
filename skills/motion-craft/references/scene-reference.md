@@ -123,12 +123,15 @@ Fonts: `kit.font.display` (the theme's headline face: a serif in most themes, a 
 | `rect`, `circle` | `x, y, w, h, rx` / `x, y, r`, `fill, stroke, width, fillOpacity, grad` |
 | `poly`, `path`, `curve` | `points` or `d`, `fill, stroke, width, dash, draw` (`draw` 0–1 draws the line progressively). A `path` with `tween: true` and `d: [[t0, shapeA], [t1, shapeB, duration, "easing"]]` morphs from one outline into the next (one sub-path per shape; closed shapes should end with `Z`). Without `tween` a keyed `d` switches in steps |
 | `arrow` | `x1, y1, x2, y2, stroke, width` |
+| `pointer` | `x, y` (keyframes) or `on, u, v`; `kind: finger/cursor, size, color, tap: [t, …], tilt` a pointing finger or mouse cursor whose tip sits on the point. At each `tap` time it presses down and a ring spreads from the tip. Use it to show what is being touched in an app walkthrough, timed just before the transition it causes |
 | `icon` | `name, x, y, size, color, weight, badge` a Phosphor icon by name, centred on `x, y`, on a round badge unless `badge: false`. Not for people or real objects |
 | `cross` | `x, y, w, draw` a cross-out |
 | `spotlight` | `x, y, r` (or `w, h, rx`, or `on, u, v`), `dim, feather` darkens everything outside a region |
 | `mark` | `kind: underline/circle/box/strike/highlight, x, y, w, h, at, dur, color` hand-drawn emphasis around a box you give by hand (`x, y` top-left). For a word inside a `kinetic` headline, whose position you do not know, use `keys` with `marker: true` instead |
 | `burst` | `x, y, r, n, at, kind: lines/ring` accent burst |
 | `particles` | `kind: dust/snow/rain/embers/confetti/bokeh, n, color, speed`. Do not run particles over a counter or a headline |
+
+**A tool that draws the line.** `pen: true` on a `path`, `poly`, `curve`, `route` or `mark` puts a pen on the tip of the line while it is being drawn; it arrives when the line starts and leaves when it is complete. `pen: "marker"` is a felt marker in the line's color, `pen: "hand"` a hand holding the pen (`skin`, `sleeve` set its colors). `penAngle` (degrees, default 35) and `penSize` adjust it. The handwriting element `write` has its own pen. One tool on screen at a time.
 
 ## Camera
 `camera: { x: [[t, v], …], y: …, z: … }` moves a virtual camera over the scene: `x, y` is the world point at the centre of the frame, `z` the zoom. Elements with `hud: true` stay fixed. Fast camera moves get motion blur.

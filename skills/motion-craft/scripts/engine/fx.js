@@ -575,6 +575,7 @@
     else throw new Error(`unknown mark kind: "${kind}"`);
     const d = kind === "box" ? pts.map((q, i) => `${i ? "L" : "M"}${q[0]},${q[1]}`).join(" ") : smooth(pts);
     const n = el("path", { d, fill: "none", stroke: col, "stroke-width": wd, "stroke-linecap": cap, "stroke-linejoin": "round", "stroke-opacity": opac }, g), Ln = n.getTotalLength();
+    o.__drawP = clamp(p);
     if (p < 1) n.setAttribute("stroke-dasharray", `${Ln * clamp(p)} ${Ln + 10}`);
   };
   // burst: short lines or a ring radiating from a point (emphasis burst). { x, y, r, n, color, at, dur, kind: "lines"|"ring" }
@@ -718,6 +719,53 @@
     return w;
   }
 
+  // ── Drawing tool at the tip of a line ─────────────────────────────────────────────────────
+  // `pen: true` (or "pen", "marker", "hand") on a path, poly, curve, route or mark: while the line is being drawn, a tool rides
+  // on its tip, as if it were drawing the line. It appears when the line starts and leaves when it is complete.
+  // The pen leans to the upper right by default; `penAngle` (degrees) turns it, `penSize` scales it.
+  const PEN_TYPES = new Set(["path", "poly", "curve", "route", "mark"]);
+  function penTip(o, t, g) {
+    const n = g.querySelector("path"); if (!n) return;
+    const p = o.__drawP ?? (o.draw === undefined ? 1 : clamp(val(o.draw, t)));
+    if (!(p > 0.002 && p < 0.998)) return;
+    const L = n.getTotalLength(), pt = n.getPointAtLength(L * p), kind = o.pen === true ? "pen" : o.pen, k = (o.penSize ?? 1) * (Math.max(W, H) / 1280);
+    const fade = Math.min(1, p * 12, (1 - p) * 12), wob = 3 * Math.sin(t * 9), tool = el("g", { transform: `translate(${pt.x.toFixed(2)} ${pt.y.toFixed(2)}) scale(${k}) rotate(${(o.penAngle ?? 35) + wob})`, opacity: fade.toFixed(3), filter: "url(#mkshadow)" }, g);
+    const stroke = n.getAttribute("stroke") ?? C.ink;
+    if (kind === "marker") {
+      // A felt marker: chisel tip in the line's color, wide barrel.
+      el("path", { d: "M-7,-22 L7,-22 L4,0 L-4,0 Z", fill: stroke }, tool);
+      el("rect", { x: -13, y: -128, width: 26, height: 108, rx: 9, fill: "#F4F1EA", stroke: "#1E2A4A", "stroke-width": 2 }, tool);
+      el("rect", { x: -13, y: -128, width: 26, height: 24, rx: 9, fill: stroke }, tool);
+    } else {
+      el("rect", { x: -6, y: -112, width: 12, height: 94, rx: 5, fill: "#2B3557" }, tool);
+      el("rect", { x: -6, y: -112, width: 12, height: 18, rx: 5, fill: stroke }, tool);
+      el("path", { d: "M-6,-18 L6,-18 L0,0 Z", fill: "#E9DCC0", stroke: "#2B3557", "stroke-width": 2 }, tool);
+      if (kind === "hand") {
+        // A hand holding the pen: a sleeve and a fist around the barrel, drawn in the pen's own frame so it turns with it.
+        const skin = o.skin ?? "#F1C9A5", line = "#B98A66";
+        el("path", { d: "M10,-150 L64,-150 L58,-96 L18,-92 Z", fill: o.sleeve ?? "#3A4A7A" }, tool);
+        el("path", { d: "M-20,-62 C-24,-84 -10,-100 12,-102 L52,-100 C70,-96 74,-74 66,-58 C58,-42 36,-34 14,-36 C-2,-38 -16,-46 -20,-62 Z", fill: skin, stroke: line, "stroke-width": 2.5, "stroke-linejoin": "round" }, tool);
+        el("path", { d: "M-16,-58 C-6,-66 8,-66 18,-58 M-8,-46 C4,-54 18,-52 28,-44", fill: "none", stroke: line, "stroke-width": 2.5, "stroke-linecap": "round" }, tool);
+        el("path", { d: "M-22,-60 C-30,-52 -26,-38 -12,-36 C0,-34 8,-42 6,-52", fill: skin, stroke: line, "stroke-width": 2.5, "stroke-linejoin": "round" }, tool);
+      } else if (kind !== "pen") throw new Error(`unknown pen: "${kind}" (available: pen, marker, hand)`);
+    }
+  }
+  // pointer: a pointing finger or a mouse cursor whose tip sits at (x, y). { x, y (keyframes) or on, u, v; kind: "finger" | "cursor";
+  // size; color; tap: [t, …] }. At each tap time the pointer presses down briefly and a ring spreads from its tip.
+  draw.pointer = (o, t, g) => {
+    const [x, y] = o.on ? MK.pointOn(o.on, o.u, o.v, t) : [val(o.x, t, o.dur ?? 0.7), val(o.y, t, o.dur ?? 0.7)], kind = o.kind ?? "finger", size = val(o.size ?? Math.round(Math.max(W, H) * 0.075), t);
+    if (kind !== "finger" && kind !== "cursor") throw new Error(`unknown pointer kind: "${kind}" (available: finger, cursor)`);
+    const body = (window.MK_ICONS ?? {})[`${kind === "cursor" ? "cursor" : "hand-pointing"}:fill`], [ax, ay] = kind === "cursor" ? [34, 34] : [112, 18], s = size / 256, color = o.color ?? "#FFFFFF", ring = o.ring ?? C.accent ?? C.red;
+    let press = 0;
+    for (const tt of [].concat(o.tap ?? [])) {
+      const k = (t - tt) / 0.3; if (k > 0 && k < 1) press = Math.max(press, Math.sin(Math.PI * k));
+      const q = (t - tt) / 0.55; if (q > 0 && q < 1) { const e = E.outCubic(q); el("circle", { cx: x, cy: y, r: size * (0.16 + 0.42 * e), fill: "none", stroke: ring, "stroke-width": Math.max(2, size * 0.05 * (1 - q)), opacity: (1 - q).toFixed(3) }, g); el("circle", { cx: x, cy: y, r: size * 0.13 * (1 - q), fill: ring, opacity: (0.7 * (1 - q)).toFixed(3) }, g); }
+    }
+    const sc = 1 - 0.13 * press, tilt = kind === "cursor" ? 0 : (o.tilt ?? -14);
+    const ig = el("g", { transform: `translate(${x} ${y}) rotate(${tilt}) scale(${(s * sc).toFixed(5)}) translate(${-ax} ${-ay})`, fill: color, stroke: o.outline ?? "#0A0D18", "stroke-width": 10, "stroke-linejoin": "round", "paint-order": "stroke", filter: "url(#mkshadow)" }, g);
+    ig.innerHTML = body ?? "";
+  };
+
   // ── Morph transition ──────────────────────────────────────────────────────────────────────
   // transitions: [{ at, type: "morph" }]. An outgoing and an incoming element that carry the same `morph: "key"` are treated as
   // one object: it travels and resizes from its old box to its new one while the old drawing dissolves into the new. Shapes and
@@ -758,6 +806,7 @@
   function afterAll(o, t, g, side) {
     const parent = g.parentNode, idx = parent.childNodes.length - 1;
     after(o, t, g);
+    if (o.pen && PEN_TYPES.has(o.type)) penTip(o, t, g);
     const tr = side ? (side === "A" ? o.__cutOut : o.__cutIn) : null, morphing = tr?.type === "morph";
     if (!o.along && !morphing) return;
     const made = [...parent.childNodes].slice(idx); let node = made[0];

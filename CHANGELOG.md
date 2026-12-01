@@ -6,6 +6,8 @@ All optional; existing scenes draw the same (the 57 recorded SVG signatures are 
 - **Page transitions:** `slideOver`, `slideBack`, `sheet` and `tab`, modelled on app navigation.
 - **Shape tween:** a `path` with `tween: true` and a keyed `d` morphs from one outline into the next.
 - **Motion along a path:** `along` (an element id, `{ d }` or `{ points }`), `progress` and `orient` on any element.
+- **Drawing tool:** `pen: true`, `"marker"` or `"hand"` on a `path`, `poly`, `curve`, `route` or `mark` puts a pen, a felt marker or a hand holding a pen on the tip of the line while it is drawn.
+- **Pointer:** a new `pointer` element, a pointing finger or a mouse cursor that moves to a point and taps (`tap: [t]`), with a ring spreading from its tip.
 - Example: `examples/morph.mjs`.
 
 ## 2.0.0 (1 December 2026)

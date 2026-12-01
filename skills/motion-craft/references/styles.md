@@ -35,6 +35,7 @@ A sentence, a source, maybe a portrait. Often no narration.
 
 ## 5. Data stories and lessons
 One chart at a time, explained by the voice.
+- **Whiteboard feel:** lines and marks drawn with `pen: true` or `pen: "hand"`, `write` for handwriting, `sketch: true` in the `build` result for a slight hand-drawn wobble.
 - **Carry it with:** `bars` (growing columns or rows), `counter`, `plane` with `curves` and `dots`, `numberline`, `grid`, `arc` (angles, pie wedges), `route` on a plain background, `write` for hand-written notes, `spotlight` to isolate a part.
 - **Theme:** `calm` or `technical`.
 - **Pattern:** the value appears when the narration says it; highlight one bar, not all.
@@ -42,7 +43,7 @@ One chart at a time, explained by the voice.
 
 ## 6. Product and feature walkthroughs
 Screenshots and product photos with call-outs.
-- **Carry it with:** `frame` for the screenshot, `focus` to lift the part being described (with `dim` and a `label`), `pin` and `spotlight` for call-outs, `kinetic` for benefit lines, `lower` for the product name, music. Between screens use the app's own grammar: `slideOver` into a detail screen, `slideBack` out of it, `sheet` for a modal, `tab` between tabs, and `morph` when a thumbnail or card becomes the next screen's hero.
+- **Carry it with:** `frame` for the screenshot, `focus` to lift the part being described (with `dim` and a `label`), `pin` and `spotlight` for call-outs, `kinetic` for benefit lines, `lower` for the product name, music. Between screens use the app's own grammar: `slideOver` into a detail screen, `slideBack` out of it, `sheet` for a modal, `tab` between tabs, and `morph` when a thumbnail or card becomes the next screen's hero. A `pointer` that taps the control a moment before the transition makes the cause visible.
 - **Theme:** `calm`, `night` or brand colors through `kit.C` overrides in the scene.
 - **Not yet:** no video clips as elements (screen recordings cannot be embedded; use a sequence of screenshots); logos must be PNG, JPEG or WebP (`image`); no price or feature-card component.
 - Examples: `examples/focus-card.mjs`, `examples/morph.mjs`.
