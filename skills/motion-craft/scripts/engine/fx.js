@@ -153,7 +153,7 @@
   // transitions: [{ at, type, dur, dir, color, x, y, ease }]. Elements ending at `at` (show[1] ≈ at) form layer A, those starting
   // (show[0] ≈ at) form layer B; the transition plays over [at − dur/2, at + dur/2]. Elements that span the cut (background, caption)
   // stay in place. Layers are processed in screen space; if there is a camera, it is inverted.
-  const TRANS = (window.MK_TRANS ?? []).map((x) => ({ type: TH.transition ?? "fade", ...x })).map((x) => ({ dur: { whip: 0.4, punch: 0.3, glitch: 0.4, flash: 0.5, dip: 0.8 }[x.type] ?? 0.6, ...x }));
+  const TRANS = (window.MK_TRANS ?? []).map((x) => ({ type: TH.transition ?? "fade", ...x })).map((x) => ({ dur: { whip: 0.4, punch: 0.3, glitch: 0.4, flash: 0.5, dip: 0.8, morph: 0.9, sheet: 0.7, slideOver: 0.55, slideBack: 0.55, tab: 0.35 }[x.type] ?? 0.6, ...x }));
   for (const tr of TRANS) for (const o of window.MK_SCENE) if (o.show) {
     if (Math.abs(o.show[1] - tr.at) <= 0.11) o.__cutOut = tr;
     if (Math.abs(o.show[0] - tr.at) <= 0.11) o.__cutIn = tr;
@@ -252,6 +252,24 @@
     },
     // leak: crossfade + warm light leak (film burn).
     leak: (c) => { TR.fade(c); c.leak = Math.sin(Math.PI * c.p); },
+    // Page transitions, as in app navigation. slideOver: the new page slides in over the old one, which shifts a little and dims
+    // (push to a detail page). slideBack: the reverse (the old page slides away and uncovers the new one). sheet: the new page
+    // rises from the bottom with rounded top corners while the old one steps back. tab: the new page fades in over the old one with a
+    // small side shift (the old page stays opaque underneath, so the background never shows through).
+    slideOver: (c) => { const [dx, dy] = DIRV[c.tr.dir ?? "left"]; T(c.L, c.B, `translate(${-dx * W * (1 - c.e)} ${-dy * H * (1 - c.e)})`); T(c.L, c.A, `translate(${dx * W * 0.28 * c.e} ${dy * H * 0.28 * c.e})`); c.A.style.filter = `brightness(${(1 - 0.35 * c.e).toFixed(3)})`; },
+    slideBack: (c) => { const [dx, dy] = DIRV[c.tr.dir ?? "right"]; c.A.parentNode.appendChild(c.A); T(c.L, c.A, `translate(${dx * W * c.e} ${dy * H * c.e})`); T(c.L, c.B, `translate(${-dx * W * 0.28 * (1 - c.e)} ${-dy * H * 0.28 * (1 - c.e)})`); c.B.style.filter = c.e < 0.999 ? `brightness(${(0.65 + 0.35 * c.e).toFixed(3)})` : ""; },
+    sheet: (c) => {
+      const top = H * (c.tr.top ?? 0.06), y = top + (H - top) * (1 - c.e), rx = c.tr.rx ?? Math.min(W, H) * 0.045, id = `mksh${uid++}`;
+      T(c.L, c.A, about(W / 2, H * 0.35, 1 - 0.07 * c.e)); c.A.style.filter = `brightness(${(1 - 0.45 * c.e).toFixed(3)})`;
+      // In the last fifth the sheet's top edge travels the remaining gap and the corners square off, so it ends as a full page.
+      const settle = clamp((c.p - 0.8) / 0.2), yy = y * (1 - settle), r = rx * (1 - settle);
+      el("rect", { x: 0, y: yy, width: W, height: H + rx, rx: r }, el("clipPath", { id }, c.defs));
+      const inner = document.createElementNS(NS, "g"); while (c.B.firstChild) inner.appendChild(c.B.firstChild); c.B.appendChild(inner);
+      inner.setAttribute("transform", `translate(0 ${yy.toFixed(2)})`); if (!c.L.inv) c.B.setAttribute("clip-path", `url(#${id})`);
+    },
+    tab: (c) => { const [dx] = DIRV[c.tr.dir ?? "left"], d = W * 0.035; T(c.L, c.B, `translate(${-dx * d * (1 - c.e)} 0)`); op(c.B, clamp(c.e / 0.85)); },
+    // morph: matched elements are handled one by one in morphApply (see below); layers are left alone.
+    morph: () => {},
   };
   function leak(svg, defs, amt, phase, colors = ["#FF7A18", "#FFD36B", "#FF3D6E"]) {
     if (amt <= 0.003) return;
@@ -285,7 +303,7 @@
     cx.putImageData(im, 0, 0); return (window.__mkGrain = cv.toDataURL("image/png"));
   }
   function root(svg, defs, t) {
-    layers = []; uid = 0;
+    layers = []; uid = 0; morphItems = [];
     for (const n of softened) n.removeAttribute("filter"); softened = [];
     if (TH.bg2) { const id = "mkthbg", gr = el("linearGradient", { id, x1: 0, y1: 0, x2: TH.bgAngle ? 1 : 0, y2: 1 }, defs); el("stop", { offset: 0, "stop-color": window.MK_BG ?? C.bg }, gr); el("stop", { offset: 1, "stop-color": TH.bg2 }, gr); el("rect", { x: 0, y: 0, width: W, height: H, fill: `url(#${id})` }, svg); }
     const L = LOOK; if (!L || !(L.grade || L.chroma || L.bloom)) return null;
@@ -319,6 +337,7 @@
       let over = null, lk = 0;
       for (const L of layers) { const c = { L, A: L.A, B: L.B, defs, p, e, t, tr }; fn(c); over = c.over ?? over; lk = c.leak ?? lk; }
       if (!layers.length) { const c = { L: {}, A: g0(defs), B: g0(defs), defs, p, e, t, tr }; fn(c); over = c.over; lk = c.leak ?? 0; }
+      if (tr.type === "morph") { morphT = t; morphApply(p, e); }
       if (over) overlay(svg, over[0], over[1]);
       leak(svg, defs, lk * (tr.amount ?? 0.85), 1.2 + p * 2.2);
     }
@@ -638,7 +657,115 @@
     }
   };
 
-  window.MKFX = { root, active, layer, opacity, after, finish,
+
+  // ── Paths: sampling, shape tween, motion along a path ─────────────────────────────────────
+  // A detached <path> per `d` string, kept for length and point queries.
+  const pathCache = new Map();
+  const pathOf = (d) => { let n = pathCache.get(d); if (!n) { n = document.createElementNS(NS, "path"); n.setAttribute("d", d); pathCache.set(d, n); } return n; };
+  // Shape tween: a `path` whose `d` is a keyframe list morphs between the shapes when `tween: true` (without it `d` switches
+  // in steps, as before). Both outlines are resampled to the same number of points; a closed outline is rotated so that its
+  // points travel the shortest total distance. One sub-path per shape.
+  const SAMPLES = 96, sampleCache = new Map();
+  function samples(d) {
+    let s = sampleCache.get(d); if (s) return s;
+    const n = pathOf(d), L = n.getTotalLength(), closed = /z\s*$/i.test(d.trim()), m = closed ? SAMPLES : SAMPLES - 1, pts = [];
+    for (let i = 0; i < SAMPLES; i++) { const p = n.getPointAtLength((L * i) / m); pts.push([p.x, p.y]); }
+    sampleCache.set(d, (s = { pts, closed })); return s;
+  }
+  const tweenCache = new Map();
+  function tweenD(a, b, k) {
+    if (k <= 0) return a; if (k >= 1) return b;
+    const key = a + "\u0000" + b; let pair = tweenCache.get(key);
+    if (!pair) {
+      const A = samples(a), B = samples(b); let pb = B.pts;
+      if (A.closed && B.closed) {
+        // Best start point and direction for B: least total squared travel.
+        let best = Infinity, bo = 0, br = false;
+        for (const rev of [false, true]) for (let off = 0; off < SAMPLES; off += 2) { let s = 0; for (let i = 0; i < SAMPLES; i += 3) { const q = B.pts[(((rev ? -i : i) + off) % SAMPLES + SAMPLES) % SAMPLES]; s += (A.pts[i][0] - q[0]) ** 2 + (A.pts[i][1] - q[1]) ** 2; } if (s < best) { best = s; bo = off; br = rev; } }
+        pb = A.pts.map((_, i) => B.pts[(((br ? -i : i) + bo) % SAMPLES + SAMPLES) % SAMPLES]);
+      }
+      tweenCache.set(key, (pair = { a: A.pts, b: pb, closed: A.closed && B.closed }));
+    }
+    return pair.a.map((p, i) => `${i ? "L" : "M"}${(p[0] + (pair.b[i][0] - p[0]) * k).toFixed(2)},${(p[1] + (pair.b[i][1] - p[1]) * k).toFixed(2)}`).join(" ") + (pair.closed ? " Z" : "");
+  }
+  const pathOld = draw.path;
+  draw.path = (o, t, g) => {
+    if (!o.tween || !Array.isArray(o.d)) return pathOld(o, t, g);
+    const K = o.d; let i = 0; while (i + 1 < K.length && t >= K[i + 1][0]) i++;
+    let d = K[i][1];
+    if (i > 0) { const dur = K[i][2] ?? 0.6, k = ez(K[i][3], "inOutCubic")(clamp((t - K[i][0]) / dur)); d = tweenD(K[i - 1][1], K[i][1], k); }
+    return pathOld({ ...o, d }, t, g);
+  };
+  // Motion along a path: `along: "id"` (a path or route element), `{ d }` or `{ points, straight }`. `progress` (0–1, keyframes;
+  // default: 0 → 1 over the element's show window) is the position along the path; the centre of the element's box rides on it.
+  // `orient: true` turns the element to face the direction of travel (a number adds degrees).
+  function alongD(o) {
+    if (o.__alongD) return o.__alongD;
+    let a = o.along;
+    if (typeof a === "string") { const src = window.MK_SCENE.find((x) => x.id === a); if (!src) throw new Error(`along: no element with id "${a}"`); a = src; }
+    const d = typeof a.d === "string" ? a.d : Array.isArray(a.points) ? (a.straight || a.type === "poly" ? a.points.map((p, i) => `${i ? "L" : "M"}${p[0]},${p[1]}`).join(" ") : smooth(a.points)) : null;
+    if (!d) throw new Error("along: the path needs a fixed `d` or `points` (give an id of a path or route element, { d } or { points })");
+    return (o.__alongD = d);
+  }
+  function along(o, t, node) {
+    const n = pathOf(alongD(o)), L = n.getTotalLength(), [t0, t1] = o.show ?? [0, 1e9];
+    const p = clamp(o.progress === undefined ? (t - t0) / Math.max(0.01, Math.min(t1, t0 + 60) - t0) : val(o.progress, t)), pt = n.getPointAtLength(L * p);
+    const w = document.createElementNS(NS, "g"); node.parentNode.replaceChild(w, node); w.appendChild(node);
+    const b = w.getBBox(), cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+    let rot = "";
+    if (o.orient !== undefined && o.orient !== false) { const q = n.getPointAtLength(Math.min(L, L * p + 1)), r = n.getPointAtLength(Math.max(0, L * p - 1)); rot = ` rotate(${((Math.atan2(q.y - r.y, q.x - r.x) * 180) / Math.PI + (typeof o.orient === "number" ? o.orient : 0)).toFixed(2)})`; }
+    w.setAttribute("transform", `translate(${pt.x.toFixed(2)} ${pt.y.toFixed(2)})${rot} translate(${-cx} ${-cy})`);
+    return w;
+  }
+
+  // ── Morph transition ──────────────────────────────────────────────────────────────────────
+  // transitions: [{ at, type: "morph" }]. An outgoing and an incoming element that carry the same `morph: "key"` are treated as
+  // one object: it travels and resizes from its old box to its new one while the old drawing dissolves into the new. Shapes and
+  // images stretch to the new box; text keeps its proportions. Elements without a partner fade out (first half) and in (second half).
+  const MORPH_TEXT = new Set(["text", "kinetic", "counter", "write", "lower", "chip", "glass", "caption", "icon"]);
+  let morphItems = [], morphT = 0;
+  const keyOf = (o) => (typeof o.morph === "string" ? o.morph : o.morph?.key);
+  function morphApply(p, e) {
+    const A = new Map(), B = new Map();
+    for (const it of morphItems) { const k = keyOf(it.o); if (k !== undefined && !(it.side === "A" ? A : B).has(k)) (it.side === "A" ? A : B).set(k, it); }
+    // The visible box of an element. Clipped media (a photo card, a disc) report the box of the whole image from getBBox, so
+    // those types use their own geometry; anything else is measured.
+    const paired = new Set(), t = morphT, num = (v) => Number(val(v, t));
+    const box = ({ o, node }) => {
+      const plain = o.tx === undefined && o.ty === undefined && o.rot === undefined && o.sc === undefined && !o.in && !o.out && !o.loop && !o.emph && !o.along;
+      if (plain && ["frame", "rect", "image"].includes(o.type) && o.w !== undefined) return { x: num(o.x), y: num(o.y), width: num(o.w), height: num(o.h) };
+      if (plain && ["circle", "disc"].includes(o.type)) { const r = num(o.r); return { x: num(o.x) - r, y: num(o.y) - r, width: 2 * r, height: 2 * r }; }
+      if (o.type === "photo") return { x: 0, y: 0, width: W, height: H };
+      const b = node.getBBox(); return b.width > 0.5 && b.height > 0.5 ? b : null;
+    };
+    for (const [k, a] of A) {
+      const b = B.get(k); if (!b || a.node.parentNode?.parentNode !== b.node.parentNode?.parentNode) continue;
+      const ba = box(a), bb = box(b); if (!ba || !bb) continue;
+      paired.add(a).add(b);
+      const cur = { x: ba.x + (bb.x - ba.x) * e, y: ba.y + (bb.y - ba.y) * e, w: ba.width + (bb.width - ba.width) * e, h: ba.height + (bb.height - ba.height) * e };
+      for (const [it, bx] of [[a, ba], [b, bb]]) {
+        let sx = cur.w / bx.width, sy = cur.h / bx.height;
+        if (MORPH_TEXT.has(it.o.type) || it.o.morph?.fit === "scale") sx = sy = Math.min(sx, sy);
+        it.node.setAttribute("transform", `translate(${(cur.x + cur.w / 2).toFixed(2)} ${(cur.y + cur.h / 2).toFixed(2)}) scale(${sx.toFixed(5)} ${sy.toFixed(5)}) translate(${-(bx.x + bx.width / 2)} ${-(bx.y + bx.height / 2)})`);
+      }
+      // The new drawing is fully in by 60%; only then does the old one leave, so the object never turns see-through.
+      a.node.setAttribute("opacity", (1 - clamp((e - 0.6) / 0.4)).toFixed(4)); b.node.setAttribute("opacity", clamp(e / 0.6).toFixed(4));
+      for (const c of a.extra) c.setAttribute("opacity", Number(c.getAttribute("opacity") ?? 1) * (1 - e)); for (const c of b.extra) c.setAttribute("opacity", Number(c.getAttribute("opacity") ?? 1) * e);
+    }
+    for (const it of morphItems) if (!paired.has(it)) { const v = it.side === "A" ? 1 - clamp(p / 0.55) : clamp((p - 0.45) / 0.55); for (const n of [it.node, ...it.extra]) v <= 0.001 ? n.setAttribute("display", "none") : n.setAttribute("opacity", (Number(n === it.node ? 1 : n.getAttribute("opacity") ?? 1) * v).toFixed(4)); }
+  }
+  // After-draw hook used by the runtime: motion (after), then travel along a path, then registration for a morph transition.
+  function afterAll(o, t, g, side) {
+    const parent = g.parentNode, idx = parent.childNodes.length - 1;
+    after(o, t, g);
+    const tr = side ? (side === "A" ? o.__cutOut : o.__cutIn) : null, morphing = tr?.type === "morph";
+    if (!o.along && !morphing) return;
+    const made = [...parent.childNodes].slice(idx); let node = made[0];
+    if (o.along) node = along(o, t, node);
+    if (morphing) { const w = document.createElementNS(NS, "g"); parent.replaceChild(w, node); w.appendChild(node); morphItems.push({ o, side, node: w, extra: made.slice(1) }); }
+  }
+
+  window.MKFX = { root, active, layer, opacity, after: afterAll, finish,
     names: { ease: Object.keys(E), inout: Object.keys(PRE), emph: Object.keys(EMPH), loop: Object.keys(LOOP), tone: Object.keys(TONE), transition: Object.keys(TR), grade: Object.keys(GRADE), text: Object.keys(UNIT) } };
   // Scene check: a misspelled name is reported at load time, not on the first frame.
   for (const o of window.MK_SCENE) {

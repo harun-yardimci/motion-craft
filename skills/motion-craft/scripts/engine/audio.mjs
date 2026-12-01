@@ -25,7 +25,7 @@ export const SFX = {
 // The "hit moment" of the sound within the effect (s): the effect starts this much earlier so that its peak lands on the cut.
 const PEAK = { whoosh: 0.27, swish: 0.12, riser: 1.12, air: 0.45, shimmer: 0.4 };
 // Transition type → default effect (when sfx: true). Calm transitions are silent.
-export const TRANSITION_SFX = { whip: "whoosh", push: "swish", cover: "swish", wipe: "swish", zoom: "whoosh", iris: "swish", clock: "swish", blinds: "swish", flash: "impact", punch: "thud", glitch: "glitch", leak: "shimmer", dissolve: "air", fade: null, dip: null, blur: "air" };
+export const TRANSITION_SFX = { whip: "whoosh", push: "swish", cover: "swish", wipe: "swish", zoom: "whoosh", iris: "swish", clock: "swish", blinds: "swish", flash: "impact", punch: "thud", glitch: "glitch", leak: "shimmer", dissolve: "air", fade: null, dip: null, blur: "air", morph: null, slideOver: "swish", slideBack: "swish", sheet: "swish", tab: null };
 
 // Collect sound events from the scene: sounds: [{ at, name | src, gain }], on an element sfx: "pop" | { name, at, gain },
 // and with sfx: true the transitions' own sounds (changed with transitions[].sfx or turned off with false).

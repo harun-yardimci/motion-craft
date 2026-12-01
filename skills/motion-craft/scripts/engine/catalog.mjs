@@ -5,7 +5,7 @@ import { SFX } from "./audio.mjs";
 export const catalog = {
   "themes (theme / --theme)": Object.keys(THEMES),
   "looks (look / --look)": Object.keys(LOOKS),
-  "transitions (transitions[].type)": ["fade", "wipe", "push", "whip", "cover", "zoom", "blur", "iris", "clock", "blinds", "dissolve", "flash", "dip", "punch", "glitch", "leak"],
+  "transitions (transitions[].type)": ["fade", "wipe", "push", "whip", "cover", "zoom", "blur", "iris", "clock", "blinds", "dissolve", "flash", "dip", "punch", "glitch", "leak", "morph", "slideOver", "slideBack", "sheet", "tab"],
   "entrance / exit (in / out)": ["fade", "rise", "drop", "slideRight", "slideLeft", "pop", "zoom", "stamp", "blur", "spin", "flip", "swing", "wipe", "iris"],
   "emphasis (emph[].fx)": ["pulse", "shake", "wiggle", "bounce", "tada", "flash", "nod"],
   "loop (loop)": ["float", "breathe", "sway", "drift", "blink", "beat"],

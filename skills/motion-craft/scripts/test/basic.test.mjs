@@ -65,3 +65,10 @@ test("subtitles: SRT export and word timings from SRT", async () => {
   assert.equal(w[0][1], 1); assert.equal(w[3][1], 4); assert.ok(w[2][2] <= 3);
   assert.throws(() => wordsFromSubtitles("boş"), /no timed lines/);
 });
+
+test("catalog: new transitions are listed and have a default sound entry", async () => {
+  const { catalog } = await import("../engine/catalog.mjs"), { TRANSITION_SFX } = await import("../engine/audio.mjs");
+  const names = catalog["transitions (transitions[].type)"];
+  for (const n of ["morph", "slideOver", "slideBack", "sheet", "tab"]) assert.ok(names.includes(n), n);
+  for (const n of names) assert.ok(n in TRANSITION_SFX, `no sound entry for ${n}`);
+});

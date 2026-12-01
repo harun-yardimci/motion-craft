@@ -37,6 +37,8 @@ Coordinates are pixels on the canvas, origin top-left. Where `x, y` sits on an e
 | `opacity` | number or keyframes |
 | `tx, ty, rot, sc`, `ox, oy` | translate, rotate (degrees), scale, with pivot `ox, oy`; all take keyframes |
 | `in`, `out`, `emph`, `loop`, `tone` | motion and color, see motion-and-style.md |
+| `along`, `progress`, `orient` | ride along a path, see motion-and-style.md |
+| `morph` | key that pairs this element with one in the next scene for a `morph` transition |
 | `shadow`, `glow`, `blur` | soft drop shadow, glow, blur in px |
 | `hud` | `true` keeps the element fixed on screen when a camera moves |
 | `sfx` | sound when the element appears, see audio.md |
@@ -119,9 +121,9 @@ Fonts: `kit.font.display` (the theme's headline face: a serif in most themes, a 
 | Type | Fields |
 | --- | --- |
 | `rect`, `circle` | `x, y, w, h, rx` / `x, y, r`, `fill, stroke, width, fillOpacity, grad` |
-| `poly`, `path`, `curve` | `points` or `d`, `fill, stroke, width, dash, draw` (`draw` 0–1 draws the line progressively) |
+| `poly`, `path`, `curve` | `points` or `d`, `fill, stroke, width, dash, draw` (`draw` 0–1 draws the line progressively). A `path` with `tween: true` and `d: [[t0, shapeA], [t1, shapeB, duration, "easing"]]` morphs from one outline into the next (one sub-path per shape; closed shapes should end with `Z`). Without `tween` a keyed `d` switches in steps |
 | `arrow` | `x1, y1, x2, y2, stroke, width` |
-| `icon` | `name, x, y, size, color, weight, badge` a Phosphor icon by name. Not for people or real objects |
+| `icon` | `name, x, y, size, color, weight, badge` a Phosphor icon by name, centred on `x, y`, on a round badge unless `badge: false`. Not for people or real objects |
 | `cross` | `x, y, w, draw` a cross-out |
 | `spotlight` | `x, y, r` (or `w, h, rx`, or `on, u, v`), `dim, feather` darkens everything outside a region |
 | `mark` | `kind: underline/circle/box/strike/highlight, x, y, w, h, at, dur, color` hand-drawn emphasis around a box you give by hand (`x, y` top-left). For a word inside a `kinetic` headline, whose position you do not know, use `keys` with `marker: true` instead |
