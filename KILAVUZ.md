@@ -11,7 +11,7 @@
 ## Sahne
 ```js
 export const size = [1080, 1920];              // isteğe bağlı, varsayılan 1280×720
-export const narration = { text, audio, words }; // isteğe bağlı; CLI ile de verilir
+export const narration = { text, audio, words }; // isteğe bağlı; CLI ile de verilir. Anlatımsız video: { duration: 12 } ya da --sure 12
 export function build(T) { return { scene: [...], bg: "#060A16" }; }
 ```
 `T("cümleden parça", +sn)` o cümlenin başı, `T.w("kelimeler")` kelimenin başı, `T.end` sonu. Zamanı elle yazma. Aynı parça iki cümlede geçiyorsa ilkini bulur; ayırt edici parça seç.
@@ -33,7 +33,7 @@ Hepsi isteğe bağlı; adların tam listesi: `node bin/motionkit.mjs --liste`. �
 
 | Alan | Kullanım |
 | --- | --- |
-| `in`, `out` | `"rise"` ya da `{ fx: "pop", dur, ease, dist, delay }`. Ad hareketin yönüdür: girişte `rise` aşağıdan gelir, çıkışta yukarı gider. Verilirse o kenarda eski `fade` uygulanmaz. |
+| `in`, `out` | `"rise"` ya da `{ fx: "pop", dur, dist }`; `ease` ve `delay` yalnız `in` içindir. Ad hareketin yönüdür: girişte `rise` aşağıdan gelir, çıkışta yukarı gider. Verilirse o kenarda eski `fade` uygulanmaz. |
 | `emph` | `[{ fx: "pulse", at, dur, amp }]` bir anlık vurgu (pulse, shake, wiggle, bounce, tada, flash, nod) |
 | `loop` | `"float"` ya da `{ fx, amp, period }` sürekli hafif hareket (float, breathe, sway, drift, blink) |
 | `tone` | `"mono"`, `"sepia"`, `"faded"`, `"vivid"`, `"dim"`: tek öğenin rengi |
@@ -46,11 +46,12 @@ Hepsi isteğe bağlı; adların tam listesi: `node bin/motionkit.mjs --liste`. �
 **Tema:** `export const theme = "gece"` (ya da `--tema`): palet, zemin, yazı tipi, görünüm ve varsayılan geçiş birlikte gelir. Temalar: gece, belgesel, arsiv, gazete, afis, neon, teknik, sakin, atlas, pastel. `build(T, kit)`: `kit.C` (palet, `accent` dahil), `kit.font` (`display, mono, poster, geo, sans, hand`), `kit.safe` (güvenli alan), `kit.stagger(n, t0, adım)`. Rengi elle yazma, `kit.C`'den al: tema değişince sahne de değişir.
 
 ## Ses, ritim, derinlik (1.3)
-- **Efekt sesi:** `build` çıktısına `sfx: true` yaz, geçişler kendi sesini alır (sakin geçişler sessizdir). Tek geçişte `transitions[].sfx: "impact"` ya da `false`. Öğede `sfx: "pop"` (göründüğü an) ya da `{ name, at, gain }`. Serbest: `sounds: [{ at, name }]` ya da kendi dosyan `{ at, src }`. Adlar: `--liste`. Efekt anlatımın önüne geçmesin: sahne başına en çok bir iki ses.
+- **Efekt sesi:** `build` çıktısına `sfx: true` yaz, geçişler kendi sesini alır (sakin geçişler sessizdir). Tek geçişte `transitions[].sfx: "impact"` (üstte `sfx: true` olmasa da çalar) ya da `false`. Öğede `sfx: "pop"` (göründüğü an) ya da `{ name, at, gain }`. Serbest: `sounds: [{ at, name }]` ya da kendi dosyan `{ at, src }`. Adlar: `--liste`. Efekt anlatımın önüne geçmesin: sahne başına en çok bir iki ses.
 - **Müzik:** `export const music = { src: "ses/parca.mp3", gain: 0.2 }`. Yalnız kullanım hakkı açık parça; künyesi gerekiyorsa ekranda. `duck: false` kısılmayı kapatır.
 - **Ritme oturtma:** `const t2 = kit.beat.snap(T("…"), 0.3)`: kesim en yakın vuruşa 0,3 sn'den yakınsa oraya çekilir. Aynı değeri hem `transitions[].at` hem öğelerin `show` sınırı için kullan. Müzik yoksa `snap` zamanı aynen döndürür. Render başında yazılan "güven" 0,3'ün altındaysa parçada belirgin vuruş yoktur, oturtma.
 - **Derinlik:** `depth: "sphere"` (gezegen, küre; `disc`'te kaynağın dairesini kendisi alır), `"floor"` (manzara: alt yakın, üst uzak; `horizon`), `"center"` (ortadaki nesne yakın; `cx, cy, r`), `{ src: "derinlik.png" }` (gri harita, beyaz yakın). Ayar: `amp` (piksel, varsayılan 14), `period`, `x`, `y`. Büyük `amp` yüzleri ve düz çizgileri büker: 10–20 arasında kal. Derinlikli fotoğrafa kilitli `pin` birkaç piksel kayabilir.
-- **Uyum:** bağdaştırıcı yeni sahne için `run({ compat: 1.2 })` verir; eski sahneler 1.1'de kalır.
+- **Uyum:** bağdaştırıcı yeni sahne için `run({ compat: 1.3 })` verir; eski sahneler 1.1'de kalır. 1.3'te `dyn` saftır: her karede öğe özgün değerlerinden başlar, `dyn` yalnız o an döndürdüğü alanları değiştirir (eskiden bir kez yazılan alan kalıcıydı).
+- **`dyn`:** her zaman aynı alanları döndür; koşullu alan (`t > 5 ? { x: 200 } : {}`) 1.3'ten önce çekim sırasına göre farklı çıkabilir.
 
 ## Yeni öğeler (1.2)
 | Tür | Alanlar |
@@ -70,7 +71,8 @@ Hepsi isteğe bağlı; adların tam listesi: `node bin/motionkit.mjs --liste`. �
 - Koyu zeminde başlık `font: "MKDisplay"`, beyaz, `shadow: true`. En küçük içerik yazısı 22 (dikeyde 40).
 - Dikeyde üst %12 ve alt %22 boş kalır (uygulama arayüzü). Künyeyi `creditY` ile yukarı al.
 - Yön ve açı iddiaları gerçek olsun: ekranda y aşağı büyür; `y = cy − R·sin` saat yönünün tersidir.
-- Fotoğraflı video büyür; 9,5 MB aşılırsa motor yeniden kodlar.
+- Fotoğraflı video büyür; 9,5 MB aşılırsa motor yeniden kodlar. Yine de sınırın üstünde kalırsa uyarı yazar, `run()` çıktısında `overLimit: true` döner.
+- Tuval boyutu video için çift sayı olmalı; `plane` ve `numberline` adımı pozitif olmalı.
 
 - Yalnız bu bilgisayarda bulunan yazı tipine (ör. hiyeroglif) güvenme: başka makinede kutu çıkar. O işaretleri görsel olarak kullan.
 - Sayaç ya da başlığın üstünden hareketli parçacık geçirme.
