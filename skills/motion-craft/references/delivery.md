@@ -40,7 +40,7 @@ Lint samples every 0.25 s. Text inside a layer that is sliding during a transiti
 | Message | Cause and fix |
 | --- | --- |
 | `not in the narration: "…"` | the phrase passed to `T` is not in the text; copy it from the narration exactly |
-| `no word time for: "…"` | `T.w` needs word times; give `--words`, or use `T` |
+| `no word timing for: "…"` | `T.w` needs word times; give `--words`, or use `T` |
 | `unknown transition: "…" (available: …)` | a misspelled name; the message lists the valid ones |
 | `photo "id" (element 3): image file not found` | `src` is relative to the scene file |
 | `Chrome not found` | install Chrome or Edge, or set `MK_CHROME` to the executable |
