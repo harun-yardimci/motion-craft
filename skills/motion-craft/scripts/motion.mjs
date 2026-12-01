@@ -9,8 +9,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { basename, dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { run, srtOf, timingOf, wordsFromSubtitles } from "../src/index.mjs";
-import { catalog } from "../src/catalog.mjs";
+import { run, srtOf, timingOf, wordsFromSubtitles } from "./engine/index.mjs";
+import { catalog } from "./engine/catalog.mjs";
 
 const USAGE = "kullanım: motionkit <sahne.mjs> [--denetle | --kareler 1,5 | --onizle] [--metin …] [--ses …] [--sure 12] [--boyut 1080x1920]   ·   adlar: motionkit --liste";
 const VALUE = ["--metin", "--ses", "--kelimeler", "--sure", "--kareler", "--boyut", "--stil", "--cikti", "--dil", "--enbuyuk-mb", "--tema", "--gorunum", "--fps", "--muzik", "--uyum", "--is"], FLAG = ["--denetle", "--liste", "--onizle", "--altyazi", "--acma"];

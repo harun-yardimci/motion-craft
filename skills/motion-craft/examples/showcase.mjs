@@ -3,9 +3,9 @@
 //   node bin/motionkit.mjs ornek/vitrin.mjs --tema neon        (ya da belgesel, arsiv, gazete, afis, teknik, atlas …)
 export const theme = "gece";
 // Müzik: bu depoda ffmpeg ile sentezlenmiş deneme döngüsü (telifsiz). Kesimler kit.beat.snap ile en yakın vuruşa oturur.
-export const music = { src: "ses/ritim.m4a", gain: 0.2 };
+export const music = { src: "audio/beat.m4a", gain: 0.2 };
 export const narration = { text: "Güneş, sistemimizin tek yıldızıdır ve bütün gezegenler onun çevresinde döner. Venüs ise kalın bulutların ardına saklanır, yüzeyi kurşunu eritecek kadar sıcaktır. Yüzeyini ancak radar görebilir, çünkü ışık bulutları geçemez. Sayılar da artık kendiliğinden canlanır ve sütunlar sırayla yükselir. Bir güzergâh çizilir ve aylar sürecek yolculuk başlar. Hepsi bu kadar." };
-const IMG = (n) => `gorsel/${n}.jpg`;
+const IMG = (n) => `img/${n}.jpg`;
 export function build(T, kit) {
   const { C, W, H, font, beat } = kit, [t2, t3, t4, t5, t6] = ["Venüs ise", "Yüzeyini", "Sayılar", "Bir güzergâh", "Hepsi"].map((s) => beat.snap(T(s), 0.3)), end = T.end + 2;
   const title = (text, show, extra = {}) => ({ type: "kinetic", text, x: 80, y: 120, size: 64, font: font.display, color: "#fff", show, shadow: extra.color === undefined, ...extra });
@@ -15,13 +15,13 @@ export function build(T, kit) {
     scene: [
       { type: "stars", n: 200, show: [0, 1e9], opacity: 0.7 },
       // 1 · fotoğraf + hareketli başlık + alt bant + parçacık
-      { id: "g", type: "photo", src: IMG("gunes"), from: [0.5, 0.5, 1.05], to: [0.62, 0.45, 1.35], scrim: "left", show: [0, t2], credit: "NASA/SDO", depth: { type: "sphere", cx: 0.5, cy: 0.51, r: 0.397, amp: 18 } },
+      { id: "g", type: "photo", src: IMG("sun"), from: [0.5, 0.5, 1.05], to: [0.62, 0.45, 1.35], scrim: "left", show: [0, t2], credit: "NASA/SDO", depth: { type: "sphere", cx: 0.5, cy: 0.51, r: 0.397, amp: 18 } },
       { type: "particles", kind: "embers", n: 40, show: [0, t2] },
       title("Sistemin tek yıldızı", [0, t2], { keys: ["yıldız"], fx: "reveal" }),
       { type: "lower", x: 80, y: 560, title: "Güneş", sub: "G2V türü yıldız · 4,6 milyar yaşında", show: [1.2, t2] },
       { type: "pin", on: "g", u: 0.745, v: 0.275, lx: 980, ly: 200, text: "etkin bölge", show: [1.6, t2] },
       // 2 · giriş hareketleri + döngü + el çizimi vurgu
-      { type: "disc", src: IMG("venus-bulut"), sr: 0.447, sx: 0.452, x: 900, y: 380, r: 230, show: [t2, t3], halo: "#E9C46A", loop: { fx: "float", amp: 10 }, depth: "sphere", credit: "NASA, Mariner 10 (işlenmiş renk)" },
+      { type: "disc", src: IMG("venus-clouds"), sr: 0.447, sx: 0.452, x: 900, y: 380, r: 230, show: [t2, t3], halo: "#E9C46A", loop: { fx: "float", amp: 10 }, depth: "sphere", credit: "NASA, Mariner 10 (işlenmiş renk)" },
       title("Bulutların ardında", [t2, t3], { by: "char", fx: "blur" }),
       { type: "glass", text: "96 % karbondioksit", x: 300, y: 330, size: 34, show: [t2 + 0.9, t3], in: "pop", sfx: "pop" },
       { type: "glass", text: "yüzeyde 465 °C", x: 300, y: 430, size: 34, show: [t2 + 1.3, t3], in: "slideRight", emph: [{ fx: "tada", at: t2 + 2.3 }] },

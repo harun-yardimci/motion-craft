@@ -5,9 +5,9 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { sentences, timingOf } from "../src/timing.mjs";
-import { audioArgs, beatKit, collectSounds, detectBeats } from "../src/audio.mjs";
-import { ffmpegPath } from "../src/tools.mjs";
+import { sentences, timingOf } from "../engine/timing.mjs";
+import { audioArgs, beatKit, collectSounds, detectBeats } from "../engine/audio.mjs";
+import { ffmpegPath } from "../engine/tools.mjs";
 
 test("sentences: boş metin ve sayı içindeki nokta", () => {
   assert.deepEqual(sentences("   "), []);
@@ -46,13 +46,13 @@ test("detectBeats: sessiz parça kilitlenmez, örnek parçada tempo bulunur", ()
   const dir = mkdtempSync(join(tmpdir(), "mk-")), silent = join(dir, "sessiz.wav");
   assert.equal(spawnSync(ffmpegPath, ["-v", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", "4", silent]).status, 0);
   assert.deepEqual(detectBeats(silent), { bpm: 0, beats: [], confidence: 0 });
-  const r = detectBeats(new URL("../ornek/ses/ritim.m4a", import.meta.url).pathname);
+  const r = detectBeats(new URL("../../examples/audio/beat.m4a", import.meta.url).pathname);
   assert.ok(r.bpm >= 70 && r.bpm <= 180 && r.beats.length > 4);
   assert.equal(beatKit(null).snap(1.23), 1.23);
 });
 
 test("altyazı: SRT dışa aktarım ve SRT'den kelime zamanı", async () => {
-  const { srtOf, vttOf, subtitleCues, wordsFromSubtitles } = await import("../src/timing.mjs");
+  const { srtOf, vttOf, subtitleCues, wordsFromSubtitles } = await import("../engine/timing.mjs");
   const timing = timingOf({ text: "Merhaba dünya. Nasılsın?", words: [["Merhaba", 0.2, 0.6], ["dünya.", 0.7, 1.1], ["Nasılsın?", 1.6, 2.2]] });
   assert.deepEqual(subtitleCues(timing).map((c) => c.text), ["Merhaba dünya.", "Nasılsın?"]);
   assert.match(srtOf(timing), /^1\n00:00:00,200 --> 00:00:01,600\nMerhaba dünya\.\n\n2\n00:00:01,600 --> /);

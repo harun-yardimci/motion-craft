@@ -5,13 +5,13 @@
   "type": "module",
   "description": "Sesli anlatıma oturan fotoğraflı hareketli video: sahne = zamanın saf fonksiyonu (SVG), kare kare çekim, mp4.",
   "bin": {
-    "motionkit": "bin/motionkit.mjs"
+    "motion-craft": "motion.mjs"
   },
   "scripts": {
     "test": "node --test"
   },
   "exports": {
-    ".": "./src/index.mjs",
+    ".": "./engine/index.mjs",
     "./package.json": "./package.json"
   },
   "dependencies": {

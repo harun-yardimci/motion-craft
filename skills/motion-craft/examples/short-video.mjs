@@ -8,7 +8,7 @@ export function build(T, kit) {
   const { C, font, safe } = kit, t2 = T("Çünkü");
   return { scene: [
     { type: "stars", n: 160, show: [0, 1e9], opacity: 0.6 },
-    { type: "disc", src: "gorsel/venus-bulut.jpg", x: 540, y: 1180, r: 330, sr: 0.46, halo: "#E8C27A", spin: [[0, 0], [T.end, -14, T.end]], show: [0, 1e9], credit: "NASA, Mariner 10 (işlenmiş renk)", creditY: 1480 },
+    { type: "disc", src: "img/venus-clouds.jpg", x: 540, y: 1180, r: 330, sr: 0.46, halo: "#E8C27A", spin: [[0, 0], [T.end, -14, T.end]], show: [0, 1e9], credit: "NASA, Mariner 10 (işlenmiş renk)", creditY: 1480 },
     // Sözcükler söylendiği anda gelir; uzun başlık 300 piksel yüksekliğe sığacak kadar küçülür.
     { type: "kinetic", text: "Venüs'te bir gün, bir yıldan uzundur", x: 540, y: 520, size: 120, anchor: "middle", valign: "middle", maxWidth: 900, maxHeight: 300, sync: true, fx: "rise", keys: ["gün", "yıldan"], color: "#fff", font: font.display, show: [0, t2], out: "fade" },
     { type: "kinetic", text: "Çok yavaş ve ters yönde döner", x: 540, y: 520, size: 120, anchor: "middle", valign: "middle", maxWidth: 900, maxHeight: 300, sync: true, fx: "pop", keys: ["ters"], marker: true, color: "#fff", font: font.display, show: [t2, 1e9] },
