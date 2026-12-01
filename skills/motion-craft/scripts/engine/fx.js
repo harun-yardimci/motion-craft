@@ -187,6 +187,15 @@
   const op = (g, v) => (v <= 0.001 ? g.setAttribute("display", "none") : v < 0.999 ? (g.style.opacity = v.toFixed(4)) : null);
   const overlay = (svg, color, o) => { if (o > 0.001) el("rect", { x: 0, y: 0, width: W, height: H, fill: color, opacity: o.toFixed(4) }, svg); };
   const lin = (defs, a, stops) => { const id = `mkl${uid++}`, gr = el("linearGradient", { id, gradientUnits: "userSpaceOnUse", x1: a[0], y1: a[1], x2: a[2], y2: a[3] }, defs); for (const [off, c] of stops) el("stop", { offset: clamp(off), "stop-color": c }, gr); return `url(#${id})`; };
+  // Page-transition helpers: the region a transition is confined to, and an inner group that carries the motion while the
+  // layer itself holds the clip (so the clip stays put on screen).
+  const area = (c) => { const a = c.tr.area; return a ? { x: a.x, y: a.y, w: a.w, h: a.h, rx: a.rx ?? 0 } : { x: 0, y: 0, w: W, h: H, rx: 0 }; };
+  function inner(c, g) {
+    if (!c.tr.area) return g;
+    const a = c.tr.area, id = `mkar${uid++}`, n = document.createElementNS(NS, "g"); while (g.firstChild) n.appendChild(g.firstChild); g.appendChild(n);
+    el("rect", { x: a.x, y: a.y, width: a.w, height: a.h, rx: a.rx ?? 0 }, el("clipPath", { id }, c.defs)); g.setAttribute("clip-path", `url(#${id})`);
+    return n;
+  }
   const TR = {
     fade: (c) => { op(c.A, 1 - c.e ** 3); op(c.B, c.e); },
     // wipe: B is revealed by a soft-edged curtain (dir: the direction the curtain travels).
@@ -256,16 +265,19 @@
     // (push to a detail page). slideBack: the reverse (the old page slides away and uncovers the new one). sheet: the new page
     // rises from the bottom with rounded top corners while the old one steps back. tab: the new page fades in over the old one with a
     // small side shift (the old page stays opaque underneath, so the background never shows through).
-    slideOver: (c) => { const [dx, dy] = DIRV[c.tr.dir ?? "left"]; T(c.L, c.B, `translate(${-dx * W * (1 - c.e)} ${-dy * H * (1 - c.e)})`); T(c.L, c.A, `translate(${dx * W * 0.28 * c.e} ${dy * H * 0.28 * c.e})`); c.A.style.filter = `brightness(${(1 - 0.35 * c.e).toFixed(3)})`; },
-    slideBack: (c) => { const [dx, dy] = DIRV[c.tr.dir ?? "right"]; c.A.parentNode.appendChild(c.A); T(c.L, c.A, `translate(${dx * W * c.e} ${dy * H * c.e})`); T(c.L, c.B, `translate(${-dx * W * 0.28 * (1 - c.e)} ${-dy * H * 0.28 * (1 - c.e)})`); c.B.style.filter = c.e < 0.999 ? `brightness(${(0.65 + 0.35 * c.e).toFixed(3)})` : ""; },
+    // `area: { x, y, w, h, rx }` confines a page transition to a region, for example the screen of a phone drawn in the scene:
+    // pages travel by the area's size and are clipped to it, so nothing slides across the device frame.
+    slideOver: (c) => { const [dx, dy] = DIRV[c.tr.dir ?? "left"], a = area(c), A = inner(c, c.A), B = inner(c, c.B); T(c.L, B, `translate(${-dx * a.w * (1 - c.e)} ${-dy * a.h * (1 - c.e)})`); T(c.L, A, `translate(${dx * a.w * 0.28 * c.e} ${dy * a.h * 0.28 * c.e})`); A.style.filter = `brightness(${(1 - 0.35 * c.e).toFixed(3)})`; },
+    slideBack: (c) => { const [dx, dy] = DIRV[c.tr.dir ?? "right"], a = area(c); c.B.after(c.A); const A = inner(c, c.A), B = inner(c, c.B); T(c.L, A, `translate(${dx * a.w * c.e} ${dy * a.h * c.e})`); T(c.L, B, `translate(${-dx * a.w * 0.28 * (1 - c.e)} ${-dy * a.h * 0.28 * (1 - c.e)})`); B.style.filter = c.e < 0.999 ? `brightness(${(0.65 + 0.35 * c.e).toFixed(3)})` : ""; },
+    // sheet: `top` is where the sheet's edge rests (fraction of the area's height). With `settle: false` it stays there, as a
+    // partial sheet over the page below; by default it travels on in the last fifth and ends as a full page.
     sheet: (c) => {
-      const top = H * (c.tr.top ?? 0.06), y = top + (H - top) * (1 - c.e), rx = c.tr.rx ?? Math.min(W, H) * 0.045, id = `mksh${uid++}`;
-      T(c.L, c.A, about(W / 2, H * 0.35, 1 - 0.07 * c.e)); c.A.style.filter = `brightness(${(1 - 0.45 * c.e).toFixed(3)})`;
-      // In the last fifth the sheet's top edge travels the remaining gap and the corners square off, so it ends as a full page.
-      const settle = clamp((c.p - 0.8) / 0.2), yy = y * (1 - settle), r = rx * (1 - settle);
-      el("rect", { x: 0, y: yy, width: W, height: H + rx, rx: r }, el("clipPath", { id }, c.defs));
-      const inner = document.createElementNS(NS, "g"); while (c.B.firstChild) inner.appendChild(c.B.firstChild); c.B.appendChild(inner);
-      inner.setAttribute("transform", `translate(0 ${yy.toFixed(2)})`); if (!c.L.inv) c.B.setAttribute("clip-path", `url(#${id})`);
+      const a = area(c), top = a.h * (c.tr.top ?? 0.06), rx = c.tr.rx ?? Math.min(a.w, a.h) * 0.045, id = `mksh${uid++}`, A = inner(c, c.A);
+      let B = inner(c, c.B); if (B === c.B) { B = document.createElementNS(NS, "g"); while (c.B.firstChild) B.appendChild(c.B.firstChild); c.B.appendChild(B); }
+      T(c.L, A, about(a.x + a.w / 2, a.y + a.h * 0.35, 1 - 0.07 * c.e)); A.style.filter = `brightness(${(1 - 0.45 * c.e).toFixed(3)})`;
+      const full = c.tr.settle !== false, y = (full ? top : 0) + (a.h - (full ? top : 0)) * (1 - c.e), settle = full ? clamp((c.p - 0.8) / 0.2) : 0, yy = y * (1 - settle), r = full ? rx * (1 - settle) : 0;
+      B.setAttribute("transform", `translate(0 ${yy.toFixed(2)})`);
+      if (full && !c.L.inv && !c.tr.area) { el("rect", { x: 0, y: yy, width: W, height: H + rx, rx: r }, el("clipPath", { id }, c.defs)); c.B.setAttribute("clip-path", `url(#${id})`); }
     },
     tab: (c) => { const [dx] = DIRV[c.tr.dir ?? "left"], d = W * 0.035; T(c.L, c.B, `translate(${-dx * d * (1 - c.e)} 0)`); op(c.B, clamp(c.e / 0.85)); },
     // morph: matched elements are handled one by one in morphApply (see below); layers are left alone.

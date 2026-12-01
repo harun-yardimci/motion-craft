@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/hero.gif" alt="A narrated video made by Motion Craft: a title reveals over a photo of Venus, two fact labels pop in and one is circled by hand, then an iris transition opens onto a radar image with a spotlight" width="100%">
+  <img src="assets/hero.gif" alt="Motion Craft in ten seconds. Your script becomes a video: you give a script and a voice, the agent writes a scene file, you get an MP4. It makes photo explainers, shorts with captions, kinetic typography, quote cards, data stories and app walkthroughs, with no image or video model" width="100%">
 </p>
 
 <p align="center">
@@ -10,13 +10,18 @@
   <img alt="No image or video model" src="https://img.shields.io/badge/no%20generative%20media-code%20only-2563eb">
 </p>
 
-**Motion Craft** is an [agent skill](https://docs.claude.com/en/docs/claude-code/skills) that lets your coding agent make short narrated videos: real photos with slow camera moves, titles that arrive word by word, captions that follow the voice, charts that grow when the number is spoken, transitions, music and sound effects. You say *"turn this script into a 40-second vertical video"* and get an MP4.
+**Motion Craft** is an [agent skill](https://docs.claude.com/en/docs/claude-code/skills) that makes short videos from a script. You give your coding agent a text, a voice-over if you have one, and your own photos or screenshots; it writes a small scene file, checks it, and renders an MP4: titles that arrive with the voice, captions that follow each word, charts that grow when the number is spoken, app screens that open into one another, music and sound effects.
 
-There is no image or video model behind it. A scene is a small JavaScript file in which **every frame is a pure function of time**, drawn as SVG, captured with the Chrome you already have and encoded with FFmpeg. That has three consequences an agent can work with:
+| You say | You get |
+| --- | --- |
+| *"Turn this script and voice-over into a 40-second explainer."* | A narrated video built on your photos, cut on the sentences of the voice |
+| *"Make a vertical short with word-by-word captions."* | A 9:16 video with a hook headline and captions that highlight the spoken word |
+| *"Quote card, 8 seconds, newspaper style."* | A typographic card that fits any sentence, with the key word marked |
+| *"Explain these four numbers."* | A chart that fills in as the voice names each value, with a hand circling the one that matters |
+| *"Walk through these app screens."* | A finger taps, a card grows into the next screen, a sheet rises, tabs change |
+| *"The second cut is late and the title is too long."* | The same video, fixed and re-rendered in seconds |
 
-- **Timing comes from the narration, not from numbers.** A cut is written as `T("Venus hides")`: "when the sentence containing these words starts". Re-record the voice and the whole video re-times itself.
-- **Every frame can be checked.** The agent previews the scene with sound, runs a lint for text that overflows or overlaps, and looks at a contact sheet before it renders.
-- **Everything stays editable.** Changing a word, a color, a photo or the format is a one-line edit and a re-render, not a new generation.
+There is **no image or video model** behind it. A scene is a JavaScript file in which every frame is a pure function of time, drawn as SVG, captured with the Chrome you already have and encoded with FFmpeg. So the result is exact, repeatable and editable: change a word, a color or the format and render again. What it does not do: generate pictures, footage or voices. It composes what you give it.
 
 **Companion skills:** [interface-craft](https://github.com/harun-yardimci/interface-craft) reviews and improves interfaces, [performance-craft](https://github.com/harun-yardimci/performance-craft) measures and fixes speed. The three are built the same way.
 
@@ -24,10 +29,11 @@ There is no image or video model behind it. A scene is a small JavaScript file i
 
 ## Contents
 
-- [What it makes](#what-it-makes)
-- [What a scene looks like](#what-a-scene-looks-like)
-- [How the agent works](#how-the-agent-works)
-- [Styles it covers](#styles-it-covers)
+- [How it works](#how-it-works)
+- [What it makes](#what-it-makes): seven kinds of video, with examples
+- [The toolbox](#the-toolbox): every element, motion, transition, look, theme and sound
+- [How the agent checks its work](#how-the-agent-checks-its-work)
+- [What the agent reports](#what-the-agent-reports)
 - [What it will not do](#what-it-will-not-do)
 - [Install](#install)
 - [Usage](#usage)
@@ -37,121 +43,164 @@ There is no image or video model behind it. A scene is a small JavaScript file i
 
 ---
 
+## How it works
+
+1. **You give a script.** A voice-over file makes it a finished video; without one the agent works on a silent draft with estimated timing and you add the voice later. Photos and screenshots are yours; the agent can also look for public-domain images and credits them on screen.
+2. **The agent writes a scene file.** One `.mjs` file, usually 10 to 60 lines. Every moment in it is tied to the narration, not to a number (abridged from [`data-story.mjs`](skills/motion-craft/examples/data-story.mjs)):
+
+   ```js
+   export const narration = { text: "Water does not always boil at one hundred degrees. In Denver, a mile up, it boils at ninety-five. …" };
+
+   export function build(T, kit) {
+     const t2 = T("In Denver");                      // when the sentence containing these words starts
+     return { scene: [
+       { type: "kinetic", text: "Where does water boil?", x: 80, y: 100, size: 62, keys: ["boil"], marker: true, show: [0, 1e9] },
+       { type: "bars", x: 330, y: 230, w: 620, h: 330, dir: "right", suffix: " °C", at: t2, data, show: [0, 1e9] },
+       { type: "mark", kind: "circle", x: 712, y: 498, w: 116, h: 44, pen: "hand", at: T("On the summit") + 1.6, show: [t2, 1e9] },
+     ] };
+   }
+   ```
+
+   Re-record the voice, and every cut, caption and chart moves with it.
+3. **It previews, lints and looks.** A page plays the scene with sound; a lint finds text that overflows or overlaps; a contact sheet shows one frame per scene and per transition. See [how the agent checks its work](#how-the-agent-checks-its-work).
+4. **It renders the MP4**, in parallel across several browser pages (10 to 15 seconds for a 24-second video on a laptop), with an `.srt` if you want one.
+
+---
+
 ## What it makes
 
-Every image below is a frame or a contact sheet produced by the engine from the scenes in [`skills/motion-craft/examples`](skills/motion-craft/examples). Nothing was retouched.
+Every image here is a frame, a contact sheet or a GIF produced by the engine from the scenes in [`skills/motion-craft/examples`](skills/motion-craft/examples). Nothing was retouched. `sh assets/build.sh` rebuilds all of them.
 
-### 1. A narrated explainer from real photos
+### 1. Narrated explainers on real photos
 
-![Four frames of the showcase example: a kinetic title over a photo of the Sun with a locked pointer and a lower third; Venus as a round object with two fact labels, one circled by hand; a radar image with a spotlight; a bar chart of surface temperatures with a highlighted word](assets/showcase.jpg)
+![Four frames of a narrated explainer: a title revealed over a photo with a pointer locked to a detail and a lower third; a round object with two fact labels, one circled by hand; a photo under a spotlight; a bar chart with a highlighted word](assets/showcase.jpg)
 
-> **Why it looks like this:** real things are photographs (here NASA images, credited on screen); drawing is kept for what a photo cannot be, such as bars, routes and hand-drawn marks. The pointer on the Sun is locked to a point in the photo, so it follows the slow push-in. Scene changes are bound to sentence starts and then moved to the nearest beat of the music. Source: [`showcase.mjs`](skills/motion-craft/examples/showcase.mjs), 49 lines.
+> **How:** real things are photographs, with a slow push or pan and the credit on screen; drawing is kept for what a photo cannot be. The pointer is locked to a point *in the photo*, so it follows the camera move. Scene changes are bound to sentence starts, then moved to the nearest beat of the music. The photos here are NASA's; yours can be anything you have the right to use.
+> **Uses:** `photo`, `disc`, `frame`, `pin`, `glass`, `lower`, `spotlight`, `mark`, `bars`, depth, music with beat snapping. Source: [`showcase.mjs`](skills/motion-craft/examples/showcase.mjs).
 
-### 2. A vertical short with captions that follow the voice
+### 2. Vertical shorts with captions that follow the voice
 
 <p>
-  <img src="assets/short.gif" alt="A vertical video: the headline 'A day on Venus is longer than its year' arrives word by word as it is spoken, and a caption at the bottom highlights the current word" width="24%" align="left">
+  <img src="assets/short.gif" alt="A vertical video: a headline arrives word by word as it is spoken, and a caption at the bottom highlights the current word" width="24%" align="left">
 </p>
 
-Each headline word appears at the moment it is spoken (`sync: true`), the headline shrinks until it fits its box (`maxHeight`), and the caption highlights the current word (`look: "box"`). Positions come from the safe area, so nothing sits under the platform's buttons.
+Each headline word appears at the moment it is spoken (`sync: true`), the headline shrinks until it fits its box (`maxHeight`), and the caption highlights the current word. Four caption looks: `box`, `pop`, `karaoke`, `build`.
 
-Word times come from your text-to-speech or aligner, or are estimated from an existing `.srt`. The same run can write an `.srt` for upload (`--subtitles`).
+Everything is placed inside the safe area, so nothing sits under the platform's buttons. Word times come from your text-to-speech or aligner, or are estimated from an existing `.srt`; the render can write an `.srt` for upload.
 
-Source: [`short-video.mjs`](skills/motion-craft/examples/short-video.mjs), 18 lines.
+**Uses:** `caption`, `kinetic`, `disc`, `kit.safe`, `--subtitles`. Source: [`short-video.mjs`](skills/motion-craft/examples/short-video.mjs), 18 lines.
 
 <br clear="left">
 
-### 3. A detail lifted out of a photo or a screenshot
+### 3. Quote cards and kinetic typography
 
-![Four vertical frames: a photo card of the Sun; a region of it lifted forward as a tilted card with an 'active region' label while the rest dims; a full-screen radar image of Venus with a lifted card that follows the pan; the card settled back](assets/focus-card.jpg)
+![Four frames of a vertical quote card in the newspaper theme: the words MEASURE TWICE, CUT ONCE arrive one by one in a heavy condensed face, the last word gets a red highlight, a marker underlines the block, and a source line slides in](assets/quote-card.jpg)
 
-> **Why:** when the narration talks about one part of an image (a region of a photo, a number in an app screenshot), the `focus` element lifts that part forward and dims the rest, then settles it back. The card follows its source while the photo pans. Source: [`focus-card.mjs`](skills/motion-craft/examples/focus-card.mjs).
+> **How:** text is the picture. The sentence is wrapped and shrunk until it fits its box, so any quote can be dropped in; the key word gets a highlighter; a marker draws the underline. No narration is needed: `--duration 8` gives exactly eight seconds. Change `--theme` and the same card becomes a poster, an archive clipping or a calm slide.
+> **Uses:** `kinetic` (`by` word, letter or line; nine text motions), `mark` with `pen`, `lower`. Source: [`quote-card.mjs`](skills/motion-craft/examples/quote-card.mjs), 14 lines.
 
-### 4. Morph, page transitions, a finger that taps, a hand that draws
+### 4. Data stories: one chart, explained
+
+![Four frames of a data story: a title with a highlighted word and one bar; three bars filled in as places are named; a hand holding a pen circling the lowest value while a counter shows 71 degrees; a handwritten note under the chart](assets/data-story.jpg)
+
+> **How:** each bar arrives when the voice names its place, the counter runs while the number is spoken, a hand circles the value that matters and a note is written out by hand. The chart follows the narration; nothing is timed by hand.
+> **Uses:** `bars`, `counter`, `mark` with `pen: "hand"`, `write`; also `plane` (curves and points), `numberline`, `grid`, `arc`. Source: [`data-story.mjs`](skills/motion-craft/examples/data-story.mjs).
+
+### 5. App and product walkthroughs
 
 <p>
-  <img src="assets/morph.gif" alt="A grid of three photo cards; a finger taps the Venus card, which grows and travels into a large picture on a detail page while its title grows with it; a second page slides in over the first; a sheet rises from the bottom with a bar chart" width="49%" align="left">
+  <img src="assets/app.gif" alt="An app walkthrough in a phone frame: a finger taps a day card, the card grows into the header of the next screen, a sheet rises over the page, and the view switches to another tab" width="24%" align="left">
 </p>
 
-Two elements in consecutive scenes that share a `morph` key are treated as one object: the card in the grid travels and grows into the hero image of the next page, and its title goes with it.
+A finger moves to the control and taps (`pointer`). The card it tapped grows into the header of the next screen (`morph`: two elements with the same key are treated as one object). A sheet rises over the page inside the phone's screen (`sheet` with an `area`), and tabs change with a soft fade (`tab`). `slideOver` and `slideBack` cover the push to a detail page and the way back.
 
-Page changes use the grammar of app navigation: `slideOver` into a detail page, `slideBack` out of it, `sheet` for a page that rises from the bottom, `tab` between tabs.
+The screens here are drawn so the example needs no files. With real screenshots each screen is a `frame`, and `focus` lifts the part the voice is talking about:
 
-A `path` can turn from one outline into another (`tween`), and any element can ride along a route (`along`). A finger or cursor can tap what happens next (`pointer`), and a pen, a marker or a hand can draw a line or circle a word as it appears (`pen`).
-
-Source: [`morph.mjs`](skills/motion-craft/examples/morph.mjs).
+**Uses:** `pointer`, `morph`, `sheet`, `tab`, `slideOver`, `slideBack`, `focus`. Sources: [`app-walkthrough.mjs`](skills/motion-craft/examples/app-walkthrough.mjs), [`focus-card.mjs`](skills/motion-craft/examples/focus-card.mjs).
 
 <br clear="left">
 
-![Four frames: the Venus card halfway through its morph into the detail page; a page sliding over; a sheet rising with rounded corners; a hand drawing a circle around a star next to a rocket riding a dotted route](assets/morph.jpg)
+![Four vertical frames: a photo card; a region of it lifted forward as a tilted card with a label while the rest dims; a full-screen image with a lifted card that follows the pan; the card settled back](assets/focus-card.jpg)
 
-### 5. One scene, ten themes
+### 6. Things that move, change and get drawn
+
+![Four frames: a photo card halfway through its morph into the detail page; a page sliding over; a sheet rising with rounded corners; a hand drawing a circle around a star next to a rocket riding a dotted route](assets/morph.jpg)
+
+> **How:** a shape can turn into another (`tween`), any element can ride along a route (`along`), a pen, a marker or a hand can draw a line as it appears (`pen`), and photos get a slight parallax from a depth map (`depth`). Source: [`morph.mjs`](skills/motion-craft/examples/morph.mjs).
+
+### 7. One scene, any style
 
 ![The same bar chart scene in six themes: night, newspaper, neon, poster, technical and pastel](assets/themes.jpg)
 
-> **Why:** scenes take colors and fonts from the theme (`kit.C`, `kit.font`), so `--theme newspaper` restyles the whole video: palette, background, fonts, film look and default transition. Ten themes and eleven looks ship with the skill.
+> **How:** scenes take colors and fonts from the theme, so `--theme newspaper` restyles a whole video: palette, background, fonts, film look and default transition. `--size 1080x1920` re-frames it, `--lang` sets number format and case rules.
 
-### 6. A preview with sound before any render
+---
+
+## The toolbox
+
+Everything the agent can reach for. `node scripts/motion.mjs --list` prints the names; the [scene reference](skills/motion-craft/references/scene-reference.md) has every field.
+
+| | What is in it |
+| --- | --- |
+| **Photos and images** | `photo` (full screen, slow push or pan), `frame` (photo card), `disc` (round object), `image`, `stars`; 2.5D `depth`; on-screen `credit` |
+| **Call-outs** | `pin` (pointer locked to a point in a photo), `focus` (lift a region as a card), `spotlight`, `glass` label, `lower` third, `chip` |
+| **Text** | `text`, `kinetic` (word, letter or line; fits a box; follows the voice), `caption` (four word-level looks), `write` (handwriting with a pen), `counter` |
+| **Charts and diagrams** | `bars`, `plane` (curves, points), `numberline`, `grid`, `arc`, `route` |
+| **Drawing** | `rect`, `circle`, `poly`, `path` (with shape `tween`), `curve`, `arrow`, `icon` (1,500 Phosphor icons), `cross` |
+| **Emphasis** | `mark` (underline, circle, box, strike, highlight, hand-drawn), `burst`, `particles` (dust, snow, rain, embers, confetti, bokeh) |
+| **Hands and tools** | `pointer` (finger or cursor that taps), `pen` on any drawn line (pen, marker, or a hand holding a pen) |
+| **Element motion** | 14 entrances and exits, 7 emphasis moves, 6 loops, keyframes on any number with 30+ easing curves and springs, motion `along` a path, a moving `camera` |
+| **Transitions (21)** | scene cuts, app-style page changes and `morph`, below |
+| **Looks (11)** | film treatments over the whole frame, below |
+| **Themes (10)** | `night`, `documentary`, `archive`, `newspaper`, `poster`, `neon`, `technical`, `calm`, `atlas`, `pastel` |
+| **Audio** | narration, music lowered under the voice, 13 synthesized sound effects, beat detection with `kit.beat.snap`, `.srt` in and out |
+| **Timing** | `T("words of a sentence")`, `T.w("spoken words")`, `T.end`; word times from TTS, an `.srt`, the recording's silences, or an estimate |
+
+**All 21 transitions**, each caught mid-way between page A and page B:
+
+![A grid of 21 transition snapshots: fade, wipe, push, whip, cover, zoom, blur, iris, clock, blinds, dissolve, flash, dip, punch, glitch, leak, morph, slideOver, slideBack, sheet, tab](assets/transitions.jpg)
+
+**All 11 looks** on the same photo:
+
+![A grid of eleven film looks on one photo: clean, cinema, documentary, old-film, black-white, faded, vivid, cold, neon, vhs, light-leak](assets/looks.jpg)
+
+What the toolbox does **not** have yet is written down too, per style, in [styles.md](skills/motion-craft/references/styles.md): no video clips as elements, no negative bars or line charts, no geographic projection, no text on a path. The agent is told to say so rather than fake it.
+
+---
+
+## How the agent checks its work
 
 ![The preview page: the scene plays in the browser above a timeline that shows each sentence of the narration, the transitions with their names, the beats of the music and the sound effects](assets/preview.jpg)
 
-> **Why:** rendering to find out that a cut is half a second late is slow. `--preview` opens the scene in the browser with its narration and music. The timeline shows sentences, transitions, beats and effect times; arrow keys step frame by frame or sentence by sentence; `G` shows the safe area on vertical video.
+| Check | Command | Catches |
+| --- | --- | --- |
+| **Preview** | `--preview` | Timing against the voice, pacing, transitions in motion. Plays in the browser with narration and music; the timeline shows sentences, transitions, beats and effects; arrow keys step by frame or by sentence; `G` shows the safe area |
+| **Lint** | `--lint` | Text off the canvas, overlapping text, text hidden under a focus card, empty stretches over three seconds. Exit code 1 on issues |
+| **Contact sheet** | `--frames 3,8,13` | Composition, crops, legibility: what lint cannot see. One frame per scene and one in the middle of each transition; looked at again after every fix |
+| **Regression** | `npm test` | For the engine itself: the SVG of 96 moments across the ten example scenes is compared with a record, so a change cannot silently alter existing videos |
 
----
+Lint output looks like this:
 
-## What a scene looks like
-
-```js
-export const size = [1080, 1920], theme = "night";
-export const narration = { text: "A day on Venus is longer than its year. The planet spins slowly, and it spins backwards.",
-                           audio: "vo.mp3", words: "…" };
-
-export function build(T, kit) {
-  const t2 = T("The planet");                       // start of the second sentence, wherever the voice puts it
-  return {
-    scene: [
-      { type: "disc", src: "img/venus.jpg", x: 540, y: 1180, r: 330, show: [0, 1e9], credit: "NASA, Mariner 10" },
-      { type: "kinetic", text: "A day on Venus is longer than its year", x: 540, y: 520, size: 120,
-        maxWidth: 900, maxHeight: 300, sync: true, keys: ["day", "year"], show: [0, t2] },
-      { type: "caption", look: "box", y: 1560, show: [0, 1e9] },
-    ],
-    transitions: [{ at: t2, type: "fade" }],
-  };
-}
+```text
+$ node scripts/motion.mjs scene.mjs --lint
+   4.25 s  overflow: "Surface temperature, °C"
+   7.50 s  overlap: "465 °C" × "at the surface"
+LINT: 2 issue(s)
 ```
 
-A scene is a list of elements with a `show` window. Numeric fields can be keyframed (`[[t0, 0], [t1, 1, 0.8, "outBack"]]`), elements can carry entrances, exits, emphasis and loops, and a 30-plus element vocabulary covers photos, text, captions, charts, routes and hand-drawn marks. The full tables are in the skill's [scene reference](skills/motion-craft/references/scene-reference.md).
+The rules it holds itself to: no hand-typed times; real objects are photographs, not icons; every photo is credited and licensed; one emphasis at a time; nothing important under the platform UI on vertical video; lint clean is necessary, not sufficient.
 
 ---
 
-## How the agent works
+## What the agent reports
 
-1. **Frame the video:** format, length (the narration decides it), style and what real material exists.
-2. **Get the narration and its timing.** Word times are best, audio alone works (sentence starts are found from the silences), and text alone gives a silent draft with estimated timing.
-3. **Collect real images** with a license it can state, and put the credit on screen.
-4. **Write the scene**, starting from the closest example, with every time taken from the narration.
-5. **Preview** with sound and iterate without rendering.
-6. **Lint:** text off the canvas, overlapping text, text hidden under a focus card, empty stretches over three seconds.
-7. **Look at a contact sheet** with one frame per scene and one per transition, because lint cannot see a bad crop or a face under a caption. After a fix it looks again.
-8. **Render**, in parallel across several browser pages, and report what it verified and what it did not (for example "not watched with sound").
+When it hands over a video the agent says what it made, what it checked and what it did not. For the data story above:
 
-The rules it holds itself to are short: no hand-typed times; real objects are photographs; every photo is credited; one emphasis at a time; nothing important under the platform UI on vertical video; lint clean is necessary, not sufficient.
-
----
-
-## Styles it covers
-
-| Style | Carried by | Not yet |
-| --- | --- | --- |
-| Photo documentary, science explainer | `photo`, `disc`, `frame`, depth, locked `pin`, `focus` | pins do not follow photos moved by transforms |
-| Vertical short with captions | `caption` looks, `kinetic` with `sync`, safe area, beat-snapped cuts | per-chunk caption editing |
-| Kinetic typography, beat-cut intros | `kinetic`, `mark`, `burst`, punchy transitions, synthesized effects | text on a path, grapheme-aware letter splitting |
-| Quote cards, news cards, lower thirds | `kinetic` with `maxHeight`, `lower`, `frame`, `mark` | built-in batch mode |
-| Data stories and lessons | `bars`, `counter`, `plane`, `numberline`, `arc`, `route` | negative bars, line and area charts, legends |
-| Product and feature walkthroughs | `frame`, `focus`, `spotlight`, `pin`, `morph`, `slideOver`, `sheet`, `tab` | video clips as elements |
-| Route and map stories | `route`, a marker riding it (`along`), `pin`, `camera`, `atlas` theme | geographic projection, route-following camera |
-
-The "not yet" column is part of the skill: [styles.md](skills/motion-craft/references/styles.md) tells the agent where the engine stops, so it says so instead of faking it.
+> **Rendered** `out/data-story.mp4`: 14.8 s, 1280×720, 0.2 MB, draft timing (no voice-over yet).
+> **Checked:** lint clean; contact sheet at 2.6, 5.4, 8.4 and 12.4 s looked at. After the first sheet I moved the circle 23 px left (it missed the value) and brought the handwritten note inside the frame.
+> **Not checked:** nobody has watched it with sound; sound effects only exist in the render.
+> **Sources:** no photos used. Values are approximate and labeled so on screen.
+> **Next:** give me the recording and its word times and every cut will follow the voice.
 
 ---
 
@@ -242,7 +291,7 @@ The agent drives it, and you can too. Paths are relative to `skills/motion-craft
 node scripts/motion.mjs examples/showcase.mjs --preview          # play it in the browser with sound
 node scripts/motion.mjs examples/showcase.mjs --lint             # overflow, overlap, covered text, empty scene
 node scripts/motion.mjs examples/showcase.mjs --frames 3,8,13    # contact sheet
-node scripts/motion.mjs examples/showcase.mjs --workers 4        # render the MP4 (about 10 s for 24 s of video)
+node scripts/motion.mjs examples/showcase.mjs --workers 4        # render the MP4 (10 to 15 s for 24 s of video)
 node scripts/motion.mjs scene.mjs --audio vo.mp3 --words vo.json --subtitles
 node scripts/motion.mjs scene.mjs --size 1080x1920 --theme poster --music track.mp3
 node scripts/motion.mjs scene.mjs --duration 12                  # no narration
@@ -265,7 +314,7 @@ node scripts/motion.mjs --help                                   # every option
 
 The engine is also a library: `import { run, timingOf } from "./scripts/engine/index.mjs"`.
 
-**Tests.** `cd skills/motion-craft/scripts && npm test` runs the unit tests and a visual regression test that compares a hash of the SVG at 71 moments across the examples with `test/golden.json`. The record depends on the machine's fonts; after an intentional drawing change run `MK_GOLDEN=write npm test`.
+**Tests.** `cd skills/motion-craft/scripts && npm test` runs the unit tests and a visual regression test that compares a hash of the SVG at 96 moments across the examples with `test/golden.json`. The record depends on the machine's fonts; after an intentional drawing change run `MK_GOLDEN=write npm test`.
 
 ---
 
@@ -281,8 +330,8 @@ skills/motion-craft/
     engine/                runtime.js and fx.js (drawing, in the browser), core.mjs (capture and encode),
                            timing.mjs, audio.mjs, themes.mjs, preview.js
     test/                  unit tests and visual regression
-  examples/                six scenes with their images and a music loop
-assets/                    images in this README, all rendered by the engine
+  examples/                ten scenes with their images and a music loop
+assets/                    images in this README, all rendered by the engine (sh assets/build.sh)
 docs/                      Codex and Gemini CLI setup
 .claude-plugin/ .codex-plugin/ .agents/ gemini-extension.json   plugin manifests
 ```

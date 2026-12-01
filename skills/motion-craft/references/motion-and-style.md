@@ -35,6 +35,8 @@ Do not mix more than two or three types in one video. `dissolve` and `glitch` co
 
 Page transitions move whole scenes, so each page needs its own opaque background: start the incoming scene with a full-canvas `rect` (`{ type: "rect", x: 0, y: 0, w: kit.W, h: kit.H, fill, stroke: "none" }`). `slideOver` and `slideBack` take `dir`; `sheet` takes `top` (where the sheet's edge rests before it settles, as a fraction of the height, default 0.06) and `rx`.
 
+Inside a device frame, give the transition an `area: { x, y, w, h, rx }` (the phone's screen): pages then travel by the area's size and are clipped to it, so nothing slides across the bezel. `sheet` with `settle: false` stops as a partial sheet over the page below; keep that page's elements on screen past the cut so they stay underneath. Example: `examples/app-walkthrough.mjs`.
+
 ### Morph
 ```js
 { type: "frame", src: "img/venus.jpg", x: 470, y: 220, w: 340, h: 340, show: [0, t2], morph: "hero" },      // the card in the grid
