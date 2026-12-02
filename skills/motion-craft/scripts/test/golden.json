@@ -105,6 +105,32 @@
   "8.3": "9047bcff92d79b86",
   "9.9": "bd9a42acd0b00650"
  },
+ "math-equation · style 2 · compat 1.3": {
+  "2": "02a7b7d790c9cafb",
+  "13": "2154316c3364f0ac",
+  "19": "08649f607b6c785c",
+  "5.6": "dbf857fb872128d7",
+  "7.2": "dbf857fb872128d7",
+  "8.5": "59883b8e2e185fbe",
+  "10.9": "94b543453416eb77",
+  "11.5": "b66e0b4eb41aae3b"
+ },
+ "math-tangent · style 2 · compat 1.3": {
+  "10": "3ece1ffdf0567b53",
+  "1.2": "26c737e2b1d19f32",
+  "3.5": "daefb335bf62f10c",
+  "5.5": "88bd00951d11062c",
+  "8.5": "010ed33bf2733f53",
+  "14.5": "48977b8e2311abbb"
+ },
+ "math-geometry · style 2 · compat 1.3": {
+  "5": "29877bcd3fe0e3a3",
+  "1.2": "f62d83c832e328cb",
+  "2.6": "e1677b10cf7113ff",
+  "8.6": "23a78b0b9f8b90a3",
+  "10.5": "a12e2e4b7999324d",
+  "12.5": "a12e2e4b7999324d"
+ },
  "morph · style 2 · compat 1.3": {
   "1": "ca40eb4e1e97cf7c",
   "2": "4147bd4baf9aa4f3",

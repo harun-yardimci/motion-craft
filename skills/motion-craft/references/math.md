@@ -1,0 +1,66 @@
+# Mathematics
+
+For lessons and explainers where the mathematics itself is on screen: typeset formulas, derivations that change step by step, graphs with moving points, labeled figures. Examples: `examples/math-equation.mjs`, `examples/math-tangent.mjs`, `examples/math-geometry.mjs`.
+
+## Formulas
+```js
+{ type: "formula", tex: "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}", x: 640, y: 300, size: 64, color: C.ink, show: [t1, t2] }
+```
+`tex` is LaTeX, typeset with MathJax into outlines (no fonts needed, identical on every machine). In a JavaScript string every backslash is doubled: `"\\frac{1}{2}"`.
+
+| Field | Meaning |
+| --- | --- |
+| `tex` | one formula. Must be a fixed string (it is typeset before rendering starts; it cannot be computed in `dyn`) |
+| `steps` | a derivation: `[[t0, "2x + 3 = 11"], [t1, "2x = 8", duration, "easing"], …]` (duration default 0.8 s) |
+| `x, y` | the centre of the formula's box. `anchor: "start"` / `"end"` put `x` at its left or right edge; `baseline: true` makes `y` the baseline |
+| `align: "="` | `x` is the left edge of the first equals sign, so the lines of a derivation stay lined up on it |
+| `size` | the em size in px (default 56). A fraction is about 2.3 em tall, an integral about 2.5 em |
+| `color` | default ink. One term in another color: `\\textcolor{#D9534F}{c}` (not `\\color`, which colors everything after it) |
+| `reveal` | `true` (or seconds per glyph): the first line arrives glyph by glyph from `at` |
+| `in`, `out`, `emph`, `loop` | work as on any element |
+
+**How a step changes.** The glyphs the old and the new line have in common, in order, travel to their new places; the rest of the old line fades out and the rest of the new line fades in. Write each step so that what stays is literally the same: from `2x + 3 = 11` to `2x = 11 - 3` the `2x`, `=` and `11` stay and `- 3` appears. Tie every step to the narration (`T("take three")`), one idea per step. A step with too many changes at once reads as a jumble: split it.
+
+**What MathJax accepts:** fractions, roots, powers and indices, sums and integrals with limits, Greek letters, `\\begin{bmatrix}` and `\\begin{cases}`, `\\text{…}` for words, `\\,` and `\\quad` for spacing. An error in the LaTeX stops the run with MathJax's message.
+
+Lint treats a formula as one box: it reports a formula that leaves the canvas or overlaps other text.
+
+## Graphs
+`plane` draws a coordinate plane; these fields put mathematics on it. `fn` is a JavaScript expression in `x` (`"x * x"`, `"Math.sin(x)"`).
+
+| Field | Meaning |
+| --- | --- |
+| `xlabel`, `ylabel` | axis names |
+| `curves: [{ fn, color, draw, show }]` | a curve; `draw` 0–1 draws it in. `fn` may be keyframes `[[t0, "x*x"], [t1, "x*x*x", 1]]`: one function turns into another |
+| `areas: [{ fn, from, to, color, opacity, show }]` | the region between the curve and the x axis; `from` and `to` take keyframes, so the area can sweep open |
+| `tangents: [{ fn, at, length, color, show }]` | the tangent line at `x = at` (keyframes), `length` in x units |
+| `tracers: [{ fn, x, label, decimals, guides, color, show }]` | a point that rides the curve at `x` (keyframes), with dashed guides to the axes. `label`: `"x"`, `"y"`, `"xy"`, `"slope"` (live values) or your own text |
+| `dots: [{ x, y, label, color, show }]` | fixed points |
+
+Give a tracer and its tangent the same keyframe list and they move together. Numbers follow `--lang` (decimal comma or point).
+
+`numberline` takes `jumps: [{ from, to, label, color, draw, show }]`: an arc with an arrowhead hopping from one value to another, for addition, subtraction and intervals.
+
+## Figures
+| Type | Fields |
+| --- | --- |
+| `point` | `x, y, label, labelAt: tr/tl/br/bl/t/b/l/r, r, color` a named point |
+| `segment` | `x1, y1, x2, y2, label, labelSide: 1/-1, ticks, draw, dash, color, width` a side with its name or length beside it; `ticks: 2` marks equal sides; `label` takes text keyframes |
+| `angle` | `x, y` (the vertex) and `p1: [x, y], p2: [x, y]` (a point on each ray), or `a0, a1` in degrees counter-clockwise; `r, label, right: true` (a square for a right angle), `fill, draw, reflex` |
+| `vector` | `x1, y1, x2, y2, label, draw, color, width` an arrow with a filled head |
+| `table` | `x, y, rows: [[…], …], cellW (number or one per column), cellH, header, at, step, highlight: [[row, col], …], highlightAt` a table that fills in cell by cell |
+
+Labels are italic, as in a textbook figure (`italic: false` for upright). Fill a figure with `poly` (`closed: true`, low `opacity`) underneath its `segment`s. Figures are in canvas pixels: choose a scale (for example 100 px per unit) and keep true proportions; a 3-4-5 triangle must measure 3, 4 and 5.
+
+## Patterns
+- **Solve an equation:** one `formula` with `steps` and `align: "="`, a `chip` naming the operation of each step, a `numberline` with `jumps` to check the answer.
+- **Show a rate of change:** a `plane` with a curve, a tracer with `label: "slope"` and a tangent on the same keyframes, the derivative as a `formula` beside it.
+- **Show an area:** an `areas` entry whose `to` sweeps, then a `formula` whose last step adds the value.
+- **Prove with a figure:** `point`s, `segment`s drawn one by one, `angle` marks, then the statement as a `formula` that turns from letters into numbers.
+- **Handwritten feel:** `pen: true` on `path` and `mark`, `write` for notes, `sketch: true` in the `build` result.
+
+## Rules
+- Mathematics on screen must be correct: check every step and every number; a slope label, an area or a side length is a claim.
+- One step per sentence. The viewer reads a formula more slowly than a sentence: leave it on screen at least two seconds after it settles.
+- Formulas are large: at least 48 px em in landscape, 64 in vertical. Do not shrink a formula to fit; break the derivation into more steps.
+- Not available: 3D, automatic geometric construction (you place the points), `tex` inside other elements' labels (use a separate `formula`), handwriting of formulas stroke by stroke.

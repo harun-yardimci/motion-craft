@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2.0 (2 December 2026)
+Mathematics. All optional; existing scenes draw the same.
+- **`formula`:** LaTeX typeset with MathJax into outlines (fractions, roots, integrals, matrices), identical on every machine. `steps` turns one line into the next: the glyphs both lines share travel to their new places, the rest fade; `align: "="` keeps the equals signs lined up.
+- **`plane`:** axis names, `areas` under a curve that sweep open, `tangents`, `tracers` (a point riding the curve with a live x, y or slope readout), and a curve whose `fn` turns into another.
+- **Figures:** `point`, `segment` (label beside the side, tick marks for equal sides), `angle` (arc or right-angle square), `vector`, `table` (fills in cell by cell).
+- **`numberline`:** `jumps`, arcs that hop from one value to another.
+- Lint checks formulas as boxes. New reference `math.md`; examples `math-equation.mjs`, `math-tangent.mjs`, `math-geometry.mjs`.
+- **Drawing hand removed:** `pen: "hand"` is gone; `pen: { src, tip }` puts a picture of your own on the tip of a line.
+
 ## 2.1.0 (1 December 2026)
 All optional; existing scenes draw the same (the 57 recorded SVG signatures are unchanged).
 - **Morph transition** (`type: "morph"`): an outgoing and an incoming element with the same `morph: "key"` travel and resize as one object while the old drawing dissolves into the new; unmatched elements fade. Shapes and images stretch, text keeps its proportions.
