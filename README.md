@@ -17,7 +17,7 @@
 | *"Turn this script and voice-over into a 40-second explainer."* | A narrated video built on your photos, cut on the sentences of the voice |
 | *"Make a vertical short with word-by-word captions."* | A 9:16 video with a hook headline and captions that highlight the spoken word |
 | *"Quote card, 8 seconds, newspaper style."* | A typographic card that fits any sentence, with the key word marked |
-| *"Explain these four numbers."* | A chart that fills in as the voice names each value, with a hand circling the one that matters |
+| *"Explain these four numbers."* | A chart that fills in as the voice names each value, with a pen circling the one that matters |
 | *"Walk through these app screens."* | A finger taps, a card grows into the next screen, a sheet rises, tabs change |
 | *"The second cut is late and the title is too long."* | The same video, fixed and re-rendered in seconds |
 
@@ -56,7 +56,7 @@ There is **no image or video model** behind it. A scene is a JavaScript file in 
      return { scene: [
        { type: "kinetic", text: "Where does water boil?", x: 80, y: 100, size: 62, keys: ["boil"], marker: true, show: [0, 1e9] },
        { type: "bars", x: 330, y: 230, w: 620, h: 330, dir: "right", suffix: " °C", at: t2, data, show: [0, 1e9] },
-       { type: "mark", kind: "circle", x: 712, y: 498, w: 116, h: 44, pen: "hand", at: T("On the summit") + 1.6, show: [t2, 1e9] },
+       { type: "mark", kind: "circle", x: 712, y: 498, w: 116, h: 44, pen: true, at: T("On the summit") + 1.6, show: [t2, 1e9] },
      ] };
    }
    ```
@@ -101,10 +101,10 @@ Everything is placed inside the safe area, so nothing sits under the platform's 
 
 ### 4. Data stories: one chart, explained
 
-![Four frames of a data story: a title with a highlighted word and one bar; three bars filled in as places are named; a hand holding a pen circling the lowest value while a counter shows 71 degrees; a handwritten note under the chart](assets/data-story.jpg)
+![Four frames of a data story: a title with a highlighted word and one bar; three bars filled in as places are named; a pen circling the lowest value while a counter shows 71 degrees; a handwritten note under the chart](assets/data-story.jpg)
 
-> **How:** each bar arrives when the voice names its place, the counter runs while the number is spoken, a hand circles the value that matters and a note is written out by hand. The chart follows the narration; nothing is timed by hand.
-> **Uses:** `bars`, `counter`, `mark` with `pen: "hand"`, `write`; also `plane` (curves and points), `numberline`, `grid`, `arc`. Source: [`data-story.mjs`](skills/motion-craft/examples/data-story.mjs).
+> **How:** each bar arrives when the voice names its place, the counter runs while the number is spoken, a pen circles the value that matters and a note is written out by hand. The chart follows the narration; nothing is timed by hand.
+> **Uses:** `bars`, `counter`, `mark` with `pen`, `write`; also `plane` (curves and points), `numberline`, `grid`, `arc`. Source: [`data-story.mjs`](skills/motion-craft/examples/data-story.mjs).
 
 ### 5. App and product walkthroughs
 
@@ -124,9 +124,9 @@ The screens here are drawn so the example needs no files. With real screenshots 
 
 ### 6. Things that move, change and get drawn
 
-![Four frames: a photo card halfway through its morph into the detail page; a page sliding over; a sheet rising with rounded corners; a hand drawing a circle around a star next to a rocket riding a dotted route](assets/morph.jpg)
+![Four frames: a photo card halfway through its morph into the detail page; a page sliding over; a sheet rising with rounded corners; a pen drawing a circle around a star next to a rocket riding a dotted route](assets/morph.jpg)
 
-> **How:** a shape can turn into another (`tween`), any element can ride along a route (`along`), a pen, a marker or a hand can draw a line as it appears (`pen`), and photos get a slight parallax from a depth map (`depth`). Source: [`morph.mjs`](skills/motion-craft/examples/morph.mjs).
+> **How:** a shape can turn into another (`tween`), any element can ride along a route (`along`), a pen or a marker can draw a line as it appears (`pen`; your own picture of a hand works too), and photos get a slight parallax from a depth map (`depth`). Source: [`morph.mjs`](skills/motion-craft/examples/morph.mjs).
 
 ### 7. One scene, any style
 
@@ -148,7 +148,7 @@ Everything the agent can reach for. `node scripts/motion.mjs --list` prints the 
 | **Charts and diagrams** | `bars`, `plane` (curves, points), `numberline`, `grid`, `arc`, `route` |
 | **Drawing** | `rect`, `circle`, `poly`, `path` (with shape `tween`), `curve`, `arrow`, `icon` (1,500 Phosphor icons), `cross` |
 | **Emphasis** | `mark` (underline, circle, box, strike, highlight, hand-drawn), `burst`, `particles` (dust, snow, rain, embers, confetti, bokeh) |
-| **Hands and tools** | `pointer` (finger or cursor that taps), `pen` on any drawn line (pen, marker, or a hand holding a pen) |
+| **Pointers and tools** | `pointer` (finger or cursor that taps), `pen` on any drawn line (pen, marker, or your own picture of a hand) |
 | **Element motion** | 14 entrances and exits, 7 emphasis moves, 6 loops, keyframes on any number with 30+ easing curves and springs, motion `along` a path, a moving `camera` |
 | **Transitions (21)** | scene cuts, app-style page changes and `morph`, below |
 | **Looks (11)** | film treatments over the whole frame, below |

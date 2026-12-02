@@ -53,7 +53,7 @@
   for (const f of ["MKHand", "MKDisplay", "MKPoster", "MKGeo", "MKMono", "MKSans"]) { try { await document.fonts.load(`700 30px ${f}`, "ğüşıöçİ"); } catch {} }
   const dims = {};
   await Promise.all(Object.entries(window.MK_IMAGES).map(async ([k, href]) => { const i = new Image(); i.src = href; await i.decode(); dims[k] = [i.naturalWidth, i.naturalHeight]; }));
-  for (const o of window.MK_SCENE) if (o.img) o.size = dims[o.img];
+  for (const o of window.MK_SCENE) { if (o.img) o.size = dims[o.img]; if (o.pen?.img) o.pen.natural = dims[o.pen.img]; }
 
   const mk = (src) => { if (!src) return null; const a = new Audio(src); a.preload = "auto"; return a; };
   const nar = mk(P.audio), mus = mk(P.music?.src);

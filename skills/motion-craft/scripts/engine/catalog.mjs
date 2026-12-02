@@ -17,7 +17,7 @@ export const catalog = {
   "color grade (look.grade)": ["cinema", "warm", "cold", "faded", "vivid", "night", "mono", "sepia"],
   "easing ([t, v, duration, name])": ["linear", "in/out/inOut + Quad, Cubic, Quart, Quint, Sine, Expo, Back", "outElastic", "outBounce", "inBounce", "spring", "springSoft", "steps4", "steps8"],
   "elements (type)": ["photo", "frame", "disc", "pin", "glass", "stars", "image", "focus", "text", "kinetic", "caption", "lower", "chip", "write", "counter", "bars", "plane", "numberline", "grid", "arc", "route", "rect", "circle", "poly", "path", "curve", "arrow", "icon", "cross", "spotlight", "mark", "burst", "particles", "pointer"],
-  "drawing tool (pen on path / poly / curve / route / mark)": ["pen", "marker", "hand"],
+  "drawing tool (pen on path / poly / curve / route / mark)": ["pen", "marker", "{ src, tip } (your own image)"],
   "pointer (pointer.kind)": ["finger", "cursor"],
   "focus card entrance / exit": ["lift (default; focus only)", "or any entrance / exit name"],
   "focus card label (focus.labelAt)": ["bottom", "top", "tl", "tr", "bl", "br"],
