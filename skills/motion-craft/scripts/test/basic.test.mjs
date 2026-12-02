@@ -85,3 +85,20 @@ test("formula: LaTeX is typeset to outlines, errors are reported, steps are coll
   assert.deepEqual(texOf({ steps: [[0, "a = b"], [2, "b = a", 1]] }), ["a = b", "b = a"]);
   assert.deepEqual(texOf({}), []);
 });
+
+test("voice: provider names, and word times found from the pauses of a recording", async () => {
+  const { parseVoice, wordsFromAudio } = await import("../engine/voice.mjs");
+  assert.deepEqual(parseVoice("say:Samantha"), { provider: "say", name: "Samantha" });
+  assert.deepEqual(parseVoice("openai:alloy"), { provider: "openai", name: "alloy" });
+  assert.deepEqual(parseVoice("Yelda"), { provider: "say", name: "Yelda" });
+  assert.throws(() => parseVoice(""), /give a voice/);
+  // Three "phrases" of tone separated by silence: 0–1.2 s, 1.6–2.4 s, 3.0–4.0 s.
+  const dir = mkdtempSync(join(tmpdir(), "mk-")), f = join(dir, "v.wav");
+  const tone = (a, b) => `between(t,${a},${b})*0.5*sin(2*PI*220*t)`;
+  assert.equal(spawnSync(ffmpegPath, ["-v", "error", "-y", "-f", "lavfi", "-i", `aevalsrc='${tone(0, 1.2)}+${tone(1.6, 2.4)}+${tone(3.0, 4.0)}':s=44100:d=4.3`, f]).status, 0);
+  const w = wordsFromAudio({ text: "One two three four. Five six, seven eight nine.", audio: f });
+  assert.equal(w.length, 9);
+  const at = (word) => w.find((x) => x[0].startsWith(word))[1];
+  assert.ok(Math.abs(at("One") - 0) < 0.05); assert.ok(Math.abs(at("Five") - 1.6) < 0.05); assert.ok(Math.abs(at("seven") - 3.0) < 0.05);
+  for (let i = 1; i < w.length; i++) assert.ok(w[i][1] >= w[i - 1][1]);
+});

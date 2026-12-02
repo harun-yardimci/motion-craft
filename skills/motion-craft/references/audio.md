@@ -31,7 +31,23 @@ The render prints `music: 120 bpm, 39 beats, confidence 0.6`. Below 0.3 the trac
 - `--subtitles` writes `<name>.srt` next to the video: short chunks when word times exist, sentences otherwise. From code: `srtOf(timing)`, `vttOf(timing)`, `subtitleCues(timing)`.
 - `--words subs.srt` (or `.vtt`) derives approximate word times from an existing subtitle file, spreading each cue over its words by length. Good enough for `caption` looks, `kinetic` with `sync` and `T.w`. Real word alignment from the TTS is better when available.
 
+## Voice-over
+No recording yet? Let a voice speak the text:
+
+```bash
+node scripts/motion.mjs scene.mjs --voice say:Samantha          # macOS system voice: free, offline (Turkish: say:Yelda)
+node scripts/motion.mjs scene.mjs --voice openai:alloy          # needs OPENAI_API_KEY
+node scripts/motion.mjs scene.mjs --voice elevenlabs:<voice id> # needs ELEVENLABS_API_KEY; returns exact word times
+```
+
+or `export const narration = { text, voice: "say:Samantha" }` in the scene. The recording goes to `<out>/<name>.voice.m4a` with its word times in `<name>.voice.json`, and every mode (preview, lint, frames, render) uses it. It is made once: the same text, voice and `--rate` (words per minute) are not spoken again, so iterating is fast. Change a word and it is spoken anew. `say -v '?'` lists the system voices; the newer "Premium" and "Enhanced" voices (System Settings → Accessibility → Spoken Content) sound far better than the defaults. The OpenAI and ElevenLabs paths send the narration text to that service; they were not tested in this release.
+
+A system voice is a draft voice. For a published video, record a person or use a service voice, then pass the file with `--audio`.
+
+## Word times from a recording
+With `--audio` and no `--words`, the CLI finds word times in the recording itself: the pauses in the audio are matched to the breaks in the text (sentence ends strongly, commas weakly), and the words of each phrase share its time by length. Phrase starts land within a few milliseconds of the real ones when the speaker pauses at punctuation; word starts inside a phrase are estimates. That is enough for word-level captions, `kinetic` with `sync` and `T.w`. An aligner's word list (Whisper, the TTS service) is exact: pass it with `--words` when you have one.
+
 ## Narration timing, in order of quality
 1. Word times `[[word, start, end]]`: exact; enables word-level captions and `T.w`.
-2. Audio only: sentence starts are found from the silences in the recording.
+2. Audio only: phrase starts from the pauses, word times estimated inside each phrase (above).
 3. Text only: about 17 characters per second, marked as draft; the video is silent. Use it to lay out the scene before the voice exists.

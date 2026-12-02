@@ -23,6 +23,8 @@
 | *"Walk through these app screens."* | A finger taps, a card grows into the next screen, a sheet rises, tabs change |
 | *"The second cut is late and the title is too long."* | The same video, fixed and re-rendered in seconds |
 
+No recording? `--voice say:Samantha` speaks the text with a system voice (or an OpenAI or ElevenLabs voice), and captions follow it word by word.
+
 There is **no image or video model** behind it. A scene is a JavaScript file in which every frame is a pure function of time, drawn as SVG, captured with the Chrome you already have and encoded with FFmpeg. So the result is exact, repeatable and editable: change a word, a color or the format and render again. What it does not do: generate pictures, footage or voices. It composes what you give it.
 
 **Companion skills:** [interface-craft](https://github.com/harun-yardimci/interface-craft) reviews and improves interfaces, [performance-craft](https://github.com/harun-yardimci/performance-craft) measures and fixes speed. The three are built the same way.
@@ -287,7 +289,7 @@ Everything the agent can reach for. `node scripts/motion.mjs --list` prints the 
 | **Transitions (21)** | scene cuts, app-style page changes and `morph`, below |
 | **Looks (11)** | film treatments over the whole frame, below |
 | **Themes (10)** | `night`, `documentary`, `archive`, `newspaper`, `poster`, `neon`, `technical`, `calm`, `atlas`, `pastel` |
-| **Audio** | narration, music lowered under the voice, 13 synthesized sound effects, beat detection with `kit.beat.snap`, `.srt` in and out |
+| **Audio** | narration (yours, or spoken by a system or service voice with `--voice`), word times found in the recording, music lowered under the voice, 13 synthesized sound effects, beat detection with `kit.beat.snap`, `.srt` in and out |
 | **Timing** | `T("words of a sentence")`, `T.w("spoken words")`, `T.end`; word times from TTS, an `.srt`, the recording's silences, or an estimate |
 
 **All 21 transitions**, each caught mid-way between page A and page B:
@@ -328,7 +330,7 @@ The rules it holds itself to: no hand-typed times; real objects are photographs,
 
 ## What it will not do
 
-- **Generate images, footage or voices.** It composes what you give it: photos, screenshots, a voice-over file. Bring your own text-to-speech.
+- **Generate images or footage.** It composes what you give it: photos, screenshots, a recording. It can speak the narration with a text-to-speech voice, but it does not make up pictures.
 - **Edit existing video.** It cannot cut, grade or caption footage, and it cannot embed video clips.
 - **Invent sources.** No made-up maps, documents or inscriptions, and no images without a license it can state.
 - **Illustrated animation styles** such as whiteboard, claymation or pixel art. This skill is for photo-and-typography motion graphics.
@@ -416,6 +418,7 @@ node scripts/motion.mjs examples/showcase.mjs --frames 3,8,13    # contact sheet
 node scripts/motion.mjs examples/showcase.mjs --workers 4        # render the MP4 (10 to 15 s for 24 s of video)
 node scripts/motion.mjs scene.mjs --audio vo.mp3 --words vo.json --subtitles
 node scripts/motion.mjs scene.mjs --size 1080x1920 --theme poster --music track.mp3
+node scripts/motion.mjs scene.mjs --voice say:Samantha           # no recording: a voice speaks the text
 node scripts/motion.mjs scene.mjs --duration 12                  # no narration
 node scripts/motion.mjs --list                                   # every theme, look, motion, transition and sound
 node scripts/motion.mjs --help                                   # every option
@@ -424,6 +427,7 @@ node scripts/motion.mjs --help                                   # every option
 | Option | Meaning |
 | --- | --- |
 | `--text`, `--audio`, `--words` | narration text, recording, and word times (`[[word, start, end]]` JSON, or `.srt`/`.vtt`) |
+| `--voice`, `--rate` | speak the text: `say:Samantha` (macOS, free), `openai:alloy`, `elevenlabs:<voice id>`; cached, word times included |
 | `--duration` | exact length in seconds for a video without narration |
 | `--preview`, `--lint`, `--frames` | the three checks; without them the video is rendered |
 | `--workers N` | capture on N browser pages in parallel |

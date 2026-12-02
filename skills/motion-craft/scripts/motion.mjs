@@ -5,12 +5,15 @@
 //   motion.mjs --list   prints every theme, look, motion, transition and sound name.
 // A scene file can carry its own `narration = { text, audio?, words?, duration?, lang? }`; paths are relative to the scene.
 // Video without narration (title card, music-led intro): give --duration <s> or narration.duration instead of text.
+// Narration can be spoken by a text-to-speech voice (--voice, or narration.voice in the scene); word times are then
+// found in the recording, so captions and T.w work without an aligner.
 // The Turkish option names of earlier versions (--denetle, --kareler, --metin, ...) still work.
 import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { run, srtOf, timingOf, wordsFromSubtitles } from "./engine/index.mjs";
+import { speak, wordsFromAudio } from "./engine/voice.mjs";
 import { catalog } from "./engine/catalog.mjs";
 
 const USAGE = `usage: motion.mjs <scene.mjs> [mode] [options]
@@ -20,7 +23,8 @@ const USAGE = `usage: motion.mjs <scene.mjs> [mode] [options]
     --frames 1,5,9       write a contact sheet <out>/<name>-frames.png (and one JPEG per time)
   narration
     --text file          narration text (or narration.text in the scene)
-    --audio file         voice-over recording
+    --audio file         voice-over recording (word times are found in it when --words is not given)
+    --voice name         speak the text: say:Samantha (macOS), openai:alloy, elevenlabs:<voice id>   --rate 180 (words/min)
     --words file         word times: [[word, start, end]] JSON, or an .srt / .vtt file
     --duration s         exact length of a video without narration
     --lang en            narration language: case folding and number format
@@ -32,11 +36,11 @@ const USAGE = `usage: motion.mjs <scene.mjs> [mode] [options]
   style
     --theme name         --look name        --style 1|2       --music file      --compat 1.1
   motion.mjs --list      every theme, look, motion, transition and sound name`;
-const VALUE = ["--text", "--audio", "--words", "--duration", "--frames", "--size", "--style", "--out", "--lang", "--max-mb", "--theme", "--look", "--fps", "--music", "--compat", "--workers"];
+const VALUE = ["--text", "--audio", "--words", "--duration", "--frames", "--size", "--style", "--out", "--lang", "--max-mb", "--theme", "--look", "--fps", "--music", "--compat", "--workers", "--voice", "--rate"];
 const FLAG = ["--lint", "--list", "--preview", "--subtitles", "--no-open", "--help"];
 // Earlier (Turkish) option names → current names.
 const ALIAS = { "--metin": "--text", "--ses": "--audio", "--kelimeler": "--words", "--sure": "--duration", "--kareler": "--frames", "--boyut": "--size", "--stil": "--style", "--cikti": "--out", "--dil": "--lang", "--enbuyuk-mb": "--max-mb",
-  "--tema": "--theme", "--gorunum": "--look", "--muzik": "--music", "--uyum": "--compat", "--is": "--workers", "--denetle": "--lint", "--liste": "--list", "--onizle": "--preview", "--altyazi": "--subtitles", "--acma": "--no-open" };
+  "--ses-uret": "--voice", "--tema": "--theme", "--gorunum": "--look", "--muzik": "--music", "--uyum": "--compat", "--is": "--workers", "--denetle": "--lint", "--liste": "--list", "--onizle": "--preview", "--altyazi": "--subtitles", "--acma": "--no-open" };
 const die = (m, code = 2) => { console.error(m); process.exit(code); };
 
 // Options are parsed before the scene is loaded, so an unknown option or a missing value never starts the wrong job.
@@ -70,17 +74,28 @@ try {
   const spec = await import(pathToFileURL(specPath)), n = spec.narration ?? {};
   const rel = (p) => p && resolve(dirname(specPath), p);
   const text = textFile ? readFileSync(textFile, "utf8") : n.text;
-  const audio = audioFile ?? rel(n.audio) ?? null;
+  const name = spec.name ?? basename(specPath, ".mjs"), outDir = resolve(o["--out"] ?? "out");
+  let audio = audioFile ?? rel(n.audio) ?? null, spoken = null;
+  // A voice speaks the text into <out>/<name>.voice.m4a (cached: the same text and voice are spoken once).
+  const voice = o["--voice"] ?? (audio ? undefined : n.voice);
+  if (voice && !audio) {
+    if (!text?.trim()) die("--voice needs narration text");
+    spoken = await speak({ text, voice, out: join(outDir, `${name}.voice.m4a`), rate: num("--rate"), lang: o["--lang"] ?? n.lang ?? spec.lang ?? "en" });
+    audio = spoken.audio; console.error(`${spoken.cached ? "voice (cached)" : "voice"}: ${audio}`);
+  }
   // --words: a [[word, start, end]] JSON file, or an .srt/.vtt subtitle file (word times are estimated from each cue).
   // When --audio replaces the recording, word times and duration stored in the scene belong to the old recording and are ignored.
   // narration.words in the scene may be the list itself or a path to such a file, relative to the scene.
   const loadWords = (p) => (/\.(srt|vtt)$/i.test(p) ? wordsFromSubtitles(readFileSync(p, "utf8")) : JSON.parse(readFileSync(p, "utf8")));
   const sceneWords = () => { if (typeof n.words !== "string") return n.words; const p = rel(n.words); if (!existsSync(p)) die(`narration.words: file not found: ${p}`); return loadWords(p); };
-  const words = wordsFile ? loadWords(wordsFile) : audioFile ? undefined : sceneWords();
+  // Word times: given (--words or narration.words), from the voice service, or found in the recording.
+  let words = wordsFile ? loadWords(wordsFile) : audioFile ? undefined : sceneWords();
+  if (!words?.length && spoken?.words?.length) words = spoken.words;
+  if (!words?.length && audio && text?.trim()) words = wordsFromAudio({ text, audio });
   const duration = duration0 ?? (audioFile ? undefined : n.duration);
   if (!text?.trim() && !duration && !audio) die("no narration text: give --text or narration.text in the scene (for a video without narration: --duration <s>)");
   const lang = o["--lang"] ?? n.lang ?? spec.lang ?? "en";
-  const name = spec.name ?? basename(specPath, ".mjs"), outDir = resolve(o["--out"] ?? "out"), timing = timingOf({ text, audio, words, duration, lang, estimateWords: true });
+  const timing = timingOf({ text, audio, words, duration, lang, estimateWords: true });
   // A video without narration is exactly as long as asked; a narrated one runs 1.5 s past the last word.
   const tail = text?.trim() || audio ? 1.5 : 0;
   const mode = o["--lint"] ? "lint" : frames ? "frames" : o["--preview"] ? "preview" : "video";

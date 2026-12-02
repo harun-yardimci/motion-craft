@@ -95,15 +95,24 @@ const stamp = (t, sep) => { const ms = Math.max(0, Math.round(t * 1000)), p = (n
 export function subtitleCues(timing, { maxChars = 38, maxGap = 0.6 } = {}) {
   const ws = timing.words;
   if (!ws?.length) return timing.cues.map((c) => ({ start: c.start, end: c.end, text: c.text }));
-  const out = []; let cur = [];
-  const flush = () => { if (cur.length) out.push({ start: cur[0][1], end: cur[cur.length - 1][2] ?? cur[cur.length - 1][1] + 0.4, text: cur.map((w) => w[0]).join(" ") }); cur = []; };
+  // Groups end at sentence ends and at long pauses; a group longer than maxChars is cut into balanced pieces, so no
+  // chunk is left with a single orphaned word.
+  const groups = []; let g = [];
   ws.forEach((w, i) => {
-    const len = cur.reduce((a, x) => a + x[0].length + 1, 0), gap = cur.length ? w[1] - (ws[i - 1][2] ?? ws[i - 1][1]) : 0;
-    if (cur.length && (len + w[0].length > maxChars || gap > maxGap)) flush();
-    cur.push(w);
-    if (/[.!?…]["'”’)]*$/.test(w[0])) flush();
+    const gap = g.length ? w[1] - (ws[i - 1][2] ?? ws[i - 1][1]) : 0;
+    if (g.length && gap > maxGap) { groups.push(g); g = []; }
+    g.push(w); if (/[.!?…]["'”’)]*$/.test(w[0])) { groups.push(g); g = []; }
   });
-  flush();
+  if (g.length) groups.push(g);
+  const out = [], push = (c) => out.push({ start: c[0][1], end: c[c.length - 1][2] ?? c[c.length - 1][1] + 0.4, text: c.map((w) => w[0]).join(" ") });
+  for (const grp of groups) {
+    const len = grp.reduce((a, w) => a + w[0].length + 1, 0) - 1, n = Math.ceil(len / maxChars);
+    if (n <= 1) { push(grp); continue; }
+    // Cut at the word boundary nearest each 1/n of the length; prefer a comma within a few characters.
+    let start = 0, acc = 0; const target = len / n, cuts = [];
+    grp.forEach((w, i) => { acc += w[0].length + 1; if (cuts.length < n - 1 && i < grp.length - 1 && acc >= target * (cuts.length + 1) - (/[,;:]$/.test(w[0]) ? 6 : 0)) cuts.push(i + 1); });
+    for (const c of [...cuts, grp.length]) { push(grp.slice(start, c)); start = c; }
+  }
   // A chunk stays on screen until the next one starts (at most 0.8 s) and never overlaps.
   out.forEach((c, i) => { const next = out[i + 1]?.start ?? timing.duration; c.end = Math.round(Math.max(c.start + 0.2, Math.min(next, c.end + 0.8)) * 1000) / 1000; });
   return out;
