@@ -6,7 +6,10 @@ The repository is also a [Codex plugin](https://developers.openai.com/codex/plug
 
 ```bash
 codex plugin marketplace add harun-yardimci/motion-craft
+codex plugin add motion-craft@motion-craft
 ```
+
+The first command registers the marketplace; the second installs the plugin. (Tested with Codex CLI 0.171: adding the marketplace alone lists the plugin as "not installed" even though the marketplace entry asks for installation by default.) `codex plugin list` shows `installed, enabled` when it worked.
 
 Requires Codex CLI v0.122 or later (older releases used `codex marketplace add`). A local clone works too: `codex plugin marketplace add /path/to/motion-craft`. Restart Codex if it is already running.
 
@@ -34,6 +37,6 @@ Invoke it with `$motion-craft` or `@motion-craft`, or describe the task ("make a
 ## How it works
 
 - `.codex-plugin/plugin.json` at the repository root: the Codex plugin manifest; `skills` points at `./skills/`, the same folder Claude Code reads.
-- `.agents/plugins/marketplace.json`: the marketplace entry. Its `source.path` is `./`, so the repository root is the plugin root, and `installation` is `INSTALLED_BY_DEFAULT`, so `codex plugin marketplace add` installs the plugin in one step. If it is listed but not active, run `codex plugin add motion-craft@motion-craft` or use `/plugins` in Codex.
+- `.agents/plugins/marketplace.json`: the marketplace entry. Its `source.path` is `./`, so the repository root is the plugin root, and `installation` is `INSTALLED_BY_DEFAULT`. Current Codex releases still need `codex plugin add motion-craft@motion-craft` (or `/plugins` in Codex) after adding the marketplace.
 
 No symlinks are involved, so the layout works the same on Windows.

@@ -374,9 +374,10 @@ To install it for a single project, copy it to `.claude/skills/` in that reposit
 
 ```bash
 codex plugin marketplace add harun-yardimci/motion-craft
+codex plugin add motion-craft@motion-craft
 ```
 
-Codex CLI v0.122+. The repository root is the plugin; it reads the same `skills/` folder Claude Code does. Details in [docs/codex-setup.md](docs/codex-setup.md).
+Codex CLI v0.122+ (tested with 0.171). The first command registers the marketplace, the second installs the plugin. The repository root is the plugin; it reads the same `skills/` folder Claude Code does. Details in [docs/codex-setup.md](docs/codex-setup.md).
 
 ### Gemini CLI
 
