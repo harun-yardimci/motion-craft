@@ -232,8 +232,8 @@
       if (ymin <= 0 && ymax >= 0) el("line", { x1: x, y1: Y(0), x2: x + w, y2: Y(0), stroke: C.ink, "stroke-width": 3 }, g);
       if (xmin <= 0 && xmax >= 0) el("line", { x1: X(0), y1: y, x2: X(0), y2: y + h, stroke: C.ink, "stroke-width": 3 }, g);
       if (o.ticks !== false) {
-        for (let v = Math.ceil(xmin / step) * step; v <= xmax + 1e-9; v += step) if (Math.abs(v) > 1e-9 && ymin <= 0 && ymax >= 0) { const n = el("text", { x: X(v), y: Y(0) + 20, "font-size": 16, fill: C.soft, "text-anchor": "middle" }, g); n.textContent = String(+v.toFixed(2)).replace("-", "−"); }
-        for (let v = Math.ceil(ymin / step) * step; v <= ymax + 1e-9; v += step) if (Math.abs(v) > 1e-9 && xmin <= 0 && xmax >= 0) { const n = el("text", { x: X(0) - 10, y: Y(v) + 5, "font-size": 16, fill: C.soft, "text-anchor": "end" }, g); n.textContent = String(+v.toFixed(2)).replace("-", "−"); }
+        for (let v = Math.ceil(xmin / step) * step; v <= xmax + 1e-9; v += step) if (Math.abs(v) > 1e-9 && ymin <= 0 && ymax >= 0) { const n = el("text", { x: X(v), y: Y(0) + 20, "font-size": o.tickSize ?? 16, fill: C.soft, "text-anchor": "middle" }, g); n.textContent = String(+v.toFixed(2)).replace("-", "−"); }
+        for (let v = Math.ceil(ymin / step) * step; v <= ymax + 1e-9; v += step) if (Math.abs(v) > 1e-9 && xmin <= 0 && xmax >= 0) { const n = el("text", { x: X(0) - 10, y: Y(v) + 5, "font-size": o.tickSize ?? 16, fill: C.soft, "text-anchor": "end" }, g); n.textContent = String(+v.toFixed(2)).replace("-", "−"); }
       }
       const clip = `clip${Math.round(x)}${Math.round(y)}`;
       const defs = el("defs", {}, g); const cp = el("clipPath", { id: clip }, defs); el("rect", { x, y, width: w, height: h }, cp);

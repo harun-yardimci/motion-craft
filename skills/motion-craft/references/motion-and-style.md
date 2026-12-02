@@ -21,7 +21,7 @@ Rules of thumb: one entrance style per scene, at most one emphasis at a time. Ph
 ```js
 transitions: [{ at: t2, type: "whip", dur, dir, x, y, sfx }]
 ```
-Elements that end at `at` (`show[1] = at`) are the outgoing scene, elements that start at `at` (`show[0] = at`) are the incoming one; bind all three to the same `T(…)` variable. Elements that span the cut (background, captions) stay put.
+A transition is centred on `at`: it plays from `at − dur/2` to `at + dur/2`. Anything that causes it on screen (a tap, a click) belongs at least `dur/2` before `at`. Elements that end at `at` (`show[1] = at`) are the outgoing scene, elements that start at `at` (`show[0] = at`) are the incoming one; bind all three to the same `T(…)` variable. Elements that span the cut (background, captions) stay put.
 
 | Mood | Types |
 | --- | --- |

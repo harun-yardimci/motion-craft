@@ -6,14 +6,14 @@ For lessons and explainers where the mathematics itself is on screen: typeset fo
 ```js
 { type: "formula", tex: "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}", x: 640, y: 300, size: 64, color: C.ink, show: [t1, t2] }
 ```
-`tex` is LaTeX, typeset with MathJax into outlines (no fonts needed, identical on every machine). In a JavaScript string every backslash is doubled: `"\\frac{1}{2}"`.
+`tex` is LaTeX, typeset with MathJax into outlines (no fonts needed, identical on every machine). In a JavaScript string every backslash is doubled: `"\\frac{1}{2}"`. A single backslash disappears without an error when JavaScript reads the string: `"\;"` arrives as `;` and is drawn as a semicolon, `"\frac"` breaks. If a formula shows a stray symbol, check the backslashes.
 
 | Field | Meaning |
 | --- | --- |
 | `tex` | one formula. Must be a fixed string (it is typeset before rendering starts; it cannot be computed in `dyn`) |
 | `steps` | a derivation: `[[t0, "2x + 3 = 11"], [t1, "2x = 8", duration, "easing"], …]` (duration default 0.8 s) |
 | `x, y` | the centre of the formula's box. `anchor: "start"` / `"end"` put `x` at its left or right edge; `baseline: true` makes `y` the baseline |
-| `align: "="` | `x` is the left edge of the first equals sign, so the lines of a derivation stay lined up on it |
+| `align: "="` | `x` is the left edge of the first equals sign, so the lines of a derivation stay lined up on it. A step without an equals sign is placed by `anchor` instead (centred by default): give every step an `=` to keep them lined up |
 | `size` | the em size in px (default 56). A fraction is about 2.3 em tall, an integral about 2.5 em |
 | `color` | default ink. One term in another color: `\\textcolor{#D9534F}{c}` (not `\\color`, which colors everything after it) |
 | `reveal` | `true` (or seconds per glyph): the first line arrives glyph by glyph from `at` |
@@ -37,7 +37,7 @@ Lint treats a formula as one box: it reports a formula that leaves the canvas or
 | `tracers: [{ fn, x, label, decimals, guides, color, show }]` | a point that rides the curve at `x` (keyframes), with dashed guides to the axes. `label`: `"x"`, `"y"`, `"xy"`, `"slope"` (live values) or your own text |
 | `dots: [{ x, y, label, color, show }]` | fixed points |
 
-Give a tracer and its tangent the same keyframe list and they move together. Numbers follow `--lang` (decimal comma or point).
+Give a tracer and its tangent the same keyframe list and they move together. Numbers follow `--lang`: `(2.4, −0.24)` in English, `(2,4; −0,24)` where the decimal mark is a comma. Tick labels are 16 px by default; `tickSize` (and `labelSize` for the axis names) make them larger, for example 22 on a 1280 canvas.
 
 `numberline` takes `jumps: [{ from, to, label, color, draw, show }]`: an arc with an arrowhead hopping from one value to another, for addition, subtraction and intervals.
 

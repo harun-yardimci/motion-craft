@@ -50,4 +50,4 @@ With `--audio` and no `--words`, the CLI finds word times in the recording itsel
 ## Narration timing, in order of quality
 1. Word times `[[word, start, end]]`: exact; enables word-level captions and `T.w`.
 2. Audio only: phrase starts from the pauses, word times estimated inside each phrase (above).
-3. Text only: about 17 characters per second, marked as draft; the video is silent. Use it to lay out the scene before the voice exists.
+3. Text only: about 17 characters per second, marked as draft; the video is silent (it still carries a silent audio track). Use it to lay out the scene before the voice exists, or add `--voice`.

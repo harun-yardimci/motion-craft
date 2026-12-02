@@ -5,6 +5,10 @@
 - **Word times from any recording:** with `--audio` and no `--words`, the CLI matches the recording's pauses to the breaks in the text and spreads each phrase's words by length (`wordsFromAudio`). Phrase starts are exact to a few milliseconds when the speaker pauses at punctuation; captions, `sync` and `T.w` now work with a plain recording.
 - **Subtitles:** long sentences are cut into balanced pieces, so no chunk is left with a single word.
 - **`video`:** a clip (a screen recording, a product shot) plays inside a box, a browser frame or a phone frame. `start` sets when playback begins on the narration, `from` and `rate` trim and speed it, `hold` decides what stays after the end, `audio: true` mixes its sound in. Frames are decoded by FFmpeg at the render frame rate. Example: `screen-recording.mjs`.
+- **`--timing`** prints when every sentence and word is spoken (estimated in a draft) and stops.
+- **On-screen captions** in new scenes (compat 1.3) are cut into balanced chunks, so a sentence never ends on a lone word; older scenes keep the earlier split.
+- `plane` takes `tickSize`; a point readout uses `(x, y)` in English and `(x; y)` where the decimal mark is a comma.
+- Docs, from a first-time-user trial of 2.3: transitions are centred on `at` (a causing tap goes at least half the duration earlier); caption chunk defaults; `T.w`'s `after`; the vertical caption height (the short-video example sat in the bottom 22%); doubled backslashes in formulas; `align: "="` on a step without "="; silent drafts still have an audio track.
 - **Codex install:** the docs now say to run `codex plugin add` after adding the marketplace (tested with Codex CLI 0.171).
 
 ## 2.2.0 (2 December 2026)

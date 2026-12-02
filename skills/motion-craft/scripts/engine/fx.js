@@ -459,6 +459,20 @@
   function chunksOf(o, Wd) {
     if (o.__chunks) return o.__chunks;
     const max = o.maxWords ?? 4, maxC = o.maxChars ?? 26, out = []; let cur = [], len = 0;
+    // Compat 1.3+: sentences (and stretches between long pauses) are cut into balanced pieces of at most maxWords words and
+    // maxChars characters, so a sentence never ends on a single orphaned word. Earlier scenes keep the greedy split below.
+    if ((window.MK_COMPAT ?? 1.1) >= 1.3) {
+      const groups = []; let g = [];
+      Wd.forEach((w, i) => { const gap = g.length ? w[1] - (Wd[i - 1][2] ?? Wd[i - 1][1]) : 0; if (g.length && gap > 0.6) { groups.push(g); g = []; } g.push(i); if (/[.!?…]["'”’)]*$/.test(w[0])) { groups.push(g); g = []; } });
+      if (g.length) groups.push(g);
+      for (const grp of groups) {
+        const chars = grp.reduce((a, i) => a + Wd[i][0].length + 1, 0) - 1, n = Math.max(Math.ceil(chars / maxC), Math.ceil(grp.length / max));
+        if (n <= 1) { out.push(grp); continue; }
+        const per = grp.length / n; let start = 0;
+        for (let k = 1; k <= n; k++) { let end = k === n ? grp.length : Math.round(per * k); const comma = grp.slice(start, end + 1).findIndex((i, j) => j > 0 && start + j < grp.length - 1 && /[,;:]$/.test(Wd[i][0]) && Math.abs(start + j + 1 - per * k) <= 1); if (comma > 0 && k < n) end = start + comma + 1; if (end > start) { out.push(grp.slice(start, end)); start = end; } }
+      }
+      return (o.__chunks = out);
+    }
     Wd.forEach((w, i) => {
       const gap = cur.length ? w[1] - (Wd[i - 1][2] ?? Wd[i - 1][1]) : 0;
       if (cur.length && (cur.length >= max || len + w[0].length > maxC || gap > 0.6)) { out.push(cur); cur = []; len = 0; }
@@ -894,7 +908,7 @@
       const px = X(v), py = Y(yy), col = tr.color ?? C.red, d = tr.decimals ?? 1;
       if (tr.guides !== false && ymin <= 0 && ymax >= 0 && xmin <= 0 && xmax >= 0) { el("line", { x1: px, y1: py, x2: px, y2: Y(0), stroke: col, "stroke-width": 2, "stroke-dasharray": "6 6", "stroke-opacity": 0.7 }, g); el("line", { x1: px, y1: py, x2: X(0), y2: py, stroke: col, "stroke-width": 2, "stroke-dasharray": "6 6", "stroke-opacity": 0.7 }, g); }
       el("circle", { cx: px, cy: py, r: tr.r ?? 9, fill: col, stroke: "#fff", "stroke-width": 2.5 }, g);
-      const L = tr.label, text = L === "x" ? `x = ${fmtNum(v, d)}` : L === "y" ? `y = ${fmtNum(yy, d)}` : L === "xy" ? `(${fmtNum(v, d)}; ${fmtNum(yy, d)})` : L === "slope" ? `${tr.prefix ?? "slope"} = ${fmtNum(slope(f, v), d)}` : L;
+      const L = tr.label, text = L === "x" ? `x = ${fmtNum(v, d)}` : L === "y" ? `y = ${fmtNum(yy, d)}` : L === "xy" ? `(${fmtNum(v, d)}${MK.num[1] === "," ? "; " : ", "}${fmtNum(yy, d)})` : L === "slope" ? `${tr.prefix ?? "slope"} = ${fmtNum(slope(f, v), d)}` : L;
       if (text) tnode({ x: px + (tr.dx ?? 14), y: py + (tr.dy ?? -22), "font-size": tr.size ?? 24, "font-weight": 800, fill: col, "paint-order": "stroke", stroke: window.MK_BG ?? C.bg, "stroke-width": 5, "stroke-linejoin": "round", "data-grp": `p${uid++}` }, text, g);
     }
   };

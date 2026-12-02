@@ -14,7 +14,7 @@ The home style. Landscape or vertical, narration-led.
 `size = [1080, 1920]`, 15 to 60 seconds, word-level captions.
 - **Carry it with:** `caption` with `look: "box"`, `"pop"`, `"karaoke"` or `"build"`; `kinetic` with `sync: true` and `maxHeight` for the hook line; `disc` or `frame` for the subject; `kit.safe` for every position; music with `kit.beat.snap` for cuts.
 - **Needs:** word times (from the TTS, or `--words subs.srt`).
-- **Pattern:** hook headline in the first second, subject in the middle band, captions at about 80% height, credit raised with `creditY` out of the bottom 22%.
+- **Pattern:** hook headline in the first second, subject in the middle band, captions just above the bottom 22% (about y 1430 on 1920), credit raised with `creditY` out of the bottom 22%.
 - **Not yet:** captions cannot be edited chunk by chunk (chunking is automatic: `maxWords`, `maxChars`); no emoji or sticker layer.
 - Example: `examples/short-video.mjs`.
 

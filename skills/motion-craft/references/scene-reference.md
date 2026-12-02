@@ -22,10 +22,11 @@ Coordinates are pixels on the canvas, origin top-left. Where `x, y` sits on an e
 
 ## Time
 - `T("part of a sentence", +offset)` is the start of the sentence containing that text (case-insensitive). If the text occurs in two sentences the first wins, so pick a distinctive part.
-- `T.w("two three words", +offset, after)` is the moment those words are spoken. Needs word times. A word matches by prefix, so `T.w("planet")` also finds "planets".
+- `T.w("two three words", +offset, after)` is the moment those words are spoken. A word matches by prefix, so `T.w("planet")` also finds "planets". `after` is a time in seconds: the search starts there, for a word that occurs more than once (`T.w("two", 0, T("The roots"))` finds the "two" in that sentence).
 - `T.end` is the end of the narration. A narrated video runs 1.5 s past it; a video without narration (`--duration 8`) is exactly that long and `T.end` is its end.
 - In a draft (text only) word times are estimated from the text, so `T.w`, captions and `sync` already work; they move when the real voice arrives.
 - A phrase that is not in the narration is an error, which is the point: the scene cannot drift from the script.
+- `--timing` prints when every sentence and word is spoken (estimated in a draft) and stops. Use it to choose offsets and the times for `--frames`.
 
 ## Every element
 `{ type, show: [t0, t1], ... }`. Common fields:
@@ -125,7 +126,7 @@ Regions are fractions of the **image**, not of the canvas: measure them on the s
 | --- | --- |
 | `text` | `text, x, y, size, weight, color, anchor: start/middle/end, font, tracking` one line; `y` is its vertical centre, `anchor` (default `start`) says which end `x` is |
 | `kinetic` | `text, x, y, size, by: word/char/line, fx, at, step, dur, maxWidth, maxHeight, sync, anchor, valign, keys, accent, marker, upper, leading` headline that arrives piece by piece. `keys: ["word"]` colors key words; `marker: true` draws a highlighter behind them. `sync: true` brings each word in when the narration says it (needs word times; the headline's words must occur in the narration in order). `maxHeight` shrinks the text until it fits the box. `x` is the left edge, centre or right edge by `anchor` (default `start`); `y` is the centre of the first line, or of the whole block with `valign: "middle"`. `at` (default `show[0]`) is when the first piece starts, `step` the delay between pieces, `dur` how long each takes. Without `fx` the theme's text motion is used |
-| `caption` | no `look`: one-line classic caption. With `look: pop/box/karaoke/build`: short-video captions, word by word, `size, y, maxWords, maxChars, maxWidth, accent, plate, upper, keys` (needs word times) |
+| `caption` | no `look`: one-line classic caption. With `look: pop/box/karaoke/build`: short-video captions, word by word, `size, y, maxWords, maxChars, maxWidth, accent, plate, upper, keys` (needs word times). A chunk holds at most `maxWords` (default 4) words and `maxChars` (default 26) characters; each sentence is cut into balanced chunks, so it never ends on a lone word. The `.srt` from `--subtitles` uses longer lines (38 characters) |
 | `lower` | `x, y, title, sub, size, accent` lower third; `x, y` is its top-left corner, `size` the title size. The plate is always dark with light text, in every theme |
 | `chip` | `text, x, y, size, fill, color, anchor` pill label, vertically centred on `y`; `x` is its left edge unless `anchor: "middle"` |
 | `write` | `text, x, y, size, write: [t0, duration], font, tilt, pen` handwriting that is written out |
@@ -156,7 +157,7 @@ Fonts: `kit.font.display` (the theme's headline face: a serif in most themes, a 
 | `rect`, `circle` | `x, y, w, h, rx` / `x, y, r`, `fill, stroke, width, fillOpacity, grad` |
 | `poly`, `path`, `curve` | `points` or `d`, `fill, stroke, width, dash, draw` (`draw` 0–1 draws the line progressively). A `path` with `tween: true` and `d: [[t0, shapeA], [t1, shapeB, duration, "easing"]]` morphs from one outline into the next (one sub-path per shape; closed shapes should end with `Z`). Without `tween` a keyed `d` switches in steps |
 | `arrow` | `x1, y1, x2, y2, stroke, width` |
-| `pointer` | `x, y` (keyframes) or `on, u, v`; `kind: finger/cursor, size, color, tap: [t, …], tilt` a pointing finger or mouse cursor whose tip sits on the point. At each `tap` time it presses down and a ring spreads from the tip. Use it to show what is being touched in an app walkthrough, timed just before the transition it causes |
+| `pointer` | `x, y` (keyframes) or `on, u, v`; `kind: finger/cursor, size, color, tap: [t, …], tilt` a pointing finger or mouse cursor whose tip sits on the point. At each `tap` time it presses down and a ring spreads from the tip. A tap that causes a transition goes at least half the transition's duration before its `at` (transitions are centred on `at`); let it leave before the cut |
 | `icon` | `name, x, y, size, color, weight, badge` a Phosphor icon by name, centred on `x, y`, on a round badge unless `badge: false`. Not for people or real objects |
 | `cross` | `x, y, w, draw` a cross-out |
 | `spotlight` | `x, y, r` (or `w, h, rx`, or `on, u, v`), `dim, feather` darkens everything outside a region |

@@ -21,6 +21,7 @@ const USAGE = `usage: motion.mjs <scene.mjs> [mode] [options]
     --preview            write <out>/<name>-preview.html and open it (--no-open: only write it)
     --lint               report overflowing, overlapping or covered text and empty stretches; exit 1 on issues
     --frames 1,5,9       write a contact sheet <out>/<name>-frames.png (and one JPEG per time)
+    --timing             print when every sentence and word is spoken, then stop (to choose times and offsets)
   narration
     --text file          narration text (or narration.text in the scene)
     --audio file         voice-over recording (word times are found in it when --words is not given)
@@ -37,7 +38,7 @@ const USAGE = `usage: motion.mjs <scene.mjs> [mode] [options]
     --theme name         --look name        --style 1|2       --music file      --compat 1.1
   motion.mjs --list      every theme, look, motion, transition and sound name`;
 const VALUE = ["--text", "--audio", "--words", "--duration", "--frames", "--size", "--style", "--out", "--lang", "--max-mb", "--theme", "--look", "--fps", "--music", "--compat", "--workers", "--voice", "--rate"];
-const FLAG = ["--lint", "--list", "--preview", "--subtitles", "--no-open", "--help"];
+const FLAG = ["--lint", "--list", "--preview", "--subtitles", "--no-open", "--help", "--timing"];
 // Earlier (Turkish) option names → current names.
 const ALIAS = { "--metin": "--text", "--ses": "--audio", "--kelimeler": "--words", "--sure": "--duration", "--kareler": "--frames", "--boyut": "--size", "--stil": "--style", "--cikti": "--out", "--dil": "--lang", "--enbuyuk-mb": "--max-mb",
   "--ses-uret": "--voice", "--tema": "--theme", "--gorunum": "--look", "--muzik": "--music", "--uyum": "--compat", "--is": "--workers", "--denetle": "--lint", "--liste": "--list", "--onizle": "--preview", "--altyazi": "--subtitles", "--acma": "--no-open" };
@@ -96,6 +97,13 @@ try {
   if (!text?.trim() && !duration && !audio) die("no narration text: give --text or narration.text in the scene (for a video without narration: --duration <s>)");
   const lang = o["--lang"] ?? n.lang ?? spec.lang ?? "en";
   const timing = timingOf({ text, audio, words, duration, lang, estimateWords: true });
+  if (o["--timing"]) {
+    const f = (x) => x.toFixed(2).padStart(6);
+    console.log(`${timing.draft ? "draft timing (estimated, no recording)" : audio ? "timing from " + audio : "timing from word times"} · ${timing.duration.toFixed(2)} s`);
+    for (const c of timing.cues) console.log(`${f(c.start)} – ${f(c.end)}  ${c.text}`);
+    if (timing.words?.length) { console.log("\nwords:"); let line = ""; for (const w of timing.words) { const s = `${w[0]} ${w[1].toFixed(2)}`; if ((line + s).length > 100) { console.log("  " + line.trim()); line = ""; } line += s + "   "; } if (line) console.log("  " + line.trim()); }
+    process.exit(0);
+  }
   // A video without narration is exactly as long as asked; a narrated one runs 1.5 s past the last word.
   const tail = text?.trim() || audio ? 1.5 : 0;
   const mode = o["--lint"] ? "lint" : frames ? "frames" : o["--preview"] ? "preview" : "video";
