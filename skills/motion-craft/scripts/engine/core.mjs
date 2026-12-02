@@ -108,6 +108,8 @@ for (const o of scene) if (["photo", "frame", "disc"].includes(o.type)) {
 }
 // The depth map file (depth: { src }) is embedded too.
 for (const o of scene) if (o.depth?.src) { const file = asset(o, o.depth.src, "depth.src"); images[file] ??= `data:${mimeOf(file)};base64,${readFileSync(file).toString("base64")}`; o.depth.img = file; }
+// An image used as a drawing tool (pen: { src }) is embedded too.
+for (const o of scene) if (o.pen?.src) { const file = asset(o, o.pen.src, "pen.src"); images[file] ??= `data:${mimeOf(file)};base64,${readFileSync(file).toString("base64")}`; o.pen.img = file; }
 for (const o of scene) if (o.type === "image") {
   const file = asset(o, o.src);
   const ext = file.split(".").pop().toLowerCase();
@@ -178,7 +180,7 @@ await page.evaluate(async () => {
   // Decode photos ahead of time, write their sizes into the scene, attach their nodes once (so the first frames are not blank).
   const dims = {};
   await Promise.all(Object.entries(window.MK_IMAGES).map(async ([k, href]) => { const i = new Image(); i.src = href; await i.decode(); dims[k] = [i.naturalWidth, i.naturalHeight]; }));
-  for (const o of window.MK_SCENE) if (o.img) o.size = dims[o.img];
+  for (const o of window.MK_SCENE) { if (o.img) o.size = dims[o.img]; if (o.pen?.img) o.pen.natural = dims[o.pen.img]; }
   for (const o of window.MK_SCENE) if (o.img) { window.renderAt(((o.show?.[0] ?? 0) + Math.min(o.show?.[1] ?? 1e9, (o.show?.[0] ?? 0) + 2)) / 2); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); }
   await new Promise((r) => setTimeout(r, 600));
 });

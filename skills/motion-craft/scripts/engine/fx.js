@@ -732,7 +732,7 @@
   }
 
   // ── Drawing tool at the tip of a line ─────────────────────────────────────────────────────
-  // `pen: true` (or "pen", "marker", "hand") on a path, poly, curve, route or mark: while the line is being drawn, a tool rides
+  // `pen: true` (or "pen", "marker", or { src, tip } for an image of your own) on a path, poly, curve, route or mark: while the line is being drawn, a tool rides
   // on its tip, as if it were drawing the line. It appears when the line starts and leaves when it is complete.
   // The pen leans to the upper right by default; `penAngle` (degrees) turns it, `penSize` scales it.
   const PEN_TYPES = new Set(["path", "poly", "curve", "route", "mark"]);
@@ -740,27 +740,27 @@
     const n = g.querySelector("path"); if (!n) return;
     const p = o.__drawP ?? (o.draw === undefined ? 1 : clamp(val(o.draw, t)));
     if (!(p > 0.002 && p < 0.998)) return;
-    const L = n.getTotalLength(), pt = n.getPointAtLength(L * p), kind = o.pen === true ? "pen" : o.pen, k = (o.penSize ?? 1) * (Math.max(W, H) / 1280);
-    const fade = Math.min(1, p * 12, (1 - p) * 12), wob = 3 * Math.sin(t * 9), tool = el("g", { transform: `translate(${pt.x.toFixed(2)} ${pt.y.toFixed(2)}) scale(${k}) rotate(${(o.penAngle ?? 35) + wob})`, opacity: fade.toFixed(3), filter: "url(#mkshadow)" }, g);
-    const stroke = n.getAttribute("stroke") ?? C.ink;
+    const L = n.getTotalLength(), pt = n.getPointAtLength(L * p), P = typeof o.pen === "object" ? o.pen : {}, kind = o.pen === true ? "pen" : P.src ? "image" : (P.kind ?? o.pen), k = (o.penSize ?? P.scale ?? 1) * (Math.max(W, H) / 1280);
+    const fade = Math.min(1, p * 12, (1 - p) * 12), wob = 3 * Math.sin(t * 9), stroke = n.getAttribute("stroke") ?? C.ink;
+    if (kind === "image") {
+      // Your own tool: a picture of a hand holding a pen, a brush, a piece of chalk. `tip` is where the drawing point is in the
+      // picture (0–1 from its top-left corner); the picture is placed so that point rides on the line, in its own orientation.
+      const [iw, ih] = P.natural ?? [1, 1], w = (P.w ?? 320) * k, h = (w * ih) / iw, [u, v] = P.tip ?? [0, 1];
+      const tool = el("g", { transform: `translate(${pt.x.toFixed(2)} ${pt.y.toFixed(2)}) rotate(${(P.angle ?? 0) + (P.wobble === false ? 0 : wob * 0.5)})`, opacity: fade.toFixed(3), filter: P.shadow === false ? null : "url(#mkshadow)" }, g);
+      el("image", { href: window.MK_IMAGES[P.img], x: -u * w, y: -v * h, width: w, height: h, preserveAspectRatio: "none" }, tool);
+      return;
+    }
+    const tool = el("g", { transform: `translate(${pt.x.toFixed(2)} ${pt.y.toFixed(2)}) scale(${k}) rotate(${(o.penAngle ?? 35) + wob})`, opacity: fade.toFixed(3), filter: "url(#mkshadow)" }, g);
     if (kind === "marker") {
       // A felt marker: chisel tip in the line's color, wide barrel.
       el("path", { d: "M-7,-22 L7,-22 L4,0 L-4,0 Z", fill: stroke }, tool);
       el("rect", { x: -13, y: -128, width: 26, height: 108, rx: 9, fill: "#F4F1EA", stroke: "#1E2A4A", "stroke-width": 2 }, tool);
       el("rect", { x: -13, y: -128, width: 26, height: 24, rx: 9, fill: stroke }, tool);
-    } else {
-      el("rect", { x: -6, y: -112, width: 12, height: 94, rx: 5, fill: "#2B3557" }, tool);
-      el("rect", { x: -6, y: -112, width: 12, height: 18, rx: 5, fill: stroke }, tool);
+    } else if (kind === "pen") {
+      el("rect", { x: -6, y: -122, width: 12, height: 104, rx: 5, fill: "#2B3557" }, tool);
+      el("rect", { x: -6, y: -122, width: 12, height: 18, rx: 5, fill: stroke }, tool);
       el("path", { d: "M-6,-18 L6,-18 L0,0 Z", fill: "#E9DCC0", stroke: "#2B3557", "stroke-width": 2 }, tool);
-      if (kind === "hand") {
-        // A hand holding the pen: a sleeve and a fist around the barrel, drawn in the pen's own frame so it turns with it.
-        const skin = o.skin ?? "#F1C9A5", line = "#B98A66";
-        el("path", { d: "M10,-150 L64,-150 L58,-96 L18,-92 Z", fill: o.sleeve ?? "#3A4A7A" }, tool);
-        el("path", { d: "M-20,-62 C-24,-84 -10,-100 12,-102 L52,-100 C70,-96 74,-74 66,-58 C58,-42 36,-34 14,-36 C-2,-38 -16,-46 -20,-62 Z", fill: skin, stroke: line, "stroke-width": 2.5, "stroke-linejoin": "round" }, tool);
-        el("path", { d: "M-16,-58 C-6,-66 8,-66 18,-58 M-8,-46 C4,-54 18,-52 28,-44", fill: "none", stroke: line, "stroke-width": 2.5, "stroke-linecap": "round" }, tool);
-        el("path", { d: "M-22,-60 C-30,-52 -26,-38 -12,-36 C0,-34 8,-42 6,-52", fill: skin, stroke: line, "stroke-width": 2.5, "stroke-linejoin": "round" }, tool);
-      } else if (kind !== "pen") throw new Error(`unknown pen: "${kind}" (available: pen, marker, hand)`);
-    }
+    } else throw new Error(`unknown pen: "${kind}" (available: pen, marker, or { src, tip } for your own image)`);
   }
   // pointer: a pointing finger or a mouse cursor whose tip sits at (x, y). { x, y (keyframes) or on, u, v; kind: "finger" | "cursor";
   // size; color; tap: [t, …] }. At each tap time the pointer presses down briefly and a ring spreads from its tip.

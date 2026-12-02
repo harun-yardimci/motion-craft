@@ -36,7 +36,7 @@ A sentence, a source, maybe a portrait. Often no narration.
 
 ## 5. Data stories and lessons
 One chart at a time, explained by the voice.
-- **Whiteboard feel:** lines and marks drawn with `pen: true` or `pen: "hand"`, `write` for handwriting, `sketch: true` in the `build` result for a slight hand-drawn wobble.
+- **Whiteboard feel:** lines and marks drawn with `pen: true`, `pen: "marker"` or your own hand picture (`pen: { src, tip }`), `write` for handwriting, `sketch: true` in the `build` result for a slight hand-drawn wobble.
 - **Carry it with:** `bars` (growing columns or rows), `counter`, `plane` with `curves` and `dots`, `numberline`, `grid`, `arc` (angles, pie wedges), `route` on a plain background, `write` for hand-written notes, `spotlight` to isolate a part.
 - **Theme:** `calm` or `technical`.
 - **Pattern:** the value appears when the narration says it; highlight one bar, not all.

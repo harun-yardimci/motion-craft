@@ -8,7 +8,7 @@ sheet() { node "$M" "$EX/$1.mjs" --frames "$2" --out "$TMP" >/dev/null; "$FF" -v
 
 # Animated: the intro (hero), a vertical short, an app walkthrough.
 for s in intro short-video app-walkthrough; do node "$M" "$EX/$s.mjs" --workers 4 --out "$TMP" >/dev/null 2>&1; done
-gif "$TMP/intro.mp4" "$A/hero.gif" 720 "" 12 48
+gif "$TMP/intro.mp4" "$A/hero.gif" 720 "" 12 96
 gif "$TMP/short-video.mp4" "$A/short.gif" 300
 gif "$TMP/app-walkthrough.mp4" "$A/app.gif" 300 "" 12 48
 

@@ -7,7 +7,7 @@ export function build(T, kit) {
   const cardX = [70, 470, 870], cw = 340, cy = 230, ch = 330;
   const head = (i, text) => ({ type: "text", text, x: cardX[i] + 4, y: cy - 34, size: 26, weight: 800, color: C.accent, show: [t2, t3], in: { fx: "rise", delay: 0.15 + i * 0.9 } });
   const card = (i, fill, extra = {}) => ({ type: "rect", x: cardX[i], y: cy, w: cw, h: ch, rx: 22, fill, stroke: "none", shadow: true, show: [t2, t3], in: { fx: "rise", delay: 0.15 + i * 0.9 }, ...extra });
-  const code = (n, text, color) => ({ type: "text", text, x: cardX[1] + 26, y: cy + 62 + n * 52, size: 22, weight: 500, font: font.mono, color, show: [t2 + 1.4 + n * 0.22, t3], in: "slideRight" });
+  const code = (n, text, color) => ({ type: "text", text, x: cardX[1] + 26, y: cy + 62 + n * 52, size: 18.5, weight: 500, font: font.mono, color, show: [t2 + 1.4 + n * 0.22, t3], in: "slideRight" });
   const chip = (i, text) => ({ type: "chip", text, x: [250, 640, 1030][i % 3], y: 300 + Math.floor(i / 3) * 104, anchor: "middle", size: 30, fill: i === 1 || i === 3 ? C.accent : C.chip, color: i === 1 || i === 3 ? "#111" : "#fff", show: [t3 + 0.5 + i * 0.16, end], in: "pop" });
   return {
     transitions: [{ at: t2, type: "push" }, { at: t3, type: "wipe" }],
@@ -25,7 +25,7 @@ export function build(T, kit) {
       code(0, 'const t2 = T("Every cut")', "#FFC94A"), code(1, '{ type: "photo", … }', "#8FDB8A"), code(2, '{ type: "caption" }', "#8FDB8A"), code(3, 'transitions: [{ at: t2 }]', "#B79CFF"), code(4, "lint · frames · render", C.soft),
       { type: "arrow", x1: cardX[1] + cw + 14, y1: cy + ch / 2, x2: cardX[2] - 14, y2: cy + ch / 2, stroke: C.soft, width: 5, show: [t2 + 1.9, t3], in: "slideRight" },
       head(2, "3  You get an MP4"), card(2, "#152048"),
-      { type: "bars", x: cardX[2] + 40, y: cy + 46, w: cw - 80, h: 170, size: 15, color: C.soft, at: t2 + 2.3, step: 0.1, show: [t2 + 2.2, t3], data: [{ label: "Q1", value: 3 }, { label: "Q2", value: 7, color: C.accent }, { label: "Q3", value: 5 }, { label: "Q4", value: 9, color: C.purple }] },
+      { type: "bars", x: cardX[2] + 34, y: cy + 46, w: cw - 124, h: 170, size: 15, color: C.soft, at: t2 + 2.3, step: 0.1, show: [t2 + 2.2, t3], data: [{ label: "Q1", value: 3 }, { label: "Q2", value: 7, color: C.accent }, { label: "Q3", value: 5 }, { label: "Q4", value: 9, color: C.purple }] },
       { type: "chip", text: "where the voice", x: cardX[2] + cw / 2, y: cy + 276, anchor: "middle", size: 22, fill: C.accent, color: "#111", show: [t2 + 2.7, t3], in: "pop" },
       { type: "icon", name: "play", x: cardX[2] + cw - 46, y: cy + 46, size: 30, color: "#fff", badgeFill: "#2A3A66", show: [t2 + 2.4, t3], in: "pop" },
       // 3 · what it makes
