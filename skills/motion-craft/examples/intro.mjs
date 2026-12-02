@@ -5,7 +5,7 @@ export const narration = { duration: 11.5 };
 export function build(T, kit) {
   const { C, W, H, font } = kit, t2 = 3.2, t3 = 7.6, end = 1e9;
   const cardX = [70, 470, 870], cw = 340, cy = 230, ch = 330;
-  const head = (i, text) => ({ type: "text", text, x: cardX[i] + 4, y: cy - 34, size: 26, weight: 800, color: C.accent, show: [t2, t3], in: { fx: "rise", delay: 0.15 + i * 0.9 } });
+  const head = (i, text) => ({ type: "text", text, x: cardX[i] + 4, y: cy - 34, size: 26, weight: 800, font: font.sans, color: C.accent, show: [t2, t3], in: { fx: "rise", delay: 0.15 + i * 0.9 } });
   const card = (i, fill, extra = {}) => ({ type: "rect", x: cardX[i], y: cy, w: cw, h: ch, rx: 22, fill, stroke: "none", shadow: true, show: [t2, t3], in: { fx: "rise", delay: 0.15 + i * 0.9 }, ...extra });
   const code = (n, text, color) => ({ type: "text", text, x: cardX[1] + 26, y: cy + 62 + n * 52, size: 18.5, weight: 500, font: font.mono, color, show: [t2 + 1.4 + n * 0.22, t3], in: "slideRight" });
   const chip = (i, text) => ({ type: "chip", text, x: [250, 640, 1030][i % 3], y: 300 + Math.floor(i / 3) * 104, anchor: "middle", size: 30, fill: i === 1 || i === 3 ? C.accent : C.chip, color: i === 1 || i === 3 ? "#111" : "#fff", show: [t3 + 0.5 + i * 0.16, end], in: "pop" });

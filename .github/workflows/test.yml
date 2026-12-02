@@ -25,9 +25,11 @@ jobs:
         run: npm test
       - name: Lint every example
         run: |
-          set -e
-          for f in ../examples/*.mjs; do echo "== $f"; node motion.mjs "$f" --lint; done
+          fail=0
+          for f in ../examples/*.mjs; do echo "== $f"; node motion.mjs "$f" --lint || fail=1; done
+          exit $fail
       - name: Contact sheets and one render
+        if: always()
         run: |
           set -e
           for f in showcase short-video math-equation screen-tour screen-recording app-walkthrough; do node motion.mjs ../examples/$f.mjs --frames 1,4,8 --out ../../../ci-out; done
