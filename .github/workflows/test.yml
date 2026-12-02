@@ -1,0 +1,38 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: skills/motion-craft/scripts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: skills/motion-craft/scripts/package-lock.json
+      - name: Install (FFmpeg and fonts come from npm; Chrome is the runner's own)
+        run: npm ci
+      - name: Unit tests (the visual record is macOS-only and is skipped here)
+        run: npm test
+      - name: Lint every example
+        run: |
+          set -e
+          for f in ../examples/*.mjs; do echo "== $f"; node motion.mjs "$f" --lint; done
+      - name: Contact sheets and one render
+        run: |
+          set -e
+          for f in showcase short-video math-equation screen-tour screen-recording app-walkthrough; do node motion.mjs ../examples/$f.mjs --frames 1,4,8 --out ../../../ci-out; done
+          node motion.mjs ../examples/data-story.mjs --workers 2 --out ../../../ci-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-frames
+          path: ci-out/*.png
+          if-no-files-found: warn

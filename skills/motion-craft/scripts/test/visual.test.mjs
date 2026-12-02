@@ -22,7 +22,10 @@ const CASES = [
 ];
 const saved = existsSync(golden) ? JSON.parse(readFileSync(golden, "utf8")) : {}, now = {};
 
-test("sample scenes draw the same as the saved record", { timeout: 180000 }, async (t) => {
+// The record holds this repository's reference machine (macOS fonts). Elsewhere, such as CI on Linux, the same scenes are
+// still rendered and linted by the workflow, but the hashes are not compared unless MK_VISUAL=1.
+const skipHere = process.env.CI && process.env.MK_VISUAL !== "1";
+test("sample scenes draw the same as the saved record", { timeout: 180000, skip: skipHere ? "reference record is for macOS fonts (set MK_VISUAL=1 to compare)" : false }, async (t) => {
   for (const [name, frames, opt] of CASES) {
     const specPath = fileURLToPath(new URL(`../../examples/${name}.mjs`, import.meta.url)), spec = await import(pathToFileURL(specPath)), n = spec.narration ?? {};
     let r;
