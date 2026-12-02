@@ -638,6 +638,7 @@
     if ((o.dim || o.defocus) && kd > 0.002) {
       const bg = document.createElementNS(NS, "g"); bg.setAttribute("opacity", g.getAttribute("opacity")); g.parentNode.insertBefore(bg, g);
       const shape = (attrs, parent) => src.type === "disc" ? el("circle", { cx: val(src.x, t), cy: val(src.y, t), r: val(src.r, t), ...attrs }, parent)
+        : src.type === "screen" ? (() => { const V = screenView(src, t); return el("rect", { x: V.vx, y: V.vy, width: V.vw, height: V.vh, ...attrs }, parent); })()
         : src.type === "frame" ? el("rect", { x: val(src.x, t), y: val(src.y, t), width: val(src.w, t), height: val(src.h, t), rx: src.rx ?? 18, ...attrs }, parent)
         : el("rect", { x: 0, y: 0, width: W, height: H, ...attrs }, parent);
       // defocus: the source's own image node is blurred (texts on top of it stay sharp). So that the blur does not make the image's edge transparent,
@@ -670,6 +671,76 @@
     }
   };
 
+
+  // ── Screen: a camera over a screenshot ────────────────────────────────────────────────────
+  // screen: a screenshot of an app or a web page shown through a viewport, with a camera that zooms into regions, moves from
+  // one to the next and scrolls. { src, x, y, w, h (the viewport; default: the whole canvas with a margin), chrome: "browser" |
+  // "phone" | "none", url, shots: [[t, shot, duration, easing], …], angle: { x, y } }.
+  // A shot is "full" (the page fitted to the viewport's width, from the top), { scroll: v } (same width, scrolled so that v
+  // (0–1 of the page height) is at the centre), { u, v, w, h } (a region of the image, 0–1, fitted into the viewport) or
+  // { u, v, zoom } (centre and magnification relative to "full"). Add highlight: true to a shot to outline its region and
+  // dim the rest once the camera has arrived. Pins, spotlights, pointers and focus cards can be locked to it with on / u / v.
+  function screenView(o, t) {
+    const pad = o.w === undefined ? Math.round(Math.min(W, H) * 0.07) : 0, bar = o.chrome === "browser" ? Math.round((o.barH ?? 46) * (Math.max(W, H) / 1280)) : 0;
+    const fx0 = val(o.x ?? pad, t), fy0 = val(o.y ?? pad, t), fw = val(o.w ?? W - 2 * pad, t), fh = val(o.h ?? H - 2 * pad, t);
+    return { fx: fx0, fy: fy0, fw, fh, bar, vx: fx0, vy: fy0 + bar, vw: fw, vh: fh - bar };
+  }
+  // Camera state for one shot: [centre x, centre y (image px), scale (canvas px per image px), region or null].
+  function shotState(o, V, shot) {
+    const [iw, ih] = o.size, base = V.vw / iw, s0 = typeof shot === "string" ? {} : shot;
+    let cx = iw / 2, cy = V.vh / 2 / base, sc = base, region = null;
+    if (shot !== "full") {
+      if (s0.w !== undefined && s0.h !== undefined) { region = [s0.u * iw, s0.v * ih, s0.w * iw, s0.h * ih]; sc = Math.min(V.vw / region[2], V.vh / region[3]) * (s0.fit ?? 0.86); cx = region[0] + region[2] / 2; cy = region[1] + region[3] / 2; }
+      else if (s0.scroll !== undefined) cy = s0.scroll * ih;
+      else { sc = base * (s0.zoom ?? 1); cx = (s0.u ?? 0.5) * iw; cy = (s0.v ?? 0.5) * ih; }
+    }
+    // Keep the view inside the page where the page is larger than the view.
+    const hw = V.vw / 2 / sc, hh = V.vh / 2 / sc;
+    cx = iw > 2 * hw ? clamp(cx, hw, iw - hw) : iw / 2; cy = ih > 2 * hh ? clamp(cy, hh, ih - hh) : ih / 2;
+    return [cx, cy, sc, region];
+  }
+  function screenCam(o, t, V) {
+    const K = o.shots ?? [[0, "full"]]; let i = 0; while (i + 1 < K.length && t >= K[i + 1][0]) i++;
+    const b = shotState(o, V, K[i][1]), dur = K[i][2] ?? 1, k = i > 0 ? clamp((t - K[i][0]) / dur) : 1;
+    if (k >= 1) return { cx: b[0], cy: b[1], sc: b[2], region: b[3], shot: K[i][1], settle: i > 0 ? clamp((t - K[i][0] - dur) / 0.3) : clamp((t - K[i][0]) / 0.3), leave: i + 1 < K.length ? clamp((K[i + 1][0] - t) / 0.25) : 1 };
+    const a = shotState(o, V, K[i - 1][1]), e = ez(K[i][3], "inOutCubic")(k);
+    // Zoom is interpolated in log space so the move feels even; the centre moves in screen terms.
+    return { cx: a[0] + (b[0] - a[0]) * e, cy: a[1] + (b[1] - a[1]) * e, sc: Math.exp(Math.log(a[2]) + (Math.log(b[2]) - Math.log(a[2])) * e), region: null, shot: null, settle: 0, leave: 1 };
+  }
+  const screenAngle = (o, t) => { const ax = val(o.angle?.x ?? 0, t), ay = val(o.angle?.y ?? 0, t); return ax || ay ? [ax, ay] : null; };
+  MK.screenPoint = (o, u, v, t) => {
+    const V = screenView(o, t), c = screenCam(o, t, V), [iw, ih] = o.size;
+    return [V.vx + V.vw / 2 + (u * iw - c.cx) * c.sc, V.vy + V.vh / 2 + (v * ih - c.cy) * c.sc];
+  };
+  draw.screen = (o, t, g) => {
+    const V = screenView(o, t), c = screenCam(o, t, V), [iw, ih] = o.size, id = `mksc${uid++}`, k = Math.max(W, H) / 1280, rx = o.rx ?? (o.chrome === "phone" ? 44 * k : 14 * k), ang = screenAngle(o, t);
+    // An angled view: the browser renders a parallel projection of the 3D turn (no vanishing point), which reads as a tilted screen.
+    const body = el("g", ang ? { style: `transform-origin:${V.fx + V.fw / 2}px ${V.fy + V.fh / 2}px;transform:perspective(${Math.round(Math.max(W, H) * 1.4)}px) rotateY(${ang[1]}deg) rotateX(${ang[0]}deg)` } : {}, g);
+    if (o.chrome === "phone") { const b = 16 * k; el("rect", { x: V.fx - b, y: V.fy - b, width: V.fw + 2 * b, height: V.fh + 2 * b, rx: rx + b, fill: o.frameColor ?? "#1F2937", filter: "url(#mkshadow)" }, body); }
+    else el("rect", { x: V.fx, y: V.fy, width: V.fw, height: V.fh, rx, fill: o.fill ?? "#FFFFFF", filter: o.shadow === false ? null : "url(#mkshadow)" }, body);
+    const defs = el("defs", {}, body);
+    el("rect", { x: V.fx, y: V.fy, width: V.fw, height: V.fh, rx }, el("clipPath", { id }, defs));
+    const win = el("g", { "clip-path": `url(#${id})` }, body), view = el("g", {}, win);
+    el("rect", { x: V.vx, y: V.vy, width: V.vw, height: V.vh }, el("clipPath", { id: id + "v" }, defs)); view.setAttribute("clip-path", `url(#${id}v)`);
+    el("rect", { x: V.vx, y: V.vy, width: V.vw, height: V.vh, fill: o.pageColor ?? "#FFFFFF" }, view);
+    const n = (o.__node ??= el("image", { href: window.MK_IMAGES[o.img], preserveAspectRatio: "none" }, document.createElementNS(NS, "g")));
+    n.setAttribute("x", V.vx + V.vw / 2 - c.cx * c.sc); n.setAttribute("y", V.vy + V.vh / 2 - c.cy * c.sc); n.setAttribute("width", iw * c.sc); n.setAttribute("height", ih * c.sc); view.appendChild(n);
+    // Highlight: once the camera has settled on a region, the rest dims and the region gets an outline.
+    const hl = typeof c.shot === "object" && c.shot?.highlight && c.region ? Math.min(c.settle, c.leave) : 0;
+    if (hl > 0.01) {
+      const [rx0, ry0, rw, rh] = c.region, hx = V.vx + V.vw / 2 + (rx0 - c.cx) * c.sc, hy = V.vy + V.vh / 2 + (ry0 - c.cy) * c.sc, hw = rw * c.sc, hh = rh * c.sc, r2 = 10 * k, col = c.shot.highlight === true ? (o.accent ?? C.accent ?? C.red) : c.shot.highlight;
+      el("path", { d: `M${V.vx},${V.vy} h${V.vw} v${V.vh} h${-V.vw} Z M${hx},${hy} v${hh} h${hw} v${-hh} Z`, fill: "#0A0D18", "fill-opacity": ((c.shot.dim ?? 0.35) * hl).toFixed(3), "fill-rule": "evenodd" }, view);
+      el("rect", { x: hx, y: hy, width: hw, height: hh, rx: r2, fill: "none", stroke: col, "stroke-width": 4 * k, opacity: hl.toFixed(3) }, view);
+    }
+    if (o.chrome === "browser") {
+      const b = V.bar; el("rect", { x: V.fx, y: V.fy, width: V.fw, height: b, fill: o.barColor ?? "#E9EBF0" }, win);
+      ["#FF5F57", "#FEBC2E", "#28C840"].forEach((col, i) => el("circle", { cx: V.fx + b * 0.5 + i * b * 0.42, cy: V.fy + b / 2, r: b * 0.13, fill: col }, win));
+      el("rect", { x: V.fx + b * 2.1, y: V.fy + b * 0.2, width: V.fw - b * 4.2, height: b * 0.6, rx: b * 0.3, fill: "#FFFFFF" }, win);
+      if (o.url) tnode({ x: V.fx + b * 2.6, y: V.fy + b / 2, "font-size": b * 0.36, "font-weight": 500, fill: "#5B6478", "dominant-baseline": "central" }, o.url, win);
+      el("line", { x1: V.fx, y1: V.fy + b, x2: V.fx + V.fw, y2: V.fy + b, stroke: "#D5D9E2", "stroke-width": 1 }, win);
+    }
+    if (o.credit) { const cr = el("text", { x: W - 20, y: o.creditY ?? H - 16, "font-size": o.creditSize ?? 15, "font-weight": 500, fill: "#fff", "fill-opacity": 0.92, "text-anchor": "end", stroke: "#050914", "stroke-opacity": 0.85, "stroke-width": 4, "paint-order": "stroke", "data-mk-credit": 1 }, g); cr.textContent = o.credit; }
+  };
 
   // ── Formulas ──────────────────────────────────────────────────────────────────────────────
   // formula: typeset mathematics. { tex: "\\frac{a}{b}", x, y, size, color, anchor } or, for a derivation,
