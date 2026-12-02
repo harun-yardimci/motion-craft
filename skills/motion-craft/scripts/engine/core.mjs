@@ -157,7 +157,8 @@ mkdirSync(outDir, { recursive: true });
 const js = (v) => JSON.stringify(v).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 const look = lookOf(lookArg ?? extras.look, theme), bg = extras.bg ?? theme?.colors.bg ?? null;
 // Extra fonts: only a family named in the scene or the theme is embedded.
-const used = JSON.stringify([scene, theme?.fonts ?? {}]);
+// price and ticker default to the bundled sans (tabular figures), so it is embedded for them even when no font is named.
+const used = JSON.stringify([scene, theme?.fonts ?? {}]) + (scene.some((o) => (o.type === "price" || o.type === "ticker") && !o.font) ? '"MKSans"' : "");
 const extraFonts = Object.entries(FONTS).filter(([fam]) => used.includes(`"${fam}"`)).flatMap(([fam, [pk, file, wts]]) => ["latin", "latin-ext"].flatMap((sub) => wts.map((wt) =>
   `@font-face { font-family: ${fam}; font-weight: ${wt}; src: url(data:font/woff2;base64,${readFileSync(join(pkg(pk), "files", `${file}-${sub}-${wt}-normal.woff2`)).toString("base64")}); unicode-range: ${sub === "latin" ? LATIN : LATIN_EXT}; }`)));
 // In the old range "ı" (U+0131) fell into the latin-ext file, but that letter lives in the latin file: in the handwriting font it came from a different font.

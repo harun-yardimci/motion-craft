@@ -41,6 +41,7 @@ One chart at a time, explained by the voice.
 - **Theme:** `calm` or `technical`.
 - **Pattern:** the value appears when the narration says it; highlight one bar, not all.
 - Example: `examples/data-story.mjs`.
+- **Prices and markets:** `price` (rolling digits, green or red with the change, a small line of the day) and `ticker` (a scrolling tape). Example: `examples/price-ticker.mjs`.
 - **Not yet:** `bars` does not draw negative values; no line, area, scatter or stacked charts as elements (draw simple ones with `plane` curves or `path`); no automatic axis labels or legends; `arc` cannot draw a full 360° circle in one piece.
 
 ## 6. Math explainers

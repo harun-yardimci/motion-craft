@@ -18,6 +18,7 @@
 | *"Make a vertical short with word-by-word captions."* | A 9:16 video with a hook headline and captions that highlight the spoken word |
 | *"Quote card, 8 seconds, newspaper style."* | A typographic card that fits any sentence, with the key word marked |
 | *"Explain these four numbers."* | A chart that fills in as the voice names each value, with a pen circling the one that matters |
+| *"Show the stock's day, up on the news and down on the rumor."* | A price whose digits roll, green or red with the change, a small line of the day and a ticker tape |
 | *"Solve 2x + 3 = 11 step by step."* | A typeset equation that turns into the next line as the voice explains each step, checked on a number line |
 | *"Give a tour of this landing page screenshot."* | A camera that zooms into the headline, moves to the next region, scrolls down and outlines what the voice is talking about |
 | *"Walk through these app screens."* | A finger taps, a card grows into the next screen, a sheet rises, tabs change |
@@ -163,6 +164,20 @@ The sentence is wrapped and shrunk until it fits, so any quote can be dropped in
 
 The data story above: bars that arrive as each place is named, a counter, a pen that circles a value and a handwritten note. Also available: `plane` with curves and points, `numberline`, `grid`, `arc`, `table`. Source: [`data-story.mjs`](skills/motion-craft/examples/data-story.mjs).
 
+> *"Show the stock's day: up on the results, down on the rumor, back by the close."*
+
+<p align="center">
+  <img src="assets/price.gif" alt="A price display: $124.10 rolls up like an odometer to $131.45 in green with an up arrow and +5.9%, slides down to $119.20 in red, and recovers to $126.90, while a small line draws the day's path beside it and a ticker tape of other symbols scrolls underneath" width="80%">
+</p>
+
+```js
+{ type: "price", prefix: "$", decimals: 2, label: "ACME", spark: { w: 460, h: 170 },
+  values: [[0, 124.1], [T("Strong results") + 0.8, 131.45, 2.2], [T("Then a rumor") + 0.9, 119.2, 2.0], [T("By the close") + 0.6, 126.9, 1.8]] },
+{ type: "ticker", y: 640, items: [{ label: "GLOBEX", value: 88.12, change: -1.04 }, …] }
+```
+
+Digits roll like an odometer, the color and arrow follow the direction, the change shows in points and percent, and a small line draws the price so far. The company and the numbers are made up. Source: [`price-ticker.mjs`](skills/motion-craft/examples/price-ticker.mjs).
+
 ### 5. Math explainers
 
 > *"Solve 2x + 3 = 11 step by step and check the answer."*
@@ -295,6 +310,7 @@ Everything the agent can reach for. `node scripts/motion.mjs --list` prints the 
 | **Text** | `text`, `kinetic` (word, letter or line; fits a box; follows the voice), `caption` (four word-level looks), `write` (handwriting with a pen), `counter` |
 | **Mathematics** | `formula` (LaTeX, step-by-step derivations), `plane` with tangents, areas and riding points, `numberline` with jumps, `point`, `segment`, `angle`, `vector`, `table` |
 | **Charts and diagrams** | `bars`, `plane` (curves, points), `numberline`, `grid`, `arc`, `route` |
+| **Prices** | `price` (rolling digits, green or red with the change, a small line of the day), `ticker` (a scrolling tape) |
 | **Drawing** | `rect`, `circle`, `poly`, `path` (with shape `tween`), `curve`, `arrow`, `icon` (1,500 Phosphor icons), `cross` |
 | **Emphasis** | `mark` (underline, circle, box, strike, highlight, hand-drawn), `burst`, `particles` (dust, snow, rain, embers, confetti, bokeh) |
 | **Pointers and tools** | `pointer` (finger or cursor that taps), `pen` on any drawn line (pen, marker, or your own picture of a hand) |
@@ -326,7 +342,7 @@ What the toolbox does **not** have yet is written down too, per style, in [style
 | **Preview** | `--preview` | Timing against the voice, pacing, transitions in motion. Plays in the browser with narration and music; the timeline shows sentences, transitions, beats and effects; arrow keys step by frame or by sentence; `G` shows the safe area |
 | **Lint** | `--lint` | Text off the canvas, overlapping text, text hidden under a focus card, empty stretches over three seconds. Exit code 1 on issues |
 | **Contact sheet** | `--frames 3,8,13` | Composition, crops, legibility: what lint cannot see. One frame per scene and one in the middle of each transition; looked at again after every fix |
-| **Regression** | `npm test` | For the engine itself: the SVG of 132 moments across the fifteen example scenes is compared with a record, so a change cannot silently alter existing videos |
+| **Regression** | `npm test` | For the engine itself: the SVG of 137 moments across the sixteen example scenes is compared with a record, so a change cannot silently alter existing videos |
 
 Lint output looks like this:
 
@@ -454,7 +470,7 @@ node scripts/motion.mjs --help                                   # every option
 
 The engine is also a library: `import { run, timingOf } from "./scripts/engine/index.mjs"`.
 
-**Tests.** `cd skills/motion-craft/scripts && npm test` runs the unit tests and a visual regression test that compares a hash of the SVG at 132 moments across the examples with `test/golden.json`. The record depends on the machine's fonts; after an intentional drawing change run `MK_GOLDEN=write npm test`.
+**Tests.** `cd skills/motion-craft/scripts && npm test` runs the unit tests and a visual regression test that compares a hash of the SVG at 137 moments across the examples with `test/golden.json`. The record depends on the machine's fonts; after an intentional drawing change run `MK_GOLDEN=write npm test`.
 
 ---
 
@@ -470,7 +486,7 @@ skills/motion-craft/
     engine/                runtime.js and fx.js (drawing, in the browser), core.mjs (capture and encode),
                            timing.mjs, audio.mjs, themes.mjs, preview.js
     test/                  unit tests and visual regression
-  examples/                fifteen scenes with their images and a music loop
+  examples/                sixteen scenes with their images and a music loop
 assets/                    images in this README, all rendered by the engine (sh assets/build.sh)
 docs/                      Codex and Gemini CLI setup
 .claude-plugin/ .codex-plugin/ .agents/ gemini-extension.json   plugin manifests

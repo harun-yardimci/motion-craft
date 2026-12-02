@@ -5,6 +5,7 @@
 - **Word times from any recording:** with `--audio` and no `--words`, the CLI matches the recording's pauses to the breaks in the text and spreads each phrase's words by length (`wordsFromAudio`). Phrase starts are exact to a few milliseconds when the speaker pauses at punctuation; captions, `sync` and `T.w` now work with a plain recording.
 - **Subtitles:** long sentences are cut into balanced pieces, so no chunk is left with a single word.
 - **`video`:** a clip (a screen recording, a product shot) plays inside a box, a browser frame or a phone frame. `start` sets when playback begins on the narration, `from` and `rate` trim and speed it, `hold` decides what stays after the end, `audio: true` mixes its sound in. Frames are decoded by FFmpeg at the render frame rate. Example: `screen-recording.mjs`.
+- **`price` and `ticker`:** a price with digits that roll like an odometer, green or red with the change in points and percent, a glow when it moves and a small line of the day; and a scrolling tape of symbols. Example: `price-ticker.mjs`.
 - **`--timing`** prints when every sentence and word is spoken (estimated in a draft) and stops.
 - **On-screen captions** in new scenes (compat 1.3) are cut into balanced chunks, so a sentence never ends on a lone word; older scenes keep the earlier split.
 - `plane` takes `tickSize`; a point readout uses `(x, y)` in English and `(x; y)` where the decimal mark is a comma.

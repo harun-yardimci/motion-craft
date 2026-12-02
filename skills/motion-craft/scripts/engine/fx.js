@@ -686,6 +686,106 @@
   };
 
 
+  // ── Prices: a digital price with rolling digits, and a ticker tape ────────────────────────
+  // price: { values: [[t0, 100], [t1, 104.5, duration, easing], …] (or value: a number), x, y, size, decimals, prefix, suffix,
+  // label, base (reference for the change; default the first value), roll (digits roll like an odometer; default true),
+  // flash (a green or red glow when the price moves; default true), change: "both" | "abs" | "pct" | false,
+  // spark: true | { w, h } (a small line of the price so far), up, down (colors), font, anchor }.
+  // (x, y) is the left end of the price's baseline row unless anchor is "middle" or "end".
+  const priceKeys = (o) => (Array.isArray(o.values) ? o.values : [[o.show?.[0] ?? 0, o.value ?? 0]]);
+  function priceAt(o, t) { return val(priceKeys(o), t, o.dur ?? 0.8); }
+  // The digits of |v| with `d` decimals, each as a continuous wheel position (odometer: a digit turns over only while the
+  // digit to its right goes from 9 to 0).
+  function wheels(v, d, minInt) {
+    // Odometer: the lowest wheel turns continuously; every other wheel turns only while the wheel to its right goes from 9 to
+    // 10, by the same amount (a digit shows 3.4 when the one to its right is at 9.4).
+    const scaled = Math.abs(v) * 10 ** d, n = Math.max(minInt + d, String(Math.floor(scaled)).length), out = [];
+    let prev = null;
+    for (let p = 0; p < n; p++) {
+      const w = p === 0 ? scaled % 10 : (Math.floor(scaled / 10 ** p) % 10) + Math.max(0, prev - 9);
+      prev = w; out.unshift(Math.round(w * 1000) / 1000);
+    }
+    return out;
+  }
+  draw.price = (o, t, g) => {
+    const K = priceKeys(o), v = priceAt(o, t), d = o.decimals ?? 2, size = val(o.size ?? 96, t), base = o.base ?? K[0][1], up = o.up ?? "#2FBF71", down = o.down ?? "#F0524A", flat = o.color ?? C.ink;
+    const diff = v - base, col = Math.abs(diff) < 10 ** -(d + 1) ? flat : diff > 0 ? up : down, font = o.font ?? "MKSans", grp = `pr${uid++}`;
+    // Measure one digit and the separators in the chosen font, with tabular figures.
+    const probe = el("text", { x: -9999, y: -9999, "font-size": size, "font-weight": o.weight ?? 800, "font-family": font, style: "font-feature-settings:'tnum'" }, g), wOf = (s) => { probe.textContent = s; return probe.getComputedTextLength(); };
+    const dw = wOf("0"), sepW = wOf(MK.num[0]), decW = wOf(MK.num[1]), preW = o.prefix ? wOf(o.prefix) : 0, sufW = o.suffix ? wOf(o.suffix) : 0, minus = v < 0 ? wOf("−") : 0; probe.remove();
+    // Layout: prefix, sign, integer digits with group separators, decimal mark, decimals, suffix.
+    const W0 = wheels(v, d, o.minDigits ?? 1), nInt = W0.length - d, seps = Math.floor((nInt - 1) / 3), total = preW + minus + nInt * dw + (o.plain ? 0 : seps * sepW) + (d ? decW + d * dw : 0) + sufW;
+    const x0 = val(o.x, t) - ((o.anchor ?? "start") === "middle" ? total / 2 : o.anchor === "end" ? total : 0), y = val(o.y, t), top = y - size * 0.8, h = size * 0.92;   // the band digits occupy: cap height above the baseline, nothing below
+    // Flash: a soft glow behind the number right after a move.
+    let flash = 0; for (let i = 1; i < K.length; i++) { const k = (t - K[i][0]) / 0.6; if (k >= 0 && k < 1 && K[i][1] !== K[i - 1][1]) flash = Math.max(flash, 1 - k); }
+    if (o.flash !== false && flash > 0.01) { const fc = K.find((k, i) => i > 0 && t >= k[0] && t - k[0] < 0.6 && k[1] !== K[i - 1][1]), c2 = fc && fc[1] < K[K.indexOf(fc) - 1][1] ? down : up; el("rect", { x: x0 - size * 0.18, y: top - size * 0.1, width: total + size * 0.36, height: h + size * 0.2, rx: size * 0.16, fill: c2, opacity: (0.28 * flash).toFixed(3) }, g); }
+    const txt = (s, x, extra = {}) => tnode({ x, y, "font-size": size, "font-weight": o.weight ?? 800, "font-family": font, fill: o.numberColor ?? (o.colorize === false ? flat : col), style: "font-feature-settings:'tnum'", "data-grp": grp, ...extra }, s, g);
+    let x = x0;
+    if (o.prefix) { txt(o.prefix, x); x += preW; }
+    if (minus) { txt("−", x); x += minus; }
+    const clipId = `prc${uid++}`; el("rect", { x: x0 - 2, y: top, width: total + 4, height: h }, el("clipPath", { id: clipId }, el("defs", {}, g)));
+    // Rolling digits move outside their band and are clipped; lint measures the band as one box instead of each digit.
+    const digits = el("g", { "clip-path": `url(#${clipId})`, "data-mk-layer": "price-digits" }, g);
+    el("rect", { x: x0, y: top, width: total, height: h, fill: "none", "data-mk-box": `${o.prefix ?? ""}${fmtNum(v, d)}`, "data-grp": grp }, g);
+    // A wheel that turns more than about half a digit per video frame would only smear: it is shown settled instead, as the
+    // fast digits of a real counter look.
+    const Wp = wheels(priceAt(o, t - 1 / 30), d, o.minDigits ?? 1), lag = W0.length - Wp.length;
+    W0.forEach((w, i) => {
+      const pw = Wp[i - lag], fast = pw !== undefined && Math.min(Math.abs(w - pw), 10 - Math.abs(w - pw)) > 0.45;
+      if (fast) w = Math.round(w) % 10 === 10 ? 0 : Math.floor(w + 0.5);
+      if (i > 0 && i < nInt && !o.plain && (nInt - i) % 3 === 0) { txt(MK.num[0], x); x += sepW; }
+      if (i === nInt) { txt(MK.num[1], x); x += decW; }
+      const lo = Math.floor(w), f = o.roll === false || w - lo < 0.002 ? 0 : w - lo, step = size * 1.1;
+      for (const [dig, off] of f ? [[lo % 10, -f * step], [(lo + 1) % 10, (1 - f) * step]] : [[lo % 10, 0]]) tnode({ x, y: y + off, "font-size": size, "font-weight": o.weight ?? 800, "font-family": font, fill: o.numberColor ?? (o.colorize === false ? flat : col), style: "font-feature-settings:'tnum'", "data-grp": grp }, String(dig), digits);
+      x += dw;
+    });
+    if (o.suffix) { txt(o.suffix, x); x += sufW; }
+    // Label above, change below: ▲ +4.50 (+4.5%).
+    const small = size * 0.32;
+    if (o.label) tnode({ x: x0, y: top - small * 0.5, "font-size": small, "font-weight": 700, "font-family": font, fill: C.soft, "letter-spacing": small * 0.06, "data-grp": grp }, val(o.label, t), g);
+    if (o.change !== false && Math.abs(diff) >= 10 ** -(d + 1)) {
+      const pct = base ? (diff / Math.abs(base)) * 100 : 0, sgn = diff > 0 ? "+" : "−", abs = `${sgn}${fmtNum(Math.abs(diff), d)}`, pc = `${sgn}${fmtNum(Math.abs(pct), o.pctDecimals ?? 1)}%`;
+      const s = (o.change === "abs" ? abs : o.change === "pct" ? pc : `${abs}  (${pc})`), cy = y + size * 0.55, tri = small * 0.42;
+      el("path", { d: diff > 0 ? `M${x0},${cy - tri * 0.2} l${tri},${-tri * 1.3} l${tri},${tri * 1.3} Z` : `M${x0},${cy - tri * 1.5} l${tri},${tri * 1.3} l${tri},${-tri * 1.3} Z`, fill: col }, g);
+      tnode({ x: x0 + tri * 2.6, y: cy, "font-size": small, "font-weight": 800, "font-family": font, fill: col, style: "font-feature-settings:'tnum'", "data-grp": grp }, s, g);
+    }
+    // Sparkline: the price so far, on a fixed scale from all its values.
+    if (o.spark) {
+      const S = o.spark === true ? {} : o.spark, sw = S.w ?? size * 3.2, sh = S.h ?? size * 0.9, sx = S.x ?? x + size * 0.5, sy = S.y ?? top + (h - sh) / 2;
+      const t0 = K[0][0], vals = K.map((k) => k[1]), lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1, tEnd = S.until ?? K[K.length - 1][0] + (K[K.length - 1][2] ?? o.dur ?? 0.8);
+      const X = (tt) => sx + ((tt - t0) / Math.max(0.01, tEnd - t0)) * sw, Y = (vv) => sy + sh - ((vv - lo) / span) * sh, pts = [];
+      for (let tt = t0; tt <= Math.min(t, tEnd) + 1e-6; tt += Math.max(0.02, (tEnd - t0) / 160)) pts.push([X(tt), Y(priceAt(o, tt))]);
+      if (pts.length > 1) {
+        const dline = pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" "), last = pts[pts.length - 1];
+        el("path", { d: `${dline} L${last[0].toFixed(1)},${sy + sh} L${pts[0][0].toFixed(1)},${sy + sh} Z`, fill: col, opacity: 0.14 }, g);
+        el("line", { x1: sx, y1: Y(base), x2: sx + sw, y2: Y(base), stroke: C.soft, "stroke-width": 1.5, "stroke-dasharray": "4 6", opacity: 0.6 }, g);
+        el("path", { d: dline, fill: "none", stroke: col, "stroke-width": Math.max(2, size * 0.035), "stroke-linejoin": "round", "stroke-linecap": "round" }, g);
+        el("circle", { cx: last[0], cy: last[1], r: Math.max(3, size * 0.05), fill: col }, g);
+      }
+    }
+  };
+  // ticker: a tape of symbols scrolling sideways. { y, h, items: [{ label, value, change }], speed (px/s), fill, size, gap }.
+  // change > 0 is drawn green with ▲, < 0 red with ▼. The tape repeats so it never runs out.
+  draw.ticker = (o, t, g) => {
+    const y = val(o.y ?? H - 60, t), hh = o.h ?? 56, size = o.size ?? hh * 0.42, gap = o.gap ?? size * 2.2, up = o.up ?? "#2FBF71", down = o.down ?? "#F0524A", font = o.font ?? "MKSans", grp = `tk${uid++}`;
+    el("rect", { x: 0, y, width: W, height: hh, fill: o.fill ?? "#0B1020", opacity: o.fillOpacity ?? 0.92 }, g);
+    const probe = el("text", { x: -9999, y: -9999, "font-size": size, "font-weight": 800, "font-family": font }, g), wOf = (s) => { probe.textContent = s; return probe.getComputedTextLength(); };
+    const sp = size * 0.6, cells = (o.items ?? []).map((it) => { const ch = it.change ?? 0, cs = ch ? `${ch > 0 ? "▲" : "▼"} ${ch > 0 ? "+" : "−"}${fmtNum(Math.abs(ch), it.decimals ?? 2)}%` : ""; const vs = typeof it.value === "number" ? fmtNum(it.value, it.decimals ?? 2) : (it.value ?? ""); const lw = wOf(it.label), vw = wOf(vs); return { it, ch, cs, vs, lw, vw, w: lw + sp + vw + sp + wOf(cs) + gap }; });
+    probe.remove(); if (!cells.length) return;
+    const loop = cells.reduce((a, c) => a + c.w, 0), start = o.show?.[0] ?? 0, off = ((t - start) * (o.speed ?? 90)) % loop, cy = y + hh / 2;
+    const clip = `tkc${uid++}`; el("rect", { x: 0, y, width: W, height: hh }, el("clipPath", { id: clip }, el("defs", {}, g)));
+    const tape = el("g", { "clip-path": `url(#${clip})`, "data-mk-layer": "ticker" }, g);   // a moving tape: lint does not count its text as overflow
+    for (let x = -off; x < W; ) for (const c of cells) {
+      if (x > W) break;
+      if (x + c.w > 0) {
+        let cx = x; tnode({ x: cx, y: cy, "font-size": size, "font-weight": 800, "font-family": font, fill: "#FFFFFF", "dominant-baseline": "central", "data-grp": grp }, c.it.label, tape); cx += c.lw + sp;
+        tnode({ x: cx, y: cy, "font-size": size, "font-weight": 800, "font-family": font, fill: "#C9D1E3", "dominant-baseline": "central", "data-grp": grp }, c.vs, tape); cx += c.vw + sp;
+        if (c.cs) tnode({ x: cx, y: cy, "font-size": size, "font-weight": 800, "font-family": font, fill: c.ch > 0 ? up : down, "dominant-baseline": "central", "data-grp": grp }, c.cs, tape);
+      }
+      x += c.w;
+    }
+  };
+
   // ── Video clips ───────────────────────────────────────────────────────────────────────────
   // video: a clip (a screen recording, a product shot) playing inside a box. { src, x, y, w, h, from (seconds into the clip),
   // start (when playback begins; default show[0]), rate, fit: "cover" | "contain", rx, hold: "last" | "first" | "none" (what shows once the clip has ended), audio, volume,

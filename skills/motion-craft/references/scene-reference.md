@@ -145,11 +145,23 @@ Fonts: `kit.font.display` (the theme's headline face: a serif in most themes, a 
 | Type | Fields |
 | --- | --- |
 | `bars` | `x, y, w, h, data: [{ label, value, color }], max, at, step, dir: up/right, prefix, suffix, decimals` bar chart that grows (non-negative values) |
+| `price` | `values: [[t, v], [t, v, duration, easing], …]` (or `value`), `x, y, size, prefix, suffix, decimals, label, base, roll, flash, change: both/abs/pct/false, spark: true or { w, h, x, y }, up, down, colorize, font, anchor` a price with rolling digits (below) |
+| `ticker` | `y, h, items: [{ label, value, change, decimals }], speed, size, gap, fill, up, down` a tape of symbols scrolling sideways, repeating |
 | `plane` | `x, y, w, h, xmin, xmax, ymin, ymax, step, ticks, curves: [{ fn: "Math.sin(x)", color, draw, show }], dots: [{ x, y, label, color, show }]` coordinate plane |
 | `numberline` | `x, y, w, min, max, step, marks: [{ v, label, color, show }]` |
 | `grid` | `x, y, cell, cols, rows, filled, fill, highlightRow, highlightCol` unit grid |
 | `arc` | `x, y, r, a0, a1, wedge, fill, stroke, width` angle arc or pie wedge (degrees, counter-clockwise) |
 | `route` | `points, draw, color, width, dash, label, head, straight` route whose tip pulses as it is drawn |
+
+**Prices.** `price` shows a number the way a trading screen does. Example: `examples/price-ticker.mjs`.
+
+- `values` is the price over time, like keyframes: `[[0, 124.1], [T("Strong results") + 0.8, 131.45, 2.2, "inOutCubic"]]` moves from 124.10 to 131.45 over 2.2 s. Tie each move to its sentence.
+- The digits roll like an odometer (`roll: false` switches it off). A digit that would spin faster than about half a digit per frame is shown settled, so quick moves stay legible.
+- Color and arrow follow the change against `base` (default: the first value): green ▲ up, red ▼ down (`up`, `down` set the colors; `colorize: false` keeps the number in the ink color). `change` shows the change in points and percent under the number.
+- `flash` (default on) glows green or red behind the number when a move starts. `spark` draws the price so far as a small line, on a scale fixed by all its values, with the base as a dashed line.
+- The bundled sans with tabular figures is the default, so digits never jump sideways.
+- Numbers follow `--lang`: `$1,234.56` in English, `1.234,56` in Turkish.
+- Made-up companies and numbers must say so on screen or in the narration; real prices need a source and a date.
 
 ## Drawing and emphasis
 | Type | Fields |

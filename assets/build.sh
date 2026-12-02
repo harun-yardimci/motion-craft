@@ -7,12 +7,13 @@ gif() { "$FF" -v error -y $4 -i "$1" -vf "fps=${5:-12},scale=$3:-2:flags=lanczos
 sheet() { node "$M" "$EX/$1.mjs" --frames "$2" --out "$TMP" >/dev/null; "$FF" -v error -y -i "$TMP/$1-frames.png" -q:v 3 "$A/$1.jpg"; }
 
 # Animated: the intro (hero), a vertical short, an app walkthrough.
-for s in intro short-video app-walkthrough math-equation screen-tour; do node "$M" "$EX/$s.mjs" --workers 4 --out "$TMP" >/dev/null 2>&1; done
+for s in intro short-video app-walkthrough math-equation screen-tour price-ticker; do node "$M" "$EX/$s.mjs" --workers 4 --out "$TMP" >/dev/null 2>&1; done
 gif "$TMP/intro.mp4" "$A/hero.gif" 720 "" 12 96
 gif "$TMP/short-video.mp4" "$A/short.gif" 300
 gif "$TMP/app-walkthrough.mp4" "$A/app.gif" 300 "" 12 48
 gif "$TMP/math-equation.mp4" "$A/math.gif" 560 "-t 12" 12 32
 gif "$TMP/screen-tour.mp4" "$A/screen.gif" 640 "" 10 64
+gif "$TMP/price-ticker.mp4" "$A/price.gif" 640 "-t 16" 12 64
 
 # Contact sheets.
 sheet showcase 3,8,13,17.5
