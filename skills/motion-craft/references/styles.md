@@ -1,6 +1,6 @@
 # Styles
 
-Seven kinds of video the engine is used for, ordered by how well it covers them today. Each recipe says which elements carry the style and where the engine stops. When a request needs something from a "not yet" line, say so instead of faking it.
+Eight kinds of video the engine is used for, ordered by how well it covers them today. Each recipe says which elements carry the style and where the engine stops. When a request needs something from a "not yet" line, say so instead of faking it.
 
 ## 1. Photo documentary and science explainer
 The home style. Landscape or vertical, narration-led.
@@ -43,14 +43,22 @@ One chart at a time, explained by the voice.
 - Example: `examples/data-story.mjs`.
 - **Not yet:** `bars` does not draw negative values; no line, area, scatter or stacked charts as elements (draw simple ones with `plane` curves or `path`); no automatic axis labels or legends; `arc` cannot draw a full 360° circle in one piece.
 
-## 6. Product and feature walkthroughs
+## 6. Math explainers
+The mathematics itself is on screen and changes as the voice explains it.
+- **Carry it with:** `formula` (LaTeX, with `steps` for a derivation), `plane` with `tracers`, `tangents` and `areas`, `numberline` with `jumps`, `point`, `segment`, `angle`, `vector`, `table`. Fields and patterns: [math.md](math.md).
+- **Theme:** `calm` or `technical`; `night` for a chalkboard feel.
+- **Pattern:** one step per sentence; equals signs lined up (`align: "="`); the answer checked a second way (number line, table, figure).
+- **Not yet:** 3D, automatic constructions, formulas written stroke by stroke.
+- Examples: `examples/math-equation.mjs`, `examples/math-tangent.mjs`, `examples/math-geometry.mjs`.
+
+## 7. Product and feature walkthroughs
 Screenshots and product photos with call-outs.
 - **Carry it with:** `frame` for the screenshot, `focus` to lift the part being described (with `dim` and a `label`), `pin` and `spotlight` for call-outs, `kinetic` for benefit lines, `lower` for the product name, music. Between screens use the app's own grammar: `slideOver` into a detail screen, `slideBack` out of it, `sheet` for a modal, `tab` between tabs, and `morph` when a thumbnail or card becomes the next screen's hero. A `pointer` that taps the control a moment before the transition makes the cause visible.
 - **Theme:** `calm`, `night` or brand colors through `kit.C` overrides in the scene.
 - **Not yet:** no video clips as elements (screen recordings cannot be embedded; use a sequence of screenshots); logos must be PNG, JPEG or WebP (`image`); no price or feature-card component.
 - Examples: `examples/app-walkthrough.mjs`, `examples/focus-card.mjs`, `examples/morph.mjs`.
 
-## 7. Route and map stories
+## 8. Route and map stories
 A journey drawn over a map image.
 - **Carry it with:** a real map as `photo` (licensed, credited), `route` with `draw` keyed to the narration, a marker that rides it (`along` with the same keyframes as `draw`), `pin` for stops, `camera` to follow the route by hand, `atlas` theme.
 - **Not yet:** no geographic coordinates or projection (points are pixels on your map image); the camera does not follow a route automatically; labels are not de-cluttered. Never draw an invented map.
@@ -61,7 +69,8 @@ A journey drawn over a map image.
 - No photos, strong lines, music → 3.
 - One sentence and a source → 4.
 - Numbers are the story → 5.
-- Screenshots of an app or product → 6.
-- "From A to B" → 7.
+- A formula, a graph or a figure is the subject → 6.
+- Screenshots of an app or product → 7.
+- "From A to B" → 8.
 
 For illustrative styles with no photographs at all (whiteboard, claymation, pixel art, paper cut-out), a different tool fits better: use `animation-styles` if it is installed.

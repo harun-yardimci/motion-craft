@@ -11,6 +11,8 @@ skills/motion-craft/scripts fetches these packages, each under its own license:
   licensed under GPL): encodes video and audio. Set FFMPEG_BIN to use another
   FFmpeg build instead.
 - @phosphor-icons/core (MIT), Phosphor Icons: the `icon` element.
+- mathjax-full (Apache-2.0), MathJax: typesets LaTeX into the outlines drawn by the
+  `formula` element.
 - @fontsource/fraunces, kalam, anton, space-grotesk, jetbrains-mono, inter
   (SIL Open Font License 1.1 for the fonts): embedded in rendered frames only
   when a scene or theme uses them.

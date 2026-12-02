@@ -107,6 +107,9 @@ Coordinates are pixels on the canvas, origin top-left. Where `x, y` sits on an e
 
 Fonts: `kit.font.display` (the theme's headline face: a serif in most themes, a condensed poster face in `newspaper` and `poster`, a geometric sans in `neon`, `technical` and `pastel`), `.sans`, `.geo`, `.mono`, `.poster`, `.hand`. On a dark background use the display font in white with `shadow: true`.
 
+## Mathematics
+`formula` (typeset LaTeX, step-by-step derivations), `point`, `segment`, `angle`, `vector`, `table`, and the `plane` and `numberline` extras (tracers, tangents, areas, jumps) are described in [math.md](math.md).
+
 ## Charts and diagrams
 | Type | Fields |
 | --- | --- |

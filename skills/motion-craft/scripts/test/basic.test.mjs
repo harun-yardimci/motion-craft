@@ -74,3 +74,14 @@ test("catalog: new transitions are listed and have a default sound entry", async
   assert.ok(catalog["elements (type)"].includes("pointer"));
   assert.deepEqual(catalog["drawing tool (pen on path / poly / curve / route / mark)"], ["pen", "marker", "{ src, tip } (your own image)"]);
 });
+
+test("formula: LaTeX is typeset to outlines, errors are reported, steps are collected", async () => {
+  const { texToSvg, texOf } = await import("../engine/formula.mjs");
+  const f = texToSvg("x = \\frac{1}{2}");
+  assert.equal(f.vb.length, 4); assert.ok(f.vb[2] > 1000 && f.vb[3] > 1000);
+  assert.match(f.body, /<path data-c="1D465"/); assert.match(f.body, /<path data-c="3D"/); assert.doesNotMatch(f.body, /<use|<defs/);
+  assert.throws(() => texToSvg("\\frac{1}{"), /formula:/);
+  assert.deepEqual(texOf({ tex: "a" }), ["a"]);
+  assert.deepEqual(texOf({ steps: [[0, "a = b"], [2, "b = a", 1]] }), ["a = b", "b = a"]);
+  assert.deepEqual(texOf({}), []);
+});

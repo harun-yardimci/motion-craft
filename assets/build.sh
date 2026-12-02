@@ -7,10 +7,11 @@ gif() { "$FF" -v error -y $4 -i "$1" -vf "fps=${5:-12},scale=$3:-2:flags=lanczos
 sheet() { node "$M" "$EX/$1.mjs" --frames "$2" --out "$TMP" >/dev/null; "$FF" -v error -y -i "$TMP/$1-frames.png" -q:v 3 "$A/$1.jpg"; }
 
 # Animated: the intro (hero), a vertical short, an app walkthrough.
-for s in intro short-video app-walkthrough; do node "$M" "$EX/$s.mjs" --workers 4 --out "$TMP" >/dev/null 2>&1; done
+for s in intro short-video app-walkthrough math-equation; do node "$M" "$EX/$s.mjs" --workers 4 --out "$TMP" >/dev/null 2>&1; done
 gif "$TMP/intro.mp4" "$A/hero.gif" 720 "" 12 96
 gif "$TMP/short-video.mp4" "$A/short.gif" 300
 gif "$TMP/app-walkthrough.mp4" "$A/app.gif" 300 "" 12 48
+gif "$TMP/math-equation.mp4" "$A/math.gif" 560 "-t 12" 12 32
 
 # Contact sheets.
 sheet showcase 3,8,13,17.5
@@ -19,6 +20,8 @@ sheet short-video 1.2,2.6,5.4,7.4
 sheet morph 1.83,4.85,6.95,13.9
 sheet quote-card 1.2,2.4,3.1,6
 sheet data-story 2.6,5.4,8.4,12.4
+sheet math-tangent 3.5,8.5,10.5,14.5
+sheet math-geometry 2.6,5,8.6,12.5
 
 # Galleries: every transition caught mid-way, every look on one photo, six themes on one scene.
 cell() { "$FF" -v error -y -i "$1" -vf scale=320:180 "$2"; }

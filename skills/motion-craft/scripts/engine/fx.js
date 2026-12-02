@@ -671,6 +671,201 @@
   };
 
 
+  // ── Formulas ──────────────────────────────────────────────────────────────────────────────
+  // formula: typeset mathematics. { tex: "\\frac{a}{b}", x, y, size, color, anchor } or, for a derivation,
+  // { steps: [[t0, "2x + 3 = 11"], [t1, "2x = 8", 0.8], [t2, "x = 4"]], align: "=" }: at each step the glyphs the two lines share
+  // travel to their new places while the rest fade out and in. The LaTeX is typeset in Node (formula.mjs); the page gets outlines.
+  // Coordinates inside a formula are 1/1000 em; `size` is the em size in px. (x, y) is the centre of the formula's box unless
+  // `anchor` is "start" or "end"; with `align: "="` x is the left edge of the first equals sign, so steps line up on it.
+  const fCache = new Map();
+  let fHolder = null;
+  function glyphsOf(tex) {
+    let F = fCache.get(tex); if (F) return F;
+    const src = (window.MK_FORMULAS ?? {})[tex]; if (!src) throw new Error(`formula: "${tex}" was not typeset (a formula's tex and steps must be fixed strings, not computed in dyn)`);
+    if (!fHolder) { fHolder = document.createElementNS(NS, "svg"); fHolder.setAttribute("width", 0); fHolder.setAttribute("height", 0); fHolder.style.cssText = "position:absolute;left:-9999px;top:-9999px;overflow:hidden"; document.body.appendChild(fHolder); }
+    const root = el("g", {}, fHolder); root.innerHTML = src.body;
+    const inv = root.getCTM().inverse(), leaves = [];
+    for (const n of root.querySelectorAll("path, rect, text, line")) {
+      const m = inv.multiply(n.getCTM()); let fill = null;
+      for (let a = n; a && a !== root; a = a.parentNode) { const f = a.getAttribute?.("fill"); if (f && f !== "currentColor" && f !== "none") { fill = f; break; } }
+      const attrs = {}; for (const a of n.attributes) if (!["transform", "fill", "stroke", "data-c"].includes(a.name)) attrs[a.name] = a.value;
+      leaves.push({ tag: n.tagName, key: n.tagName === "path" ? `c${n.getAttribute("data-c") ?? n.getAttribute("d").length}` : n.tagName, attrs, text: n.tagName === "text" ? n.textContent : null, m: [m.a, m.b, m.c, m.d, m.e, m.f], fill });
+    }
+    root.remove();
+    const eq = leaves.find((l) => l.key === "c3D");
+    fCache.set(tex, (F = { vb: src.vb, leaves, eqX: eq ? eq.m[4] : null })); return F;
+  }
+  // Where a formula sits on the canvas: [scale, tx, ty] maps its own coordinates to pixels.
+  function fPlace(F, o, t, size) {
+    const s = size / 1000, [vx, vy, vw, vh] = F.vb, x = val(o.x, t), y = val(o.y, t);
+    const ax = o.align === "=" && F.eqX !== null ? F.eqX : (o.anchor ?? "middle") === "start" ? vx : o.anchor === "end" ? vx + vw : vx + vw / 2;
+    return [s, x - s * ax, y - s * (o.baseline ? 0 : vy + vh / 2)];
+  }
+  const fMat = (l, [s, tx, ty]) => [s * l.m[0], s * l.m[1], s * l.m[2], s * l.m[3], s * l.m[4] + tx, s * l.m[5] + ty];
+  function fDraw(g, l, m, color, op) {
+    if (op <= 0.003) return;
+    const n = el(l.tag, { ...l.attrs, transform: `matrix(${m.map((v) => +v.toFixed(4)).join(" ")})`, fill: l.fill ?? color, opacity: op < 0.997 ? op.toFixed(3) : null }, g);
+    if (l.text !== null) n.textContent = l.text;
+  }
+  // Longest common subsequence of glyph keys: which glyphs of line A reappear, in order, in line B.
+  const lcsCache = new Map();
+  function fPairs(a, b, ka, kb) {
+    const id = ka + "\u0000" + kb; let P = lcsCache.get(id); if (P) return P;
+    const n = a.length, m = b.length, D = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) D[i][j] = a[i].key === b[j].key ? D[i + 1][j + 1] + 1 : Math.max(D[i + 1][j], D[i][j + 1]);
+    P = []; for (let i = 0, j = 0; i < n && j < m;) { if (a[i].key === b[j].key) P.push([i++, j++]); else if (D[i + 1][j] >= D[i][j + 1]) i++; else j++; }
+    lcsCache.set(id, P); return P;
+  }
+  draw.formula = (o, t, g) => {
+    const size = val(o.size ?? 56, t), color = o.color ?? C.ink, K = Array.isArray(o.steps) ? o.steps : [[o.show?.[0] ?? 0, o.tex]];
+    let i = 0; while (i + 1 < K.length && t >= K[i + 1][0]) i++;
+    const B = glyphsOf(K[i][1]), pb = fPlace(B, o, t, size), k = i > 0 ? clamp((t - K[i][0]) / (K[i][2] ?? 0.8)) : 1;
+    // An invisible box, so that lint can check the formula against the canvas and against other text.
+    const boxOf = (F, p) => el("rect", { x: p[1] + p[0] * F.vb[0], y: p[2] + p[0] * F.vb[1], width: p[0] * F.vb[2], height: p[0] * F.vb[3], fill: "none", "data-mk-box": K[i][1], "data-grp": `f${uid++}` }, g);
+    if (k >= 1) {
+      // Optional glyph-by-glyph arrival of the first line: reveal: true (or a number: seconds between glyphs).
+      const at = o.at ?? o.show?.[0] ?? 0, step = o.reveal ? (typeof o.reveal === "number" ? o.reveal : 0.04) : 0;
+      B.leaves.forEach((l, n) => fDraw(g, l, fMat(l, pb), color, step && i === 0 ? clamp((t - at - n * step) / 0.25) : 1));
+      boxOf(B, pb); return;
+    }
+    const A = glyphsOf(K[i - 1][1]), pa = fPlace(A, o, t, size), e = ez(K[i][3], "inOutCubic")(k), pairs = fPairs(A.leaves, B.leaves, K[i - 1][1], K[i][1]), inA = new Set(pairs.map((p) => p[0])), inB = new Set(pairs.map((p) => p[1]));
+    A.leaves.forEach((l, n) => { if (!inA.has(n)) fDraw(g, l, fMat(l, pa), color, 1 - clamp(k / 0.45)); });
+    for (const [ia, ib] of pairs) { const ma = fMat(A.leaves[ia], pa), mb = fMat(B.leaves[ib], pb); fDraw(g, B.leaves[ib], ma.map((v, n) => v + (mb[n] - v) * e), color, 1); }
+    B.leaves.forEach((l, n) => { if (!inB.has(n)) fDraw(g, l, fMat(l, pb), color, clamp((k - 0.55) / 0.45)); });
+    boxOf(B, pb);
+  };
+
+  // ── Mathematics: plane extras, geometry, number-line jumps, table ─────────────────────────
+  const fnCache = new Map(), fnOf = (src) => { let f = fnCache.get(src); if (!f) { f = new Function("x", `return (${src});`); fnCache.set(src, f); } return f; };
+  // A curve's function at time t: a fixed expression, or keyframes [[t0, "x*x"], [t1, "x*x*x", duration, easing]] that blend.
+  function fnAt(fn, t) {
+    if (typeof fn === "string") return fnOf(fn);
+    let i = 0; while (i + 1 < fn.length && t >= fn[i + 1][0]) i++;
+    const b = fnOf(fn[i][1]); if (i === 0) return b;
+    const k = ez(fn[i][3], "inOutCubic")(clamp((t - fn[i][0]) / (fn[i][2] ?? 0.8))); if (k >= 1) return b;
+    const a = fnOf(fn[i - 1][1]); return (x) => a(x) + (b(x) - a(x)) * k;
+  }
+  const shown = (c, t) => { const [s0, s1] = c.show ?? [-1, 1e9]; return t >= s0 && t <= s1; };
+  const fmtNum = (v, d = 1) => { const [ip, fp] = Math.abs(v).toFixed(d).split("."); return (v < 0 && Number(v.toFixed(d)) !== 0 ? "−" : "") + ip + (fp ? MK.num[1] + fp : ""); };
+  // plane, extended. On top of the base plane (grid, axes, curves with a fixed `fn`, dots):
+  //   xlabel, ylabel            axis names
+  //   curves[].fn as keyframes  one function turning into another
+  //   areas: [{ fn, from, to, color, opacity, show }]      the region between a curve and the x axis (from/to take keyframes)
+  //   tangents: [{ fn, at, length, color, show }]          the tangent line at x = at (keyframes)
+  //   tracers: [{ fn, x, label, decimals, guides, color, show }]   a point riding the curve at x (keyframes); label: "x", "y", "xy", "slope" or text
+  const planeOld = draw.plane;
+  draw.plane = (o, t, g) => {
+    const curves = o.curves ?? [], fixed = curves.filter((c) => typeof c.fn === "string"), keyed = curves.filter((c) => Array.isArray(c.fn));
+    const { x, y, w, h, xmin, xmax, ymin, ymax } = o, X = (v) => x + ((v - xmin) / (xmax - xmin)) * w, Y = (v) => y + h - ((v - ymin) / (ymax - ymin)) * h, clip = `url(#clip${Math.round(x)}${Math.round(y)})`;
+    // Areas are laid first, in their own clipped group, so the grid and the curves stay crisp on top of them.
+    const under = el("g", {}, g), cid = `mkpa${uid++}`; el("rect", { x, y, width: w, height: h }, el("clipPath", { id: cid }, el("defs", {}, under)));
+    for (const a of o.areas ?? []) {
+      if (!shown(a, t)) continue;
+      const f = fnAt(a.fn, t), x0 = val(a.from ?? xmin, t), x1 = val(a.to ?? xmax, t); if (!(x1 > x0)) continue;
+      let d = `M${X(x0)},${Y(0)}`; for (let i = 0; i <= 120; i++) { const v = x0 + ((x1 - x0) * i) / 120, yy = f(v); if (Number.isFinite(yy)) d += ` L${X(v).toFixed(2)},${Y(yy).toFixed(2)}`; }
+      el("path", { d: d + ` L${X(x1)},${Y(0)} Z`, fill: a.color ?? C.teal, "fill-opacity": val(a.opacity ?? 0.28, t), "clip-path": `url(#${cid})` }, under);
+    }
+    planeOld({ ...o, curves: fixed }, t, g);
+    for (const c of keyed) {
+      if (!shown(c, t)) continue;
+      const f = fnAt(c.fn, t), pts = []; for (let i = 0; i <= 400; i++) { const v = xmin + ((xmax - xmin) * i) / 400, yy = f(v); if (Number.isFinite(yy)) pts.push(`${pts.length ? "L" : "M"}${X(v).toFixed(2)},${Y(yy).toFixed(2)}`); }
+      const n = el("path", { d: pts.join(" "), fill: "none", stroke: c.color ?? C.teal, "stroke-width": c.width ?? 5, "clip-path": clip, "stroke-linecap": "round" }, g), p = c.draw === undefined ? 1 : val(c.draw, t);
+      if (p < 1) { const L = n.getTotalLength(); n.setAttribute("stroke-dasharray", `${L * p} ${L}`); }
+    }
+    const lab = (text, px, py, anchor) => tnode({ x: px, y: py, "font-size": o.labelSize ?? 22, "font-weight": 700, "font-style": "italic", fill: C.soft, "text-anchor": anchor, "dominant-baseline": "central" }, text, g);
+    if (o.xlabel) lab(o.xlabel, x + w - 6, (ymin <= 0 && ymax >= 0 ? Y(0) : y + h) - 20, "end");
+    if (o.ylabel) lab(o.ylabel, (xmin <= 0 && xmax >= 0 ? X(0) : x) + 14, y + 14, "start");
+    const slope = (f, v) => { const e = (xmax - xmin) / 2000; return (f(v + e) - f(v - e)) / (2 * e); };
+    for (const tg of o.tangents ?? []) {
+      if (!shown(tg, t)) continue;
+      const f = fnAt(tg.fn, t), v = val(tg.at, t), m = slope(f, v), y0 = f(v), half = (tg.length ?? (xmax - xmin) / 3) / 2;
+      if (![m, y0].every(Number.isFinite)) continue;
+      // Half-length is measured along the line on screen, so a steep tangent is as long as a flat one.
+      const sx = w / (xmax - xmin), sy = h / (ymax - ymin), dxm = (half * sx) / Math.hypot(sx, m * sy);
+      el("line", { x1: X(v - dxm), y1: Y(y0 - m * dxm), x2: X(v + dxm), y2: Y(y0 + m * dxm), stroke: tg.color ?? C.red, "stroke-width": tg.width ?? 4, "stroke-linecap": "round", "clip-path": clip }, g);
+    }
+    for (const tr of o.tracers ?? []) {
+      if (!shown(tr, t)) continue;
+      const f = fnAt(tr.fn, t), v = val(tr.x, t), yy = f(v); if (!Number.isFinite(yy)) continue;
+      const px = X(v), py = Y(yy), col = tr.color ?? C.red, d = tr.decimals ?? 1;
+      if (tr.guides !== false && ymin <= 0 && ymax >= 0 && xmin <= 0 && xmax >= 0) { el("line", { x1: px, y1: py, x2: px, y2: Y(0), stroke: col, "stroke-width": 2, "stroke-dasharray": "6 6", "stroke-opacity": 0.7 }, g); el("line", { x1: px, y1: py, x2: X(0), y2: py, stroke: col, "stroke-width": 2, "stroke-dasharray": "6 6", "stroke-opacity": 0.7 }, g); }
+      el("circle", { cx: px, cy: py, r: tr.r ?? 9, fill: col, stroke: "#fff", "stroke-width": 2.5 }, g);
+      const L = tr.label, text = L === "x" ? `x = ${fmtNum(v, d)}` : L === "y" ? `y = ${fmtNum(yy, d)}` : L === "xy" ? `(${fmtNum(v, d)}; ${fmtNum(yy, d)})` : L === "slope" ? `${tr.prefix ?? "slope"} = ${fmtNum(slope(f, v), d)}` : L;
+      if (text) tnode({ x: px + (tr.dx ?? 14), y: py + (tr.dy ?? -22), "font-size": tr.size ?? 24, "font-weight": 800, fill: col, "paint-order": "stroke", stroke: window.MK_BG ?? C.bg, "stroke-width": 5, "stroke-linejoin": "round", "data-grp": `p${uid++}` }, text, g);
+    }
+  };
+  // Geometry. Labels are italic by default, as in a textbook figure.
+  const gLabel = (g, text, px, py, o, anchor = "middle") => tnode({ x: px, y: py, "font-size": o.size ?? 28, "font-weight": o.weight ?? 700, "font-style": o.italic === false ? null : "italic", "font-family": o.font ?? null, fill: o.labelColor ?? o.color ?? C.ink, "text-anchor": anchor, "dominant-baseline": "central" }, text, g);
+  // point: { x, y, label, labelAt: "tr" | "tl" | "br" | "bl" | "t" | "b" | "l" | "r", r, color }
+  draw.point = (o, t, g) => {
+    const x = val(o.x, t), y = val(o.y, t), r = o.r ?? 7, k = (o.size ?? 28) * 0.75, [dx, dy] = { tr: [1, -1], tl: [-1, -1], br: [1, 1], bl: [-1, 1], t: [0, -1.2], b: [0, 1.2], l: [-1.3, 0], r: [1.3, 0] }[o.labelAt ?? "tr"] ?? [1, -1];
+    el("circle", { cx: x, cy: y, r, fill: o.color ?? C.ink, stroke: o.stroke ?? "none" }, g);
+    if (o.label) gLabel(g, val(o.label, t), x + dx * k, y + dy * k, o);
+  };
+  // segment: { x1, y1, x2, y2, label, labelSide: 1 | -1, ticks, draw, dash, color, width }: a side with its length or name
+  // beside it; `ticks` short marks show equal sides.
+  draw.segment = (o, t, g) => {
+    const x1 = val(o.x1, t), y1 = val(o.y1, t), x2 = val(o.x2, t), y2 = val(o.y2, t), p = clamp(o.draw === undefined ? 1 : val(o.draw, t)), col = o.color ?? C.ink, wd = o.width ?? 4;
+    const ex = x1 + (x2 - x1) * p, ey = y1 + (y2 - y1) * p, len = Math.hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1) / len, ny = (x2 - x1) / len, side = o.labelSide ?? 1;
+    if (p > 0) el("line", { x1, y1, x2: ex, y2: ey, stroke: col, "stroke-width": wd, "stroke-linecap": "round", "stroke-dasharray": o.dash }, g);
+    if (p < 0.98) return;
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    for (let i = 0; i < (o.ticks ?? 0); i++) { const off = (i - ((o.ticks - 1) / 2)) * 9, cx = mx + ((x2 - x1) / len) * off, cy = my + ((y2 - y1) / len) * off; el("line", { x1: cx - nx * 10, y1: cy - ny * 10, x2: cx + nx * 10, y2: cy + ny * 10, stroke: col, "stroke-width": wd * 0.75, "stroke-linecap": "round" }, g); }
+    // The label sits beside the line, not on it: beside a steep side it is anchored at its near end, so its width grows away from the line.
+    if (o.label) { const ox = nx * side, oy = ny * side, steep = Math.abs(ox) > 0.45, gap = o.gap ?? (o.size ?? 28) * (steep ? 0.5 : 0.85); gLabel(g, val(o.label, t), mx + ox * gap, my + oy * gap, o, steep ? (ox > 0 ? "start" : "end") : "middle"); }
+  };
+  // angle: the mark at a vertex. { x, y, p1: [x, y], p2: [x, y] } (the two rays) or { a0, a1 } in degrees, counter-clockwise;
+  // r, label, right: true (a small square), fill, draw.
+  draw.angle = (o, t, g) => {
+    const x = val(o.x, t), y = val(o.y, t), r = val(o.r ?? 46, t), deg = (p) => (Math.atan2(-(p[1] - y), p[0] - x) * 180) / Math.PI;
+    let a0 = o.p1 ? deg(o.p1) : val(o.a0, t), a1 = o.p2 ? deg(o.p2) : val(o.a1, t);
+    if (o.p1) { let d = ((a1 - a0) % 360 + 360) % 360; if (d > 180 && !o.reflex) { [a0, a1] = [a1, a0]; d = 360 - d; } a1 = a0 + d; }
+    const p = clamp(o.draw === undefined ? 1 : val(o.draw, t)), col = o.color ?? C.accent ?? C.red, P = (a, rr = r) => [x + rr * Math.cos((a * Math.PI) / 180), y - rr * Math.sin((a * Math.PI) / 180)], mid = (a0 + a1) / 2;
+    if (o.right) { const k = r * 0.62, [ax, ay] = P(a0, k), [bx, by] = P(a1, k); el("path", { d: `M${ax},${ay} L${ax + bx - x},${ay + by - y} L${bx},${by}`, fill: "none", stroke: col, "stroke-width": o.width ?? 3, "stroke-linejoin": "round", opacity: p }, g); }
+    else { const ae = a0 + (a1 - a0) * p, [sx, sy] = P(a0), [ex, ey] = P(ae), large = Math.abs(ae - a0) > 180 ? 1 : 0; if (p > 0.01) el("path", { d: `M${x},${y} L${sx},${sy} A${r},${r} 0 ${large} 0 ${ex},${ey} Z`, fill: o.fill ?? col, "fill-opacity": o.fillOpacity ?? 0.22, stroke: col, "stroke-width": o.width ?? 3, "stroke-linejoin": "round" }, g); }
+    if (o.label && p > 0.9) { const [lx, ly] = P(mid, r + (o.size ?? 26) * 0.95); gLabel(g, val(o.label, t), lx, ly, { size: 26, ...o, color: o.labelColor ?? col }); }
+  };
+  // vector: an arrow from (x1, y1) to (x2, y2) with a filled head. { label, draw, color, width }
+  draw.vector = (o, t, g) => {
+    const x1 = val(o.x1, t), y1 = val(o.y1, t), x2 = val(o.x2, t), y2 = val(o.y2, t), p = clamp(o.draw === undefined ? 1 : val(o.draw, t)), col = o.color ?? C.accent ?? C.red, wd = o.width ?? 5;
+    const ex = x1 + (x2 - x1) * p, ey = y1 + (y2 - y1) * p, len = Math.hypot(ex - x1, ey - y1); if (len < 2) return;
+    const ux = (ex - x1) / len, uy = (ey - y1) / len, hs = Math.min(wd * 4.2, len * 0.6);
+    el("line", { x1, y1, x2: ex - ux * hs * 0.8, y2: ey - uy * hs * 0.8, stroke: col, "stroke-width": wd, "stroke-linecap": "round" }, g);
+    el("path", { d: `M${ex},${ey} L${ex - ux * hs - uy * hs * 0.45},${ey - uy * hs + ux * hs * 0.45} L${ex - ux * hs + uy * hs * 0.45},${ey - uy * hs - ux * hs * 0.45} Z`, fill: col }, g);
+    if (o.label && p > 0.9) gLabel(g, val(o.label, t), (x1 + x2) / 2 - uy * (o.labelSide ?? 1) * 26, (y1 + y2) / 2 + ux * (o.labelSide ?? 1) * 26, { ...o, color: o.labelColor ?? col });
+  };
+  // numberline, extended: jumps: [{ from, to, label, color, show, draw }]: an arc hopping from one value to another.
+  const nlOld = draw.numberline;
+  draw.numberline = (o, t, g) => {
+    nlOld(o, t, g);
+    const X = (v) => o.x + ((v - o.min) / (o.max - o.min)) * o.w;
+    for (const j of o.jumps ?? []) {
+      if (!shown(j, t)) continue;
+      const a = X(val(j.from, t)), b = X(val(j.to, t)), p = clamp(j.draw === undefined ? 1 : val(j.draw, t)), col = j.color ?? C.accent ?? C.red, hgt = Math.min(90, Math.abs(b - a) * 0.5 + 24), y0 = o.y - 16;
+      const n = el("path", { d: `M${a},${y0} Q${(a + b) / 2},${y0 - hgt * 2} ${b},${y0}`, fill: "none", stroke: col, "stroke-width": 4, "stroke-linecap": "round" }, g), L = n.getTotalLength();
+      if (p < 1) n.setAttribute("stroke-dasharray", `${L * p} ${L}`);
+      if (p > 0.95) { const q = n.getPointAtLength(L - 14), ang = Math.atan2(y0 - q.y, b - q.x), hs = 15; el("path", { d: `M${b},${y0} L${b - hs * Math.cos(ang - 0.45)},${y0 - hs * Math.sin(ang - 0.45)} L${b - hs * Math.cos(ang + 0.45)},${y0 - hs * Math.sin(ang + 0.45)} Z`, fill: col }, g); }
+      if (j.label && p > 0.5) tnode({ x: (a + b) / 2, y: y0 - hgt - 20, "font-size": j.size ?? 26, "font-weight": 800, fill: col, "text-anchor": "middle", "data-grp": `j${uid++}` }, j.label, g);
+    }
+  };
+  // table: { x, y, rows: [[…], …], cellW, cellH, header: true, at, step, highlight: [[row, col], …], highlightAt, size, color, line, fill }
+  // Cells arrive one by one (row by row); highlighted cells get the accent color behind them.
+  draw.table = (o, t, g) => {
+    const rows = o.rows, nc = Math.max(...rows.map((r) => r.length)), cw = o.cellW ?? 150, chh = o.cellH ?? 64, x = val(o.x, t), y = val(o.y, t), at = o.at ?? o.show?.[0] ?? 0, step = o.step ?? 0.08, size = o.size ?? 26, line = o.line ?? C.grid, grp = `t${uid++}`;
+    const colW = Array.isArray(cw) ? cw : Array(nc).fill(cw), colX = colW.reduce((a, w0) => a.concat(a[a.length - 1] + w0), [x]), W0 = colX[nc] - x, H0 = rows.length * chh;
+    el("rect", { x, y, width: W0, height: H0, rx: o.rx ?? 10, fill: o.fill ?? C.paper, stroke: line, "stroke-width": 2 }, g);
+    if (o.header !== false) el("path", { d: `M${x},${y + chh} V${y + 10} Q${x},${y} ${x + 10},${y} H${x + W0 - 10} Q${x + W0},${y} ${x + W0},${y + 10} V${y + chh} Z`, fill: o.headerFill ?? C.chip }, g);
+    const hl = clamp((t - (o.highlightAt ?? at)) / 0.35);
+    if (hl > 0) for (const [r, c] of o.highlight ?? []) if (rows[r]?.[c] !== undefined) el("rect", { x: colX[c] + 3, y: y + r * chh + 3, width: colW[c] - 6, height: chh - 6, rx: 7, fill: o.accent ?? C.accent ?? C.yellow, "fill-opacity": (0.45 * hl).toFixed(3) }, g);
+    for (let r = 1; r < rows.length; r++) el("line", { x1: x, y1: y + r * chh, x2: x + W0, y2: y + r * chh, stroke: line, "stroke-width": 1.5 }, g);
+    for (let c = 1; c < nc; c++) el("line", { x1: colX[c], y1: y, x2: colX[c], y2: y + H0, stroke: line, "stroke-width": 1.5 }, g);
+    rows.forEach((row, r) => row.forEach((cell, c) => {
+      const op = clamp((t - at - (r * nc + c) * step) / 0.3); if (op <= 0 || cell === null || cell === "") return;
+      const head = r === 0 && o.header !== false;
+      tnode({ x: colX[c] + colW[c] / 2, y: y + r * chh + chh / 2, "font-size": size, "font-weight": head ? 800 : 600, fill: head ? (o.headerColor ?? "#FFFFFF") : (o.color ?? C.ink), "text-anchor": "middle", "dominant-baseline": "central", opacity: op.toFixed(3), "data-grp": grp }, typeof cell === "number" ? fmtNum(cell, Number.isInteger(cell) ? 0 : (o.decimals ?? 1)) : String(cell), g);
+    }));
+  };
+
   // ── Paths: sampling, shape tween, motion along a path ─────────────────────────────────────
   // A detached <path> per `d` string, kept for length and point queries.
   const pathCache = new Map();

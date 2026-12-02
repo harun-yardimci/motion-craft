@@ -8,6 +8,7 @@ import { ffmpegPath, launchBrowser } from "./tools.mjs";
 import { FONTS, kitOf, lookOf, themeOf } from "./themes.mjs";
 import { audioArgs, beatKit, collectSounds, detectBeats } from "./audio.mjs";
 import { audioDuration } from "./timing.mjs";
+import { texOf, texToSvg } from "./formula.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 // Package folder: some packages do not expose package.json, so node_modules is searched upward instead of using require.resolve.
@@ -126,6 +127,9 @@ for (const o of scene) if (o.type === "icon" || o.type === "pointer") {
   if (!existsSync(file)) throw new Error(`icon not found: ${name} (${w})`);
   icons[key] = readFileSync(file, "utf8").replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
 }
+// Formulas: every LaTeX string in the scene is typeset here and embedded as outlines.
+const formulas = {};
+for (const o of scene) if (o.type === "formula") { const list = texOf(o); if (!list.length) bad(`formula (element ${scene.indexOf(o)}): give tex: "…" or steps: [[t, "…"], …]`); for (const tex of list) formulas[tex] ??= texToSvg(tex); }
 if (scene.some((o) => o.type === "caption") && !timing.words?.length) console.warn("warning: the scene has a caption but the narration has no word times, so captions will not be drawn (give --words, or word times in narration.words)");
 // Sound events are collected in every mode: a wrong effect name or a missing audio file is caught in lint too.
 const sounds = collectSounds({ scene, extras, theme, resolveFile: (p) => resolve(dirname(specPath), p) });
@@ -151,7 +155,7 @@ ${["latin", "latin-ext"].flatMap((sub) => [600, 800].map((wt) => `@font-face { f
 ${extraFonts.join("\n")}
 html,body{margin:0;background:#F7F1E3} svg{display:block;font-family:${theme?.fonts?.body ? theme.fonts.body + "," : ""}MK,"SF Pro Rounded",system-ui,sans-serif}
 </style></head><body><svg id="stage" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"></svg>
-<script>window.MK_SCENE = ${js(scene)}; window.MK_CAMERA = ${js(extras.camera ?? null)}; window.MK_SKETCH = ${js(extras.sketch ?? false)}; window.MK_BG = ${js(bg)}; window.MK_THEME = ${js(theme)}; window.MK_LOOK = ${js(look)}; window.MK_TRANS = ${js(extras.transitions ?? [])}; window.MK_LANG = ${js(lang)}; window.MK_BEATS = ${js(beats)}; window.MK_WORDS = ${js(timing.words ?? [])}; window.MK_STYLE = ${STYLE}; window.MK_COMPAT = ${js(compat)}; window.MK_SIZE = ${js([W, H])}; window.MK_ICONS = ${js(icons)}; window.MK_IMAGES = ${js(images)};</script>
+<script>window.MK_SCENE = ${js(scene)}; window.MK_CAMERA = ${js(extras.camera ?? null)}; window.MK_SKETCH = ${js(extras.sketch ?? false)}; window.MK_BG = ${js(bg)}; window.MK_THEME = ${js(theme)}; window.MK_LOOK = ${js(look)}; window.MK_TRANS = ${js(extras.transitions ?? [])}; window.MK_LANG = ${js(lang)}; window.MK_BEATS = ${js(beats)}; window.MK_WORDS = ${js(timing.words ?? [])}; window.MK_STYLE = ${STYLE}; window.MK_COMPAT = ${js(compat)}; window.MK_SIZE = ${js([W, H])}; window.MK_ICONS = ${js(icons)}; window.MK_FORMULAS = ${js(formulas)}; window.MK_IMAGES = ${js(images)};</script>
 <script>${readFileSync(join(here, "runtime.js"), "utf8")}</script><script>${readFileSync(join(here, "fx.js"), "utf8")}</script></body></html>`;
 
 // Preview: the same page, written to a file with a timeline and audio added below it; it opens in the browser, nothing is captured.
@@ -215,7 +219,7 @@ if (lint) {
         .filter((g) => !(g.children.length === 1 && g.firstChild.tagName === "text" && g.firstChild.getAttribute("font-size") === "46"));
       if (!content.length) out.push("__empty__");
       const boxes = [...document.querySelectorAll("#stage g[opacity]")].filter((g) => Number(g.getAttribute("opacity")) > 0.6)
-        .flatMap((g) => [...g.querySelectorAll("text")].map((n) => { const r = n.getBoundingClientRect(); return { n, text: n.textContent, grp: n.getAttribute("data-grp"), layer: n.closest("[data-mk-layer]")?.getAttribute("data-mk-layer") ?? null, b: { x: r.x, y: r.y, width: r.width, height: r.height } }; }))
+        .flatMap((g) => [...g.querySelectorAll("text, [data-mk-box]")].map((n) => { const r = n.getBoundingClientRect(); return { n, text: n.getAttribute("data-mk-box") ?? n.textContent, grp: n.getAttribute("data-grp"), layer: n.closest("[data-mk-layer]")?.getAttribute("data-mk-layer") ?? null, b: { x: r.x, y: r.y, width: r.width, height: r.height } }; }))
         .filter((x, i, all) => all.findIndex((y) => y.text === x.text && y.grp === x.grp && y.b.x === x.b.x && y.b.y === x.b.y) === i);
       // Focus card (focus): the card covering its own source is not an issue; text drawn before the card (left underneath it) is.
       // The card's own label and text drawn after the card do not count. The card is tilted, so the text box is tested in the card's own axes.
