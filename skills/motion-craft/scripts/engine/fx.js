@@ -735,6 +735,9 @@
   // `pen: true` (or "pen", "marker", "hand") on a path, poly, curve, route or mark: while the line is being drawn, a tool rides
   // on its tip, as if it were drawing the line. It appears when the line starts and leaves when it is complete.
   // The pen leans to the upper right by default; `penAngle` (degrees) turns it, `penSize` scales it.
+  // The writing hand, as two SVG fragments (SKIN, LINE, SLEEVE and NAIL are replaced with colors).
+  const HAND_UNDER = "<path fill=\"SKIN\" stroke=\"LINE\" stroke-width=\"2.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\" d=\"M 20 -71 C 28 -81 40 -85 53 -83 C 63 -81 70 -76 78 -73 C 95 -66 113 -61 132 -57 C 137 -56 141 -55 145 -54 L 140 -25 C 133 -26 128 -26 124 -26 C 106 -29 91 -33 80 -35 C 72 -37 67 -33 62 -28 C 55 -22 47 -20 40 -22 C 34 -23 30 -26 29 -30 C 24 -27 19 -26 15 -28 C 12 -29 11 -32 12 -35 C 8 -31 3 -29 -2 -31 C -7 -33 -9 -38 -6 -43 C -3 -48 3 -51 9 -57 C 14 -62 16 -67 20 -71 Z\"/><path fill=\"none\" stroke=\"LINE\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" d=\"M 12 -35 C 15 -33 19 -33 23 -35 C 25 -36 27 -37 29 -39 M 29 -30 C 33 -33 38 -34 42 -33 M 67 -67 C 72 -65 76 -62 79 -59\"/><path fill=\"SLEEVE\" stroke=\"LINE\" stroke-width=\"2.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\" d=\"M 132 -57 C 146 -54 160 -51 174 -48 C 172 -38 169 -27 167 -18 C 152 -20 138 -23 124 -26 C 127 -36 130 -47 132 -57 Z\"/><path fill=\"none\" stroke=\"LINE\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" d=\"M 141 -55 C 139 -45 136 -34 133 -25\"/>";
+  const HAND_OVER = "<path fill=\"SKIN\" d=\"M 53 -83 C 43 -86 31 -86 23 -81 C 17 -77 13 -71 11 -64 C 8 -55 6 -51 3 -46 C 0 -41 -2 -34 -2 -29 C -2 -25 1 -23 5 -24 C 10 -25 13 -30 16 -36 C 21 -43 25 -50 30 -56 C 35 -62 41 -64 47 -62 C 53 -65 57 -74 53 -83 Z\"/><path fill=\"none\" stroke=\"LINE\" stroke-width=\"2.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\" d=\"M 53 -83 C 43 -86 31 -86 23 -81 C 17 -77 13 -71 11 -64 C 8 -55 6 -51 3 -46 C 0 -41 -2 -34 -2 -29 C -2 -25 1 -23 5 -24 C 10 -25 13 -30 16 -36 C 21 -43 25 -50 30 -56 C 35 -62 41 -64 47 -62\"/><path fill=\"NAIL\" d=\"M 1 -30 C 1 -32 2 -35 4 -36 C 6 -37 9 -36 9 -34 C 8 -31 6 -27 3 -27 C 2 -27 1 -28 1 -30 Z\"/><path fill=\"none\" stroke=\"LINE\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" d=\"M 16 -68 C 18 -68 21 -66 22 -64\"/><path fill=\"SKIN\" d=\"M 57 -51 C 49 -56 40 -57 31 -54 C 22 -52 15 -50 7 -49 C 2 -48 -1 -45 -1 -41 C -1 -37 2 -34 7 -34 C 13 -34 19 -36 25 -37 C 33 -39 39 -37 45 -36 C 53 -35 59 -37 65 -42 C 67 -45 62 -49 57 -51 Z\"/><path fill=\"none\" stroke=\"LINE\" stroke-width=\"2.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\" d=\"M 57 -51 C 49 -56 40 -57 31 -54 C 22 -52 15 -50 7 -49 C 2 -48 -1 -45 -1 -41 C -1 -37 2 -34 7 -34 C 13 -34 19 -36 25 -37 C 33 -39 39 -37 45 -36 C 53 -35 59 -37 65 -42\"/><path fill=\"NAIL\" d=\"M 2 -42 C 3 -45 7 -46 11 -46 C 13 -46 14 -44 13 -42 C 12 -40 9 -38 6 -38 C 3 -38 1 -39 2 -42 Z\"/><path fill=\"none\" stroke=\"LINE\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" d=\"M 24 -48 C 25 -46 26 -44 25 -42\"/>";
   const PEN_TYPES = new Set(["path", "poly", "curve", "route", "mark"]);
   function penTip(o, t, g) {
     const n = g.querySelector("path"); if (!n) return;
@@ -750,27 +753,14 @@
       el("rect", { x: -13, y: -128, width: 26, height: 24, rx: 9, fill: stroke }, tool);
     } else {
       if (kind !== "pen" && kind !== "hand") throw new Error(`unknown pen: "${kind}" (available: pen, marker, hand)`);
-      // A writing hand, drawn in the pen's own frame (pen upright, tip at the origin) so it turns with the pen. Each part is a
-      // round-ended stroke; all outlines are laid first and all skin on top, so the parts merge into one silhouette.
-      const skin = o.skin ?? "#F2C7A5", line = o.skinLine ?? "#A9744F", sleeve = o.sleeve ?? "#3A4A7A";
-      const cap = (g, p, w, color) => el("path", { d: `M${p[0]},${p[1]} L${p[2]},${p[3]}`, stroke: color, "stroke-width": w, "stroke-linecap": "round", fill: "none" }, g);
-      const part = (g, shapes) => { for (const [p, w] of shapes) cap(g, p, w + 5, line); for (const [p, w] of shapes) cap(g, p, w, skin); };
-      if (kind === "hand") {
-        cap(tool, [100, 14, 170, 62], 58, "#22305A"); cap(tool, [100, 14, 170, 62], 53, sleeve);                 // sleeve
-        part(tool, [[[52, -24, 100, 12], 40], [[36, -54, 46, -26], 52], [[22, -14, 44, -6], 22]]);               // wrist, palm, curled fingers
-        el("path", { d: "M14,-12 C20,-20 30,-22 38,-18 M30,-4 C36,-10 44,-12 52,-8", fill: "none", stroke: line, "stroke-width": 2.5, "stroke-linecap": "round" }, tool);
-      }
+      // A writing hand in the pen's own frame (pen upright, tip at the origin), so it turns with the pen: one layer behind
+      // the pen (forearm, palm, supporting fingers) and one in front of it (index finger and thumb).
+      const paint = (svg) => svg.replaceAll("SKIN", o.skin ?? "#F2C7A5").replaceAll("LINE", o.skinLine ?? "#9C6644").replaceAll("SLEEVE", o.sleeve ?? "#3A4A7A").replaceAll("NAIL", o.nail ?? "#FBE3D2");
+      if (kind === "hand") el("g", {}, tool).innerHTML = paint(HAND_UNDER);
       el("rect", { x: -6, y: -122, width: 12, height: 104, rx: 5, fill: "#2B3557" }, tool);
       el("rect", { x: -6, y: -122, width: 12, height: 18, rx: 5, fill: stroke }, tool);
       el("path", { d: "M-6,-18 L6,-18 L0,0 Z", fill: "#E9DCC0", stroke: "#2B3557", "stroke-width": 2 }, tool);
-      if (kind === "hand") {
-        // Over the pen: the index finger lying along the barrel and the thumb closing on it from the other side.
-        part(tool, [[[34, -68, 7, -24], 16]]);
-        part(tool, [[[32, -48, -1, -38], 15]]);
-        cap(tool, [38, -62, 44, -40], 26, skin);                                                                  // hides the outlines where both meet the palm
-        el("path", { d: "M30,-70 C24,-56 18,-42 13,-30", fill: "none", stroke: line, "stroke-width": 2.5, "stroke-linecap": "round" }, tool);                              // edge of the index finger along the barrel
-        el("path", { d: "M-3,-43 C-6,-41 -6,-38 -4,-35", fill: "none", stroke: "#FFFFFF", "stroke-opacity": 0.55, "stroke-width": 3, "stroke-linecap": "round" }, tool);   // thumbnail
-      }
+      if (kind === "hand") el("g", {}, tool).innerHTML = paint(HAND_OVER);
     }
   }
   // pointer: a pointing finger or a mouse cursor whose tip sits at (x, y). { x, y (keyframes) or on, u, v; kind: "finger" | "cursor";

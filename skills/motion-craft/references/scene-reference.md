@@ -131,7 +131,7 @@ Fonts: `kit.font.display` (the theme's headline face: a serif in most themes, a 
 | `burst` | `x, y, r, n, at, kind: lines/ring` accent burst |
 | `particles` | `kind: dust/snow/rain/embers/confetti/bokeh, n, color, speed`. Do not run particles over a counter or a headline |
 
-**A tool that draws the line.** `pen: true` on a `path`, `poly`, `curve`, `route` or `mark` puts a pen on the tip of the line while it is being drawn; it arrives when the line starts and leaves when it is complete. `pen: "marker"` is a felt marker in the line's color, `pen: "hand"` a hand holding the pen, with its forearm reaching in from the lower right (`skin`, `skinLine`, `sleeve` set its colors). `penAngle` (degrees, default 35) and `penSize` adjust it. The handwriting element `write` has its own pen. One tool on screen at a time.
+**A tool that draws the line.** `pen: true` on a `path`, `poly`, `curve`, `route` or `mark` puts a pen on the tip of the line while it is being drawn; it arrives when the line starts and leaves when it is complete. `pen: "marker"` is a felt marker in the line's color, `pen: "hand"` a hand holding the pen, with its forearm reaching in from the lower right (`skin`, `skinLine`, `nail`, `sleeve` set its colors). `penAngle` (degrees, default 35) and `penSize` adjust it. The handwriting element `write` has its own pen. One tool on screen at a time.
 
 ## Camera
 `camera: { x: [[t, v], …], y: …, z: … }` moves a virtual camera over the scene: `x, y` is the world point at the centre of the frame, `z` the zoom. Elements with `hud: true` stay fixed. Fast camera moves get motion blur.
