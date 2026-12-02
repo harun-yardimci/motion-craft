@@ -58,6 +58,27 @@ Coordinates are pixels on the canvas, origin top-left. Where `x, y` sits on an e
 | `glass` | `x, y, text, size, color, accent` dark glass label, centred on `x, y` (keep `x` at least half the label's width from the edge) |
 | `stars` | `n` starfield background |
 | `image` | `src, x, y, w, h, fit, clip` plain image (logos, diagrams); no pan, no credit |
+| `screen` | `src, x, y, w, h, chrome, url, shots, angle` a screenshot with a camera that zooms, pans and scrolls over it (below) |
+
+**A camera over a screenshot.** `screen` shows a screenshot of an app or a web page through a viewport and moves a camera over it. Example: `examples/screen-tour.mjs`.
+
+```js
+{ id: "page", type: "screen", src: "img/site.png", chrome: "browser", url: "example.com", x: 110, y: 40, w: 1060, h: 590, show: [0, 1e9],
+  shots: [[0, "full"],
+          [T("The headline"), { u: 0.04, v: 0.07, w: 0.48, h: 0.18, highlight: true }, 1.1],
+          [T("Scroll down"), { scroll: 0.6 }, 1.2]] }
+```
+
+| Field | Meaning |
+| --- | --- |
+| `x, y, w, h` | the window on the canvas (default: the whole canvas with a margin) |
+| `chrome` | `"browser"` (title bar with `url`), `"phone"` (a bezel) or none |
+| `shots` | `[[t, shot, duration, easing], …]`: where the camera is from time `t`; it travels there in `duration` (default 1 s) |
+| a shot | `"full"`: the page fitted to the window's width, from the top · `{ scroll: v }`: same width, scrolled so `v` (0–1 of the page height) is centred · `{ u, v, w, h }`: a region of the image (0–1), fitted into the window (`fit`, default 0.86, leaves a margin) · `{ u, v, zoom }`: a centre and a magnification |
+| `highlight: true` in a shot | once the camera arrives, the region is outlined and the rest dims (`dim`, default 0.35); a color instead of `true` sets the outline |
+| `angle: { x, y }` | turn the screen (degrees, keyframes) for an angled view; it is a parallel projection without a vanishing point |
+
+Regions are fractions of the **image**, not of the canvas: measure them on the screenshot (x / image width, y / image height). A long page is one tall screenshot; `scroll` and regions move over it. `pin`, `pointer`, `spotlight` and `focus` lock to a point of the page with `on: "page", u, v` and follow the camera. Keep each shot at least a second and a half after the camera arrives; go from region to region in reading order and return to `"full"` when the context matters.
 
 **Depth (2.5D).** `depth: "sphere"` (planets, balls; `disc` uses its own circle), `"floor"` (landscape: bottom near, top far; `horizon`), `"center"` (central object near; `cx, cy, r`) or `{ src: "depth.png" }` (grayscale map, white is near). Tuning: `amp` (px, default 14), `period`, `x`, `y`. Keep `amp` between 10 and 20: more bends faces and straight lines. A pin locked to a depth photo can drift by a few pixels.
 

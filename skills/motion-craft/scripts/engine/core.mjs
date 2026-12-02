@@ -102,7 +102,7 @@ const asset = (o, src, what = "src") => {
 };
 // Convert images to embedded data (the page is opened with setContent, so file paths do not load).
 const images = {};
-for (const o of scene) if (["photo", "frame", "disc"].includes(o.type)) {
+for (const o of scene) if (["photo", "frame", "disc", "screen"].includes(o.type)) {
   const file = asset(o, o.src);
   if (!images[file]) images[file] = `data:${mimeOf(file)};base64,${readFileSync(file).toString("base64")}`;
   o.img = file;

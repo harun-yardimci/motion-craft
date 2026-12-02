@@ -7,6 +7,7 @@ Mathematics. All optional; existing scenes draw the same.
 - **Figures:** `point`, `segment` (label beside the side, tick marks for equal sides), `angle` (arc or right-angle square), `vector`, `table` (fills in cell by cell).
 - **`numberline`:** `jumps`, arcs that hop from one value to another.
 - Lint checks formulas as boxes. New reference `math.md`; examples `math-equation.mjs`, `math-tangent.mjs`, `math-geometry.mjs`.
+- **`screen`:** a screenshot of an app or web page with a camera over it: `shots` zoom into regions, move between them and scroll, tied to the narration; `highlight` outlines a region and dims the rest; `chrome: "browser"` or `"phone"`; `angle` for a tilted view. `pin`, `pointer`, `spotlight` and `focus` lock to points of the page. Example: `screen-tour.mjs`.
 - **Drawing hand removed:** `pen: "hand"` is gone; `pen: { src, tip }` puts a picture of your own on the tip of a line.
 
 ## 2.1.0 (1 December 2026)

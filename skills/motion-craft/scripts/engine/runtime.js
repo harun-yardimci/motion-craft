@@ -128,6 +128,7 @@
     const o = window.MK_SCENE.find((x) => x.id === id);
     if (!o) throw new Error(`pin: no image with id "${id}"`);
     if (o.dyn) applyDyn(o, t);
+    if (o.type === "screen") return MK.screenPoint(o, u, v, t);
     if (o.type === "disc") {
       const x = val(o.x, t), y = val(o.y, t), [iw, ih] = o.size, s = val(o.r, t) / ((o.sr ?? 0.5) * iw), q = (val(o.spin ?? 0, t) * Math.PI) / 180;
       const dx = (u - (o.sx ?? 0.5)) * iw * s, dy = (v - (o.sy ?? 0.5)) * ih * s;

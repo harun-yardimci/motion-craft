@@ -19,6 +19,7 @@
 | *"Quote card, 8 seconds, newspaper style."* | A typographic card that fits any sentence, with the key word marked |
 | *"Explain these four numbers."* | A chart that fills in as the voice names each value, with a pen circling the one that matters |
 | *"Solve 2x + 3 = 11 step by step."* | A typeset equation that turns into the next line as the voice explains each step, checked on a number line |
+| *"Give a tour of this landing page screenshot."* | A camera that zooms into the headline, moves to the next region, scrolls down and outlines what the voice is talking about |
 | *"Walk through these app screens."* | A finger taps, a card grows into the next screen, a sheet rises, tabs change |
 | *"The second cut is late and the title is too long."* | The same video, fixed and re-rendered in seconds |
 
@@ -31,7 +32,7 @@ There is **no image or video model** behind it. A scene is a JavaScript file in 
 ## Contents
 
 - [How it works](#how-it-works)
-- [What it makes](#what-it-makes): eight kinds of video, with examples
+- [What it makes](#what-it-makes): nine kinds of video, with examples
 - [The toolbox](#the-toolbox): every element, motion, transition, look, theme and sound
 - [How the agent checks its work](#how-the-agent-checks-its-work)
 - [What the agent reports](#what-the-agent-reports)
@@ -123,7 +124,16 @@ Everything is placed inside the safe area, so nothing sits under the platform's 
 
 > **Uses:** `formula` (with `steps`), `plane` with `tracers`, `tangents` and `areas`, `numberline` with `jumps`, `point`, `segment`, `angle`, `vector`, `table`. Sources: [`math-equation.mjs`](skills/motion-craft/examples/math-equation.mjs), [`math-tangent.mjs`](skills/motion-craft/examples/math-tangent.mjs), [`math-geometry.mjs`](skills/motion-craft/examples/math-geometry.mjs). Reference: [math.md](skills/motion-craft/references/math.md).
 
-### 6. App and product walkthroughs
+### 6. Tours of a screenshot
+
+<p align="center">
+  <img src="assets/screen.gif" alt="A web page in a browser window arrives at an angle and straightens. The camera zooms into the headline and outlines it, moves to a preview card, scrolls down to feature cards and statistics, and ends on the middle pricing plan, where a finger taps the button" width="80%">
+</p>
+
+> **How:** one screenshot of an app or a web page, shown in a browser or phone frame, with a camera over it. `shots` say where the camera is for each sentence: the whole page, a region to zoom into, a scroll position. `highlight` outlines the region and dims the rest once the camera arrives; pins and a tapping finger stay locked to the page while it moves. The page can come in at an angle. The page here is a made-up product; use your own screenshot the same way.
+> **Uses:** `screen` with `shots`, `highlight`, `chrome`, `angle`; `pin` and `pointer` locked with `on`. Source: [`screen-tour.mjs`](skills/motion-craft/examples/screen-tour.mjs), 24 lines.
+
+### 7. App and product walkthroughs
 
 <p>
   <img src="assets/app.gif" alt="An app walkthrough in a phone frame: a finger taps a day card, the card grows into the header of the next screen, a sheet rises over the page, and the view switches to another tab" width="24%" align="left">
@@ -139,13 +149,13 @@ The screens here are drawn so the example needs no files. With real screenshots 
 
 ![Four vertical frames: a photo card; a region of it lifted forward as a tilted card with a label while the rest dims; a full-screen image with a lifted card that follows the pan; the card settled back](assets/focus-card.jpg)
 
-### 7. Things that move, change and get drawn
+### 8. Things that move, change and get drawn
 
 ![Four frames: a photo card halfway through its morph into the detail page; a page sliding over; a sheet rising with rounded corners; a pen drawing a circle around a star next to a rocket riding a dotted route](assets/morph.jpg)
 
 > **How:** a shape can turn into another (`tween`), any element can ride along a route (`along`), a pen or a marker can draw a line as it appears (`pen`; your own picture of a hand works too), and photos get a slight parallax from a depth map (`depth`). Source: [`morph.mjs`](skills/motion-craft/examples/morph.mjs).
 
-### 8. One scene, any style
+### 9. One scene, any style
 
 ![The same bar chart scene in six themes: night, newspaper, neon, poster, technical and pastel](assets/themes.jpg)
 
@@ -160,6 +170,7 @@ Everything the agent can reach for. `node scripts/motion.mjs --list` prints the 
 | | What is in it |
 | --- | --- |
 | **Photos and images** | `photo` (full screen, slow push or pan), `frame` (photo card), `disc` (round object), `image`, `stars`; 2.5D `depth`; on-screen `credit` |
+| **Screenshots** | `screen`: a camera that zooms into regions, moves between them and scrolls over an app or web page, in a browser or phone frame, with region highlight and an angled view |
 | **Call-outs** | `pin` (pointer locked to a point in a photo), `focus` (lift a region as a card), `spotlight`, `glass` label, `lower` third, `chip` |
 | **Text** | `text`, `kinetic` (word, letter or line; fits a box; follows the voice), `caption` (four word-level looks), `write` (handwriting with a pen), `counter` |
 | **Mathematics** | `formula` (LaTeX, step-by-step derivations), `plane` with tangents, areas and riding points, `numberline` with jumps, `point`, `segment`, `angle`, `vector`, `table` |
@@ -195,7 +206,7 @@ What the toolbox does **not** have yet is written down too, per style, in [style
 | **Preview** | `--preview` | Timing against the voice, pacing, transitions in motion. Plays in the browser with narration and music; the timeline shows sentences, transitions, beats and effects; arrow keys step by frame or by sentence; `G` shows the safe area |
 | **Lint** | `--lint` | Text off the canvas, overlapping text, text hidden under a focus card, empty stretches over three seconds. Exit code 1 on issues |
 | **Contact sheet** | `--frames 3,8,13` | Composition, crops, legibility: what lint cannot see. One frame per scene and one in the middle of each transition; looked at again after every fix |
-| **Regression** | `npm test` | For the engine itself: the SVG of 116 moments across the thirteen example scenes is compared with a record, so a change cannot silently alter existing videos |
+| **Regression** | `npm test` | For the engine itself: the SVG of 126 moments across the fourteen example scenes is compared with a record, so a change cannot silently alter existing videos |
 
 Lint output looks like this:
 
@@ -332,7 +343,7 @@ node scripts/motion.mjs --help                                   # every option
 
 The engine is also a library: `import { run, timingOf } from "./scripts/engine/index.mjs"`.
 
-**Tests.** `cd skills/motion-craft/scripts && npm test` runs the unit tests and a visual regression test that compares a hash of the SVG at 116 moments across the examples with `test/golden.json`. The record depends on the machine's fonts; after an intentional drawing change run `MK_GOLDEN=write npm test`.
+**Tests.** `cd skills/motion-craft/scripts && npm test` runs the unit tests and a visual regression test that compares a hash of the SVG at 126 moments across the examples with `test/golden.json`. The record depends on the machine's fonts; after an intentional drawing change run `MK_GOLDEN=write npm test`.
 
 ---
 
@@ -348,7 +359,7 @@ skills/motion-craft/
     engine/                runtime.js and fx.js (drawing, in the browser), core.mjs (capture and encode),
                            timing.mjs, audio.mjs, themes.mjs, preview.js
     test/                  unit tests and visual regression
-  examples/                thirteen scenes with their images and a music loop
+  examples/                fourteen scenes with their images and a music loop
 assets/                    images in this README, all rendered by the engine (sh assets/build.sh)
 docs/                      Codex and Gemini CLI setup
 .claude-plugin/ .codex-plugin/ .agents/ gemini-extension.json   plugin manifests
