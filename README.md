@@ -31,11 +31,10 @@ There is **no image or video model** behind it. A scene is a JavaScript file in 
 
 ## Contents
 
-- [How it works](#how-it-works)
-- [What it makes](#what-it-makes): nine kinds of video, with examples
+- [One video, start to finish](#one-video-start-to-finish): a real run, from the request to the report
+- [What it makes](#what-it-makes): nine kinds of video, each with the request, the result and the code
 - [The toolbox](#the-toolbox): every element, motion, transition, look, theme and sound
 - [How the agent checks its work](#how-the-agent-checks-its-work)
-- [What the agent reports](#what-the-agent-reports)
 - [What it will not do](#what-it-will-not-do)
 - [Install](#install)
 - [Usage](#usage)
@@ -45,121 +44,227 @@ There is **no image or video model** behind it. A scene is a JavaScript file in 
 
 ---
 
-## How it works
+## One video, start to finish
 
-1. **You give a script.** A voice-over file makes it a finished video; without one the agent works on a silent draft with estimated timing and you add the voice later. Photos and screenshots are yours; the agent can also look for public-domain images and credits them on screen.
-2. **The agent writes a scene file.** One `.mjs` file, usually 10 to 60 lines. Every moment in it is tied to the narration, not to a number (abridged from [`data-story.mjs`](skills/motion-craft/examples/data-story.mjs)):
+How the agent turns a request into a video, with the real files and outputs of one run ([`data-story.mjs`](skills/motion-craft/examples/data-story.mjs)).
 
-   ```js
-   export const narration = { text: "Water does not always boil at one hundred degrees. In Denver, a mile up, it boils at ninety-five. …" };
+**1. You ask.**
 
-   export function build(T, kit) {
-     const t2 = T("In Denver");                      // when the sentence containing these words starts
-     return { scene: [
-       { type: "kinetic", text: "Where does water boil?", x: 80, y: 100, size: 62, keys: ["boil"], marker: true, show: [0, 1e9] },
-       { type: "bars", x: 330, y: 230, w: 620, h: 330, dir: "right", suffix: " °C", at: t2, data, show: [0, 1e9] },
-       { type: "mark", kind: "circle", x: 712, y: 498, w: 116, h: 44, pen: true, at: T("On the summit") + 1.6, show: [t2, 1e9] },
-     ] };
-   }
-   ```
+> *"Make a short chart video: water boils at 100 °C at sea level, 95 in Denver, 88 in La Paz and 71 on Everest. Circle the Everest value and end on why cooking takes longer up high."*
 
-   Re-record the voice, and every cut, caption and chart moves with it.
-3. **It previews, lints and looks.** A page plays the scene with sound; a lint finds text that overflows or overlaps; a contact sheet shows one frame per scene and per transition. See [how the agent checks its work](#how-the-agent-checks-its-work).
-4. **It renders the MP4**, in parallel across several browser pages (10 to 15 seconds for a 24-second video on a laptop), with an `.srt` if you want one.
+**2. The agent writes the narration and a scene file.** Every moment is a sentence of the narration, not a number of seconds (abridged; `data` is the four values):
+
+```js
+export const theme = "calm";
+export const narration = { text:
+  "Water does not always boil at one hundred degrees. In Denver, a mile up, it boils at ninety-five. " +
+  "On the summit of Everest it boils at only seventy-one. That is why food takes longer to cook in the mountains." };
+
+export function build(T, kit) {
+  const { C, font } = kit;
+  const t2 = T("In Denver"), t3 = T("On the summit"), t4 = T("That is why");   // sentence starts
+  return { scene: [
+    { type: "kinetic", text: "Where does water boil?", x: 80, y: 100, size: 62,
+      font: font.display, keys: ["boil"], marker: true, show: [0, 1e9] },
+    { type: "bars", x: 330, y: 230, w: 620, h: 330, dir: "right", suffix: " °C", data,
+      at: t2 - (t3 - t2) / 2, step: (t3 - t2) / 2, show: [0, 1e9] },       // a bar per place, as it is named
+    { type: "counter", from: 100, to: 71, count: [t3, t3 + 1.4], suffix: " °C",
+      x: 1100, y: 250, size: 64, show: [t3, 1e9] },
+    { type: "mark", kind: "circle", x: 712, y: 498, w: 116, h: 44, color: C.red,
+      pen: true, at: t3 + 1.6, show: [t3 + 1.6, 1e9] },                    // a pen circles 71 °C
+    { type: "write", text: "longer cooking up high", x: 660, y: 640, size: 38, color: C.red,
+      write: [t4 + 0.3, 1.8], show: [t4 + 0.3, 1e9] },                      // handwritten, letter by letter
+  ] };
+}
+```
+
+When the real voice-over arrives, `T("On the summit")` moves to wherever the speaker says it, and so does everything tied to it.
+
+**3. It previews, lints and looks.** The first draft did not pass:
+
+```text
+$ node scripts/motion.mjs data-story.mjs --lint
+  10.50 s  overflow: "longer cooking up high"
+LINT: 1 issue(s)
+```
+
+The handwritten note ran off the right edge. Lint cannot see everything, so the agent also looks at a contact sheet: there the circle missed the 71 °C label. It moved the note under the chart and the circle 23 px left and 11 px down, linted again (`LINT: clean`) and looked again:
+
+![Four frames of the data story: the first bar; three bars as places are named; a pen circling 71 °C while the counter shows 71 °C; the handwritten note under the chart](assets/data-story.jpg)
+
+**4. It renders and reports.** `--workers 4` renders on four browser pages at once. What it tells you:
+
+> **Rendered** `out/data-story.mp4`: 14.8 s, 1280×720, 0.2 MB, draft timing (no voice-over yet).
+> **Checked:** lint clean; contact sheet at 2.6, 5.4, 8.4 and 12.4 s. After the first sheet I moved the circle 23 px left (it missed the value) and brought the handwritten note inside the frame.
+> **Not checked:** nobody has watched it with sound.
+> **Sources:** no photos used. Values are approximate and labeled so on screen.
+> **Next:** give me the recording and its word times and every cut will follow the voice.
 
 ---
 
 ## What it makes
 
-Every image here is a frame, a contact sheet or a GIF produced by the engine from the scenes in [`skills/motion-craft/examples`](skills/motion-craft/examples). Nothing was retouched. `sh assets/build.sh` rebuilds all of them.
+Nine kinds of video, each with the request, the result and the lines of the scene that carry it (abridged; each source is linked). Every image is a frame, a contact sheet or a GIF produced by the engine from [`skills/motion-craft/examples`](skills/motion-craft/examples); nothing was retouched, and `sh assets/build.sh` rebuilds them all.
 
 ### 1. Narrated explainers on real photos
 
+> *"Explain Venus in 25 seconds over NASA photos, with music, and cut on the beat."*
+
 ![Four frames of a narrated explainer: a title revealed over a photo with a pointer locked to a detail and a lower third; a round object with two fact labels, one circled by hand; a photo under a spotlight; a bar chart with a highlighted word](assets/showcase.jpg)
 
-> **How:** real things are photographs, with a slow push or pan and the credit on screen; drawing is kept for what a photo cannot be. The pointer is locked to a point *in the photo*, so it follows the camera move. Scene changes are bound to sentence starts, then moved to the nearest beat of the music. The photos here are NASA's; yours can be anything you have the right to use.
-> **Uses:** `photo`, `disc`, `frame`, `pin`, `glass`, `lower`, `spotlight`, `mark`, `bars`, depth, music with beat snapping. Source: [`showcase.mjs`](skills/motion-craft/examples/showcase.mjs).
+```js
+const t2 = kit.beat.snap(T("Venus hides"), 0.3);           // the cut lands on the nearest beat of the music
+{ id: "g", type: "photo", src: "img/sun.jpg", from: [0.5, 0.5, 1.05], to: [0.62, 0.45, 1.35], credit: "NASA/SDO", show: [0, t2] },
+{ type: "pin", on: "g", u: 0.745, v: 0.275, lx: 980, ly: 200, text: "active region", show: [1.6, t2] },   // locked to the photo
+transitions: [{ at: t2, type: "whip" }]
+```
+
+Real things are photographs with a slow push and the credit on screen; drawing is kept for what a photo cannot be. The pointer is locked to a point *in the photo*, so it follows the camera move. Source: [`showcase.mjs`](skills/motion-craft/examples/showcase.mjs).
 
 ### 2. Vertical shorts with captions that follow the voice
 
 <p>
-  <img src="assets/short.gif" alt="A vertical video: a headline arrives word by word as it is spoken, and a caption at the bottom highlights the current word" width="24%" align="left">
+  <img src="assets/short.gif" alt="A vertical video: a headline arrives word by word as it is spoken, and a caption at the bottom highlights the current word" width="26%" align="left">
 </p>
 
-Each headline word appears at the moment it is spoken (`sync: true`), the headline shrinks until it fits its box (`maxHeight`), and the caption highlights the current word. Four caption looks: `box`, `pop`, `karaoke`, `build`.
+> *"Make a 9:16 short from this voice-over, with word-by-word captions."*
 
-Everything is placed inside the safe area, so nothing sits under the platform's buttons. Word times come from your text-to-speech or aligner, or are estimated from an existing `.srt`; the render can write an `.srt` for upload.
+```js
+export const size = [1080, 1920];
+{ type: "kinetic", text: "A day on Venus is longer than its year",
+  sync: true, maxWidth: 900, maxHeight: 300, keys: ["day", "year"] },
+{ type: "caption", look: "box", y: 1560, size: 58 }
+```
 
-**Uses:** `caption`, `kinetic`, `disc`, `kit.safe`, `--subtitles`. Source: [`short-video.mjs`](skills/motion-craft/examples/short-video.mjs), 18 lines.
+Each headline word appears when it is spoken (`sync`), the headline shrinks to fit its box (`maxHeight`), and the caption highlights the current word. Everything stays inside the safe area, away from the platform's buttons. Word times come from your text-to-speech or an `.srt`; `--subtitles` writes one for upload. Source: [`short-video.mjs`](skills/motion-craft/examples/short-video.mjs).
 
 <br clear="left">
 
 ### 3. Quote cards and kinetic typography
 
+> *"An 8-second quote card, newspaper style, no voice."*
+
 ![Four frames of a vertical quote card in the newspaper theme: the words MEASURE TWICE, CUT ONCE arrive one by one in a heavy condensed face, the last word gets a red highlight, a marker underlines the block, and a source line slides in](assets/quote-card.jpg)
 
-> **How:** text is the picture. The sentence is wrapped and shrunk until it fits its box, so any quote can be dropped in; the key word gets a highlighter; a marker draws the underline. No narration is needed: `--duration 8` gives exactly eight seconds. Change `--theme` and the same card becomes a poster, an archive clipping or a calm slide.
-> **Uses:** `kinetic` (`by` word, letter or line; nine text motions), `mark` with `pen`, `lower`. Source: [`quote-card.mjs`](skills/motion-craft/examples/quote-card.mjs), 14 lines.
+```js
+export const theme = "newspaper";
+{ type: "kinetic", text: "Measure twice,\ncut once.", size: 280, maxWidth: safe.w, maxHeight: 780, keys: ["once"], marker: true, fx: "reveal", upper: true },
+{ type: "mark", kind: "underline", pen: "marker", at: 2.6 },
+{ type: "lower", title: "Carpenters' proverb", sub: "on checking before you commit", in: "slideRight" }
+```
 
-### 4. Data stories: one chart, explained
+The sentence is wrapped and shrunk until it fits, so any quote can be dropped in. `--duration 8` gives exactly eight seconds; `--theme poster` or `--theme archive` restyles the same card. Source: [`quote-card.mjs`](skills/motion-craft/examples/quote-card.mjs).
 
-![Four frames of a data story: a title with a highlighted word and one bar; three bars filled in as places are named; a pen circling the lowest value while a counter shows 71 degrees; a handwritten note under the chart](assets/data-story.jpg)
+### 4. Data stories
 
-> **How:** each bar arrives when the voice names its place, the counter runs while the number is spoken, a pen circles the value that matters and a note is written out by hand. The chart follows the narration; nothing is timed by hand.
-> **Uses:** `bars`, `counter`, `mark` with `pen`, `write`; also `plane` (curves and points), `numberline`, `grid`, `arc`. Source: [`data-story.mjs`](skills/motion-craft/examples/data-story.mjs).
+> *"Show these four numbers and circle the one that matters."*
+
+The data story above: bars that arrive as each place is named, a counter, a pen that circles a value and a handwritten note. Also available: `plane` with curves and points, `numberline`, `grid`, `arc`, `table`. Source: [`data-story.mjs`](skills/motion-craft/examples/data-story.mjs).
 
 ### 5. Math explainers
+
+> *"Solve 2x + 3 = 11 step by step and check the answer."*
 
 <p align="center">
   <img src="assets/math.gif" alt="An equation solved step by step: 2x + 3 = 11 becomes 2x + 3 - 3 = 11 - 3, then 2x = 8, then a fraction on both sides, then x = 4. The equals signs stay lined up, shared symbols stay in place and the rest fades in and out" width="70%">
 </p>
 
-> **How:** formulas are written in LaTeX and typeset into outlines, so they look the same on every machine. A derivation is one element with `steps`: the symbols two lines share stay or travel to their new places, the rest fade, and the equals signs stay lined up. Each step is tied to a sentence of the narration.
+```js
+{ type: "formula", align: "=", size: 96, steps: [
+    [0,                    "2x + 3 = 11"],
+    [T("take three") + 0.6, "2x + 3 - 3 = 11 - 3"],
+    [T("That leaves"),      "2x = 8"],
+    [T("Now divide") + 1.1, "\\frac{2x}{2} = \\frac{8}{2}"],
+    [T("and x is"),         "x = 4"] ] }
+```
+
+Formulas are LaTeX typeset into outlines, identical on every machine. Between steps the symbols both lines share stay or travel to their new places and the rest fade; the equals signs stay lined up. Sources: [`math-equation.mjs`](skills/motion-craft/examples/math-equation.mjs) · reference: [math.md](skills/motion-craft/references/math.md).
+
+> *"Show what a derivative and an integral mean on y = x²."*
 
 ![Four frames of a calculus explainer: a parabola with a point riding it, a tangent line and a live slope readout; the point at x = 1 with slope 2.0; the area under the curve sweeping open; the integral formula gaining its value, one third](assets/math-tangent.jpg)
 
-> A point rides the curve with its tangent and a live slope readout, the area sweeps open, and the integral gains its value when the voice says it.
+```js
+const ride = [[t2, -1.6], [t2 + 0.3, 1.7, t3 - t2 - 0.6, "inOutSine"], [t3, 1, 0.9]];   // the point's x over time
+{ type: "plane", xmin: -2, xmax: 2, ymin: -1, ymax: 4, curves: [{ fn: "x * x" }],
+  tracers:  [{ fn: "x * x", x: ride, label: "slope" }],
+  tangents: [{ fn: "x * x", at: ride }],
+  areas:    [{ fn: "x * x", from: 0, to: [[t4, 0], [t4 + 0.3, 1, 1.6]] }] }
+```
+
+Source: [`math-tangent.mjs`](skills/motion-craft/examples/math-tangent.mjs).
+
+> *"Prove the 3-4-5 triangle with a figure."*
 
 ![Four frames of a geometry explainer: a right triangle with labeled points, sides, a right-angle mark and an angle; the theorem a squared plus b squared equals c squared; the numbers 9 + 16; the answer c = 5 with a table of sides and squares](assets/math-geometry.jpg)
 
-> **Uses:** `formula` (with `steps`), `plane` with `tracers`, `tangents` and `areas`, `numberline` with `jumps`, `point`, `segment`, `angle`, `vector`, `table`. Sources: [`math-equation.mjs`](skills/motion-craft/examples/math-equation.mjs), [`math-tangent.mjs`](skills/motion-craft/examples/math-tangent.mjs), [`math-geometry.mjs`](skills/motion-craft/examples/math-geometry.mjs). Reference: [math.md](skills/motion-craft/references/math.md).
+`point`, `segment` with its label beside the side, `angle` with a right-angle square, a `formula` that turns from letters into numbers, and a `table` that fills in. Source: [`math-geometry.mjs`](skills/motion-craft/examples/math-geometry.mjs).
 
 ### 6. Tours of a screenshot
+
+> *"Give a tour of our landing page from this full-page screenshot."*
 
 <p align="center">
   <img src="assets/screen.gif" alt="A web page in a browser window arrives at an angle and straightens. The camera zooms into the headline and outlines it, moves to a preview card, scrolls down to feature cards and statistics, and ends on the middle pricing plan, where a finger taps the button" width="80%">
 </p>
 
-> **How:** one screenshot of an app or a web page, shown in a browser or phone frame, with a camera over it. `shots` say where the camera is for each sentence: the whole page, a region to zoom into, a scroll position. `highlight` outlines the region and dims the rest once the camera arrives; pins and a tapping finger stay locked to the page while it moves. The page can come in at an angle. The page here is a made-up product; use your own screenshot the same way.
-> **Uses:** `screen` with `shots`, `highlight`, `chrome`, `angle`; `pin` and `pointer` locked with `on`. Source: [`screen-tour.mjs`](skills/motion-craft/examples/screen-tour.mjs), 24 lines.
+```js
+{ id: "page", type: "screen", src: "img/site.png", chrome: "browser", url: "fieldnote.example",
+  angle: { y: [[0, -22], [0.2, 0, 1.4]] },                         // comes in tilted, straightens
+  shots: [[0, "full"],
+          [T("The headline"),  { u: 0.035, v: 0.065, w: 0.48, h: 0.18, highlight: true }],
+          [T("Scroll down"),   { u: 0.03, v: 0.345, w: 0.94, h: 0.15 }],
+          [T("Then come"),     { scroll: 0.585 }],
+          [T("And the plan"),  { u: 0.33, v: 0.72, w: 0.34, h: 0.21, highlight: true }]] },
+{ type: "pointer", on: "page", u: 0.425, v: 0.889, tap: [T("And the plan") + 2.1] }   // taps "Choose", follows the camera
+```
 
-### 7. App and product walkthroughs
+One screenshot, a camera over it. Each shot is where the camera is for a sentence: the whole page, a region to zoom into, a scroll position. `highlight` outlines the region and dims the rest. The page here is a made-up product; use your own screenshot the same way. Source: [`screen-tour.mjs`](skills/motion-craft/examples/screen-tour.mjs).
+
+### 7. App walkthroughs
 
 <p>
-  <img src="assets/app.gif" alt="An app walkthrough in a phone frame: a finger taps a day card, the card grows into the header of the next screen, a sheet rises over the page, and the view switches to another tab" width="24%" align="left">
+  <img src="assets/app.gif" alt="An app walkthrough in a phone frame: a finger taps a day card, the card grows into the header of the next screen, a sheet rises over the page, and the view switches to another tab" width="26%" align="left">
 </p>
 
-A finger moves to the control and taps (`pointer`). The card it tapped grows into the header of the next screen (`morph`: two elements with the same key are treated as one object). A sheet rises over the page inside the phone's screen (`sheet` with an `area`), and tabs change with a soft fade (`tab`). `slideOver` and `slideBack` cover the push to a detail page and the way back.
+> *"Walk through the app: open a day, add a task, switch tabs."*
 
-The screens here are drawn so the example needs no files. With real screenshots each screen is a `frame`, and `focus` lifts the part the voice is talking about:
+```js
+{ type: "pointer", x: …, y: …, tap: [t2 + 1.1] },
+{ type: "rect", …, morph: "card" },   // the card in the week view
+{ type: "rect", …, morph: "card" },   // the next screen's header
+transitions: [
+  { at: tm, type: "morph" },
+  { at: t3, type: "sheet", settle: false, area: PH },
+  { at: t4, type: "tab" }]
+```
 
-**Uses:** `pointer`, `morph`, `sheet`, `tab`, `slideOver`, `slideBack`, `focus`. Sources: [`app-walkthrough.mjs`](skills/motion-craft/examples/app-walkthrough.mjs), [`focus-card.mjs`](skills/motion-craft/examples/focus-card.mjs).
+A finger taps; the card it tapped grows into the next screen (`morph` pairs two elements with the same key); a sheet rises inside the phone's screen; tabs change. `slideOver` and `slideBack` cover the push to a detail page and back. With real screenshots each screen is a `frame`, and `focus` lifts the part the voice is about. Sources: [`app-walkthrough.mjs`](skills/motion-craft/examples/app-walkthrough.mjs), [`focus-card.mjs`](skills/motion-craft/examples/focus-card.mjs).
 
 <br clear="left">
 
-![Four vertical frames: a photo card; a region of it lifted forward as a tilted card with a label while the rest dims; a full-screen image with a lifted card that follows the pan; the card settled back](assets/focus-card.jpg)
-
 ### 8. Things that move, change and get drawn
+
+> *"Turn the circle into a star, draw the route and fly a rocket along it."*
 
 ![Four frames: a photo card halfway through its morph into the detail page; a page sliding over; a sheet rising with rounded corners; a pen drawing a circle around a star next to a rocket riding a dotted route](assets/morph.jpg)
 
-> **How:** a shape can turn into another (`tween`), any element can ride along a route (`along`), a pen or a marker can draw a line as it appears (`pen`; your own picture of a hand works too), and photos get a slight parallax from a depth map (`depth`). Source: [`morph.mjs`](skills/motion-craft/examples/morph.mjs).
+```js
+{ type: "path", tween: true, d: [[t6, circle], [t6 + 0.9, star, 0.9, "outBack"]] },
+{ id: "trip", type: "route", points, draw: [[t, 0], [t, 1, 2.4]] },
+{ type: "icon", name: "rocket-launch", along: "trip", progress: [[t, 0], [t, 1, 2.4]], orient: 45 },
+{ type: "mark", kind: "circle", pen: true }
+```
+
+Shapes turn into other shapes, anything can ride a path, a pen draws lines as they appear, and photos get a slight parallax (`depth`). Source: [`morph.mjs`](skills/motion-craft/examples/morph.mjs).
 
 ### 9. One scene, any style
 
+> *"Same video, but neon."*
+
 ![The same bar chart scene in six themes: night, newspaper, neon, poster, technical and pastel](assets/themes.jpg)
 
-> **How:** scenes take colors and fonts from the theme, so `--theme newspaper` restyles a whole video: palette, background, fonts, film look and default transition. `--size 1080x1920` re-frames it, `--lang` sets number format and case rules.
+`--theme neon` restyles the whole video: palette, background, fonts, film look and default transition, because scenes take their colors and fonts from the theme (`kit.C`, `kit.font`). `--size 1080x1920` re-frames it; `--lang` sets number format and case rules.
 
 ---
 
@@ -218,18 +323,6 @@ LINT: 2 issue(s)
 ```
 
 The rules it holds itself to: no hand-typed times; real objects are photographs, not icons; every photo is credited and licensed; one emphasis at a time; nothing important under the platform UI on vertical video; lint clean is necessary, not sufficient.
-
----
-
-## What the agent reports
-
-When it hands over a video the agent says what it made, what it checked and what it did not. For the data story above:
-
-> **Rendered** `out/data-story.mp4`: 14.8 s, 1280×720, 0.2 MB, draft timing (no voice-over yet).
-> **Checked:** lint clean; contact sheet at 2.6, 5.4, 8.4 and 12.4 s looked at. After the first sheet I moved the circle 23 px left (it missed the value) and brought the handwritten note inside the frame.
-> **Not checked:** nobody has watched it with sound; sound effects only exist in the render.
-> **Sources:** no photos used. Values are approximate and labeled so on screen.
-> **Next:** give me the recording and its word times and every cut will follow the voice.
 
 ---
 
