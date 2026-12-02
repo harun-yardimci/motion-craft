@@ -11,12 +11,14 @@ jobs:
       run:
         working-directory: skills/motion-craft/scripts
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: skills/motion-craft/scripts/package-lock.json
+      - name: Tools on the runner
+        run: |
+          node --version; npm --version
+          ls -l /usr/bin/google-chrome* /usr/bin/chromium* 2>/dev/null || echo "no system Chrome"
       - name: Install (FFmpeg and fonts come from npm; Chrome is the runner's own)
         run: npm ci
       - name: Unit tests (the visual record is macOS-only and is skipped here)
