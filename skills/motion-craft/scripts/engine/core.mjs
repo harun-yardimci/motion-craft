@@ -1,5 +1,5 @@
 // Engine: scene + timing → lint / contact sheet / mp4. Knows no project-specific paths.
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
@@ -132,6 +132,24 @@ const formulas = {};
 for (const o of scene) if (o.type === "formula") { const list = texOf(o); if (!list.length) bad(`formula (element ${scene.indexOf(o)}): give tex: "…" or steps: [[t, "…"], …]`); for (const tex of list) formulas[tex] ??= texToSvg(tex); }
 if (scene.some((o) => o.type === "caption") && !timing.words?.length) console.warn("warning: the scene has a caption but the narration has no word times, so captions will not be drawn (give --words, or word times in narration.words)");
 // Sound events are collected in every mode: a wrong effect name or a missing audio file is caught in lint too.
+// Video clips: the frames of each clip are decoded by ffmpeg at the render frame rate, scaled to the clip's box, and handed
+// to the page as JPEGs; the clip's sound (audio: true) joins the mix like a sound effect.
+const videos = {};
+for (const o of scene) if (o.type === "video") {
+  const file = asset(o, o.src), from = Number(o.from ?? 0), rate = Number(o.rate ?? 1), len = audioDuration(file) - from;
+  if (!(len > 0)) bad(`video (element ${scene.indexOf(o)}): from ${from} s is past the end of the clip`);
+  const [s0, s1] = o.show ?? [0, timing.duration + TAIL], p0 = o.start ?? s0, span = Math.min((Math.min(s1, timing.duration + TAIL) - p0) * rate, len, o.maxSeconds ?? 120);
+  const vh0 = (o.h ?? H) - (o.chrome === "browser" ? Math.round((o.barH ?? 46) * (Math.max(W, H) / 1280)) : 0), k = Math.min(1, 1920 / Math.max(o.w ?? W, vh0)), bw = Math.max(2, Math.round(((o.w ?? W) * k) / 2) * 2), bh = Math.max(2, Math.round((vh0 * k) / 2) * 2);
+  const fit = o.fit === "contain" ? `scale=${bw}:${bh}:force_original_aspect_ratio=decrease` : `scale=${bw}:${bh}:force_original_aspect_ratio=increase,crop=${bw}:${bh}`;
+  const r = spawnSync(ffmpegPath, ["-v", "error", "-ss", String(from), "-t", String(span.toFixed(3)), "-i", file, "-vf", `fps=${FPS / rate},${fit}`, "-q:v", String(o.quality ?? 4), "-f", "image2pipe", "-c:v", "mjpeg", "-"], { maxBuffer: 1 << 30 });
+  if (r.status !== 0) bad(`video (element ${scene.indexOf(o)}): ffmpeg could not read ${file}`);
+  // Split the MJPEG stream at JPEG start/end markers.
+  const buf = r.stdout, frames = []; let a = -1;
+  for (let i = 0; i < buf.length - 1; i++) { if (buf[i] === 0xff && buf[i + 1] === 0xd8 && a < 0) a = i; else if (buf[i] === 0xff && buf[i + 1] === 0xd9 && a >= 0) { frames.push("data:image/jpeg;base64," + buf.subarray(a, i + 2).toString("base64")); a = -1; i++; } }
+  if (!frames.length) bad(`video (element ${scene.indexOf(o)}): no frames decoded from ${file}`);
+  o.__vid = file; videos[file] = { frames, fps: FPS / rate };
+  if (o.audio) { o.sfx = [].concat(o.sfx ?? [], { src: o.src, at: p0, from, gain: o.volume ?? 1, dur: span / rate }); }
+}
 const sounds = collectSounds({ scene, extras, theme, resolveFile: (p) => resolve(dirname(specPath), p) });
 for (const s of sounds) if (s.src && !existsSync(s.src)) bad(`sound effect file not found: ${s.src}`);
 mkdirSync(outDir, { recursive: true });
@@ -155,7 +173,7 @@ ${["latin", "latin-ext"].flatMap((sub) => [600, 800].map((wt) => `@font-face { f
 ${extraFonts.join("\n")}
 html,body{margin:0;background:#F7F1E3} svg{display:block;font-family:${theme?.fonts?.body ? theme.fonts.body + "," : ""}MK,"SF Pro Rounded",system-ui,sans-serif}
 </style></head><body><svg id="stage" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"></svg>
-<script>window.MK_SCENE = ${js(scene)}; window.MK_CAMERA = ${js(extras.camera ?? null)}; window.MK_SKETCH = ${js(extras.sketch ?? false)}; window.MK_BG = ${js(bg)}; window.MK_THEME = ${js(theme)}; window.MK_LOOK = ${js(look)}; window.MK_TRANS = ${js(extras.transitions ?? [])}; window.MK_LANG = ${js(lang)}; window.MK_BEATS = ${js(beats)}; window.MK_WORDS = ${js(timing.words ?? [])}; window.MK_STYLE = ${STYLE}; window.MK_COMPAT = ${js(compat)}; window.MK_SIZE = ${js([W, H])}; window.MK_ICONS = ${js(icons)}; window.MK_FORMULAS = ${js(formulas)}; window.MK_IMAGES = ${js(images)};</script>
+<script>window.MK_SCENE = ${js(scene)}; window.MK_CAMERA = ${js(extras.camera ?? null)}; window.MK_SKETCH = ${js(extras.sketch ?? false)}; window.MK_BG = ${js(bg)}; window.MK_THEME = ${js(theme)}; window.MK_LOOK = ${js(look)}; window.MK_TRANS = ${js(extras.transitions ?? [])}; window.MK_LANG = ${js(lang)}; window.MK_BEATS = ${js(beats)}; window.MK_WORDS = ${js(timing.words ?? [])}; window.MK_STYLE = ${STYLE}; window.MK_COMPAT = ${js(compat)}; window.MK_SIZE = ${js([W, H])}; window.MK_ICONS = ${js(icons)}; window.MK_FORMULAS = ${js(formulas)}; window.MK_VIDEOS = ${js(videos)}; window.MK_IMAGES = ${js(images)};</script>
 <script>${readFileSync(join(here, "runtime.js"), "utf8")}</script><script>${readFileSync(join(here, "fx.js"), "utf8")}</script></body></html>`;
 
 // Preview: the same page, written to a file with a timeline and audio added below it; it opens in the browser, nothing is captured.
@@ -183,6 +201,8 @@ await page.evaluate(async () => { await document.fonts.load('700 30px MKHand', "
 await page.evaluate(async () => {
   // Decode photos ahead of time, write their sizes into the scene, attach their nodes once (so the first frames are not blank).
   const dims = {};
+  window.__mkVid = {};
+  for (const [k, v] of Object.entries(window.MK_VIDEOS ?? {})) window.__mkVid[k] = await Promise.all(v.frames.map(async (src) => { const i = new Image(); i.src = src; await i.decode(); return i; }));
   await Promise.all(Object.entries(window.MK_IMAGES).map(async ([k, href]) => { const i = new Image(); i.src = href; await i.decode(); dims[k] = [i.naturalWidth, i.naturalHeight]; }));
   for (const o of window.MK_SCENE) { if (o.img) o.size = dims[o.img]; if (o.pen?.img) o.pen.natural = dims[o.pen.img]; }
   for (const o of window.MK_SCENE) if (o.img) { window.renderAt(((o.show?.[0] ?? 0) + Math.min(o.show?.[1] ?? 1e9, (o.show?.[0] ?? 0) + 2)) / 2); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); }

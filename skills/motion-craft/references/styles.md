@@ -55,8 +55,9 @@ The mathematics itself is on screen and changes as the voice explains it.
 Screenshots and product photos with call-outs.
 - **Carry it with:** `screen` for a screenshot the camera moves over (zoom into a region, go to the next, scroll a long page; `highlight` outlines what is being discussed), `frame` for a still screenshot, `focus` to lift the part being described (with `dim` and a `label`), `pin` and `spotlight` for call-outs, `kinetic` for benefit lines, `lower` for the product name, music. Between screens use the app's own grammar: `slideOver` into a detail screen, `slideBack` out of it, `sheet` for a modal, `tab` between tabs, and `morph` when a thumbnail or card becomes the next screen's hero. A `pointer` that taps the control a moment before the transition makes the cause visible.
 - **Theme:** `calm`, `night` or brand colors through `kit.C` overrides in the scene.
-- **Not yet:** no video clips as elements (screen recordings cannot be embedded; use a sequence of screenshots); logos must be PNG, JPEG or WebP (`image`); no price or feature-card component.
-- Examples: `examples/screen-tour.mjs`, `examples/app-walkthrough.mjs`, `examples/focus-card.mjs`, `examples/morph.mjs`.
+- Screen recordings play with `video` (in a browser or phone frame); line each part of the recording up with its sentence using `start`, `from` and `rate`.
+- **Not yet:** logos must be PNG, JPEG or WebP (`image`); no price or feature-card component.
+- Examples: `examples/screen-tour.mjs`, `examples/screen-recording.mjs`, `examples/app-walkthrough.mjs`, `examples/focus-card.mjs`, `examples/morph.mjs`.
 
 ## 8. Route and map stories
 A journey drawn over a map image.

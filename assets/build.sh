@@ -23,6 +23,7 @@ sheet quote-card 1.2,2.4,3.1,6
 sheet data-story 2.6,5.4,8.4,12.4
 sheet math-tangent 3.5,8.5,10.5,14.5
 sheet math-geometry 2.6,5,8.6,12.5
+sheet screen-recording 1.5,4.2,6.2,8.4,10,11.5
 
 # The made-up product page used by screen-tour.mjs (kept in git; uncomment to rebuild from assets/src/site.html).
 # node --input-type=module -e "import { launchBrowser } from '$ROOT/skills/motion-craft/scripts/engine/tools.mjs'; import { pathToFileURL } from 'node:url'; const b = await launchBrowser(), p = await b.newPage({ viewport: { width: 1440, height: 900 } }); await p.goto(pathToFileURL('$A/src/site.html').href); await p.screenshot({ path: '$EX/img/site.png', fullPage: true }); await b.close();"

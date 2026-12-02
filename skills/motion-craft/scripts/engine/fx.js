@@ -672,6 +672,39 @@
   };
 
 
+  // ── Video clips ───────────────────────────────────────────────────────────────────────────
+  // video: a clip (a screen recording, a product shot) playing inside a box. { src, x, y, w, h, from (seconds into the clip),
+  // start (when playback begins; default show[0]), rate, fit: "cover" | "contain", rx, hold: "last" | "first" | "none" (what shows once the clip has ended), audio, volume,
+  // chrome: "browser" | "phone" (the same frames as screen) }. Frames were decoded in Node at the render frame rate (core.mjs).
+  draw.video = (o, t, g) => {
+    const V = (window.MK_VIDEOS ?? {})[o.__vid], frames = window.__mkVid?.[o.__vid]; if (!V) return;
+    const x = val(o.x ?? 0, t), y = val(o.y ?? 0, t), w = val(o.w ?? W, t), h = val(o.h ?? H, t), n = V.frames.length, t0 = o.start ?? o.show?.[0] ?? 0;   // playback begins at `start`; before it the first frame is held
+    let i = Math.floor((t - t0) * V.fps + 1e-6);
+    if (i >= n) { if ((o.hold ?? "last") === "none") return; i = o.hold === "first" ? 0 : n - 1; } if (i < 0) i = 0;
+    const k = Math.max(W, H) / 1280;
+    // Browser chrome: a title bar on top of the box, the clip below it.
+    if (o.chrome === "browser") {
+      const bar = Math.round((o.barH ?? 46) * k), r0 = o.rx ?? 14 * k, cid = `mkvb${uid++}`;
+      el("rect", { x, y, width: w, height: h, rx: r0, fill: "#FFFFFF", filter: o.shadow === false ? null : "url(#mkshadow)" }, g);
+      el("rect", { x, y, width: w, height: h, rx: r0 }, el("clipPath", { id: cid }, el("defs", {}, g)));
+      const win = el("g", { "clip-path": `url(#${cid})` }, g);
+      el("rect", { x, y, width: w, height: bar, fill: o.barColor ?? "#E9EBF0" }, win);
+      ["#FF5F57", "#FEBC2E", "#28C840"].forEach((col, j) => el("circle", { cx: x + bar * 0.5 + j * bar * 0.42, cy: y + bar / 2, r: bar * 0.13, fill: col }, win));
+      el("rect", { x: x + bar * 2.1, y: y + bar * 0.2, width: w - bar * 4.2, height: bar * 0.6, rx: bar * 0.3, fill: "#FFFFFF" }, win);
+      if (o.url) tnode({ x: x + bar * 2.6, y: y + bar / 2, "font-size": bar * 0.36, "font-weight": 500, fill: "#5B6478", "dominant-baseline": "central" }, o.url, win);
+      el("image", { href: V.frames[i], x, y: y + bar, width: w, height: h - bar, preserveAspectRatio: o.fit === "contain" ? "xMidYMid meet" : "xMidYMid slice", "data-mk-video": i }, win);
+      if (o.credit) { const cr = el("text", { x: W - 20, y: o.creditY ?? H - 16, "font-size": o.creditSize ?? 15, "font-weight": 500, fill: "#fff", "fill-opacity": 0.92, "text-anchor": "end", stroke: "#050914", "stroke-opacity": 0.85, "stroke-width": 4, "paint-order": "stroke", "data-mk-credit": 1 }, g); cr.textContent = o.credit; }
+      return;
+    }
+    const id = `mkvc${uid++}`, rx = o.rx ?? 0;
+    if (o.chrome === "phone") { const b = 14 * k; el("rect", { x: x - b, y: y - b, width: w + 2 * b, height: h + 2 * b, rx: (o.rx ?? 40 * k) + b, fill: o.frameColor ?? "#1F2937", filter: "url(#mkshadow)" }, g); }
+    else if (o.shadow !== false) el("rect", { x, y, width: w, height: h, rx, fill: "#000", filter: "url(#mkshadow)" }, g);
+    el("rect", { x, y, width: w, height: h, rx: o.chrome === "phone" ? (o.rx ?? 40 * k) : rx }, el("clipPath", { id }, el("defs", {}, g)));
+    const im = el("image", { href: V.frames[i], x, y, width: w, height: h, preserveAspectRatio: o.fit === "contain" ? "xMidYMid meet" : "xMidYMid slice", "clip-path": `url(#${id})`, "data-mk-video": i }, g);
+    if (frames?.[i] && !frames[i].complete) im.setAttribute("data-mk-pending", 1);
+    if (o.credit) { const cr = el("text", { x: W - 20, y: o.creditY ?? H - 16, "font-size": o.creditSize ?? 15, "font-weight": 500, fill: "#fff", "fill-opacity": 0.92, "text-anchor": "end", stroke: "#050914", "stroke-opacity": 0.85, "stroke-width": 4, "paint-order": "stroke", "data-mk-credit": 1 }, g); cr.textContent = o.credit; }
+  };
+
   // ── Screen: a camera over a screenshot ────────────────────────────────────────────────────
   // screen: a screenshot of an app or a web page shown through a viewport, with a camera that zooms into regions, moves from
   // one to the next and scrolls. { src, x, y, w, h (the viewport; default: the whole canvas with a margin), chrome: "browser" |

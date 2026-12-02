@@ -223,6 +223,18 @@ Source: [`math-tangent.mjs`](skills/motion-craft/examples/math-tangent.mjs).
 
 One screenshot, a camera over it. Each shot is where the camera is for a sentence: the whole page, a region to zoom into, a scroll position. `highlight` outlines the region and dims the rest. The page here is a made-up product; use your own screenshot the same way. Source: [`screen-tour.mjs`](skills/motion-craft/examples/screen-tour.mjs).
 
+> *"Here is a screen recording of the site. Put it in a browser frame and label each part as I talk about it."*
+
+![Six frames of a screen recording playing inside a browser frame: the home page, the headline with a label, the features section, the pricing plans, the page scrolling back, and the top of the page again, each with a label for the part being described](assets/screen-recording.jpg)
+
+```js
+{ type: "video", src: "img/site-recording.mp4", chrome: "browser", url: "fieldnote.example",
+  start: T("The page opens") - 0.1, show: [0.3, 1e9] },        // playback starts on its sentence; the first frame waits
+{ type: "glass", text: "Features", show: [T("It scrolls"), T("Then on")] }
+```
+
+A real recording plays inside the frame; `start`, `from` and `rate` line its events up with the sentences, and labels go on top. `audio: true` keeps the clip's own sound. Source: [`screen-recording.mjs`](skills/motion-craft/examples/screen-recording.mjs).
+
 ### 7. App walkthroughs
 
 <p>
@@ -277,6 +289,7 @@ Everything the agent can reach for. `node scripts/motion.mjs --list` prints the 
 | | What is in it |
 | --- | --- |
 | **Photos and images** | `photo` (full screen, slow push or pan), `frame` (photo card), `disc` (round object), `image`, `stars`; 2.5D `depth`; on-screen `credit` |
+| **Video clips** | `video`: a screen recording or any clip playing in a box, a browser or a phone frame, started on its sentence, with or without its own sound |
 | **Screenshots** | `screen`: a camera that zooms into regions, moves between them and scrolls over an app or web page, in a browser or phone frame, with region highlight and an angled view |
 | **Call-outs** | `pin` (pointer locked to a point in a photo), `focus` (lift a region as a card), `spotlight`, `glass` label, `lower` third, `chip` |
 | **Text** | `text`, `kinetic` (word, letter or line; fits a box; follows the voice), `caption` (four word-level looks), `write` (handwriting with a pen), `counter` |
@@ -300,7 +313,7 @@ Everything the agent can reach for. `node scripts/motion.mjs --list` prints the 
 
 ![A grid of eleven film looks on one photo: clean, cinema, documentary, old-film, black-white, faded, vivid, cold, neon, vhs, light-leak](assets/looks.jpg)
 
-What the toolbox does **not** have yet is written down too, per style, in [styles.md](skills/motion-craft/references/styles.md): no video clips as elements, no negative bars or line charts, no geographic projection, no text on a path. The agent is told to say so rather than fake it.
+What the toolbox does **not** have yet is written down too, per style, in [styles.md](skills/motion-craft/references/styles.md): no negative bars or line charts, no geographic projection, no text on a path. The agent is told to say so rather than fake it.
 
 ---
 
@@ -313,7 +326,7 @@ What the toolbox does **not** have yet is written down too, per style, in [style
 | **Preview** | `--preview` | Timing against the voice, pacing, transitions in motion. Plays in the browser with narration and music; the timeline shows sentences, transitions, beats and effects; arrow keys step by frame or by sentence; `G` shows the safe area |
 | **Lint** | `--lint` | Text off the canvas, overlapping text, text hidden under a focus card, empty stretches over three seconds. Exit code 1 on issues |
 | **Contact sheet** | `--frames 3,8,13` | Composition, crops, legibility: what lint cannot see. One frame per scene and one in the middle of each transition; looked at again after every fix |
-| **Regression** | `npm test` | For the engine itself: the SVG of 126 moments across the fourteen example scenes is compared with a record, so a change cannot silently alter existing videos |
+| **Regression** | `npm test` | For the engine itself: the SVG of 132 moments across the fifteen example scenes is compared with a record, so a change cannot silently alter existing videos |
 
 Lint output looks like this:
 
@@ -331,7 +344,7 @@ The rules it holds itself to: no hand-typed times; real objects are photographs,
 ## What it will not do
 
 - **Generate images or footage.** It composes what you give it: photos, screenshots, a recording. It can speak the narration with a text-to-speech voice, but it does not make up pictures.
-- **Edit existing video.** It cannot cut, grade or caption footage, and it cannot embed video clips.
+- **Edit existing video.** It can play a clip inside a scene, but it is not an editor: no cutting, grading or captioning of footage.
 - **Invent sources.** No made-up maps, documents or inscriptions, and no images without a license it can state.
 - **Illustrated animation styles** such as whiteboard, claymation or pixel art. This skill is for photo-and-typography motion graphics.
 - **Claim it watched the result.** Lint and frames are checked by the agent; a person still watches the final video once with sound, and the agent says when that has not happened.
@@ -441,7 +454,7 @@ node scripts/motion.mjs --help                                   # every option
 
 The engine is also a library: `import { run, timingOf } from "./scripts/engine/index.mjs"`.
 
-**Tests.** `cd skills/motion-craft/scripts && npm test` runs the unit tests and a visual regression test that compares a hash of the SVG at 126 moments across the examples with `test/golden.json`. The record depends on the machine's fonts; after an intentional drawing change run `MK_GOLDEN=write npm test`.
+**Tests.** `cd skills/motion-craft/scripts && npm test` runs the unit tests and a visual regression test that compares a hash of the SVG at 132 moments across the examples with `test/golden.json`. The record depends on the machine's fonts; after an intentional drawing change run `MK_GOLDEN=write npm test`.
 
 ---
 
@@ -457,7 +470,7 @@ skills/motion-craft/
     engine/                runtime.js and fx.js (drawing, in the browser), core.mjs (capture and encode),
                            timing.mjs, audio.mjs, themes.mjs, preview.js
     test/                  unit tests and visual regression
-  examples/                fourteen scenes with their images and a music loop
+  examples/                fifteen scenes with their images and a music loop
 assets/                    images in this README, all rendered by the engine (sh assets/build.sh)
 docs/                      Codex and Gemini CLI setup
 .claude-plugin/ .codex-plugin/ .agents/ gemini-extension.json   plugin manifests

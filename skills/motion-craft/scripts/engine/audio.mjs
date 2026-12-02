@@ -55,7 +55,7 @@ export function audioArgs({ narration, sounds, music, total }) {
   sounds.forEach((s, i) => {
     // If an effect would start before the beginning of the video its head is trimmed: the peak still lands on the cut (it used to arrive late).
     const L = `fx${i}`, raw = s.at - (s.lead ?? PEAK[s.name] ?? 0), ms = Math.round(Math.max(0, raw) * 1000), cut = raw < -0.001 ? `atrim=start=${(-raw).toFixed(3)},asetpts=PTS-STARTPTS,` : "";
-    if (s.src) { inputs.push("-i", s.src); parts.push(`[${n++}:a]aresample=44100,aformat=channel_layouts=mono,${cut}adelay=${ms}:all=1,volume=${s.gain}[${L}d]`); }
+    if (s.src) { inputs.push(...(s.from ? ["-ss", String(s.from)] : []), ...(s.dur ? ["-t", String(s.dur)] : []), "-i", s.src); parts.push(`[${n++}:a]aresample=44100,aformat=channel_layouts=mono,${cut}adelay=${ms}:all=1,volume=${s.gain}[${L}d]`); }
     else parts.push(SFX[s.name](L), `[${L}]aformat=channel_layouts=mono,${cut}adelay=${ms}:all=1,volume=${(s.gain * 0.5).toFixed(3)}[${L}d]`);
     mix.push(`[${L}d]`);
   });

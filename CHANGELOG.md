@@ -4,6 +4,8 @@
 - **Voice-over:** `--voice say:Samantha` (macOS system voice, free and offline), `openai:<voice>` or `elevenlabs:<voice id>` speaks the narration; or `narration.voice` in the scene. The recording and its word times are cached, so every mode reuses them. The OpenAI and ElevenLabs paths need their API key and were not tested in this release.
 - **Word times from any recording:** with `--audio` and no `--words`, the CLI matches the recording's pauses to the breaks in the text and spreads each phrase's words by length (`wordsFromAudio`). Phrase starts are exact to a few milliseconds when the speaker pauses at punctuation; captions, `sync` and `T.w` now work with a plain recording.
 - **Subtitles:** long sentences are cut into balanced pieces, so no chunk is left with a single word.
+- **`video`:** a clip (a screen recording, a product shot) plays inside a box, a browser frame or a phone frame. `start` sets when playback begins on the narration, `from` and `rate` trim and speed it, `hold` decides what stays after the end, `audio: true` mixes its sound in. Frames are decoded by FFmpeg at the render frame rate. Example: `screen-recording.mjs`.
+- **Codex install:** the docs now say to run `codex plugin add` after adding the marketplace (tested with Codex CLI 0.171).
 
 ## 2.2.0 (2 December 2026)
 Mathematics. All optional; existing scenes draw the same.

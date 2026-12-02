@@ -59,6 +59,7 @@ Coordinates are pixels on the canvas, origin top-left. Where `x, y` sits on an e
 | `stars` | `n` starfield background |
 | `image` | `src, x, y, w, h, fit, clip` plain image (logos, diagrams); no pan, no credit |
 | `screen` | `src, x, y, w, h, chrome, url, shots, angle` a screenshot with a camera that zooms, pans and scrolls over it (below) |
+| `video` | `src, x, y, w, h, start, from, rate, fit: cover/contain, hold: last/first/none, chrome: browser/phone, url, rx, audio, volume` a video clip (a screen recording, a product shot) playing in a box (below) |
 
 **A camera over a screenshot.** `screen` shows a screenshot of an app or a web page through a viewport and moves a camera over it. Example: `examples/screen-tour.mjs`.
 
@@ -79,6 +80,14 @@ Coordinates are pixels on the canvas, origin top-left. Where `x, y` sits on an e
 | `angle: { x, y }` | turn the screen (degrees, keyframes) for an angled view; it is a parallel projection without a vanishing point |
 
 Regions are fractions of the **image**, not of the canvas: measure them on the screenshot (x / image width, y / image height). A long page is one tall screenshot; `scroll` and regions move over it. `pin`, `pointer`, `spotlight` and `focus` lock to a point of the page with `on: "page", u, v` and follow the camera. Keep each shot at least a second and a half after the camera arrives; go from region to region in reading order and return to `"full"` when the context matters.
+
+**Video clips.** `video` plays a clip inside a box: `{ type: "video", src: "img/recording.mp4", chrome: "browser", url: "example.com", x: 200, y: 100, w: 880, h: 544, start: T("The page opens"), show: [0.3, 1e9] }`. Example: `examples/screen-recording.mjs`.
+
+- `start` is when playback begins (default: when the clip appears); before it the first frame is held, so the frame can be on screen while the narration introduces it. `from` skips seconds at the beginning of the file; `rate` changes the speed (2 = twice as fast).
+- When the clip runs out, `hold: "last"` (default) keeps its last frame, `"first"` goes back to the first, `"none"` hides it.
+- `audio: true` mixes the clip's own sound in, from the moment playback starts (`volume`, default 1). Clips are silent by default: screen recordings usually are, and the narration should not compete.
+- Line the clip up with the narration by choosing `start`, `from` and `rate` so each event in the recording lands on its sentence; check it on the contact sheet. Pins, labels and call-outs go on top as separate elements.
+- The frames are decoded by FFmpeg before rendering, so any format FFmpeg reads works; long clips use memory (keep a clip under about a minute; `maxSeconds` caps it, default 120).
 
 **Depth (2.5D).** `depth: "sphere"` (planets, balls; `disc` uses its own circle), `"floor"` (landscape: bottom near, top far; `horizon`), `"center"` (central object near; `cx, cy, r`) or `{ src: "depth.png" }` (grayscale map, white is near). Tuning: `amp` (px, default 14), `period`, `x`, `y`. Keep `amp` between 10 and 20: more bends faces and straight lines. A pin locked to a depth photo can drift by a few pixels.
 
