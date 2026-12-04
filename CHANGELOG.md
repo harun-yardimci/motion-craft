@@ -1,7 +1,7 @@
 # Changelog
 
-## Unreleased
-Story elements. All optional; existing scenes draw the same (the 137 recorded SVG signatures are unchanged).
+## 2.4.0 (4 December 2026)
+Story elements and a painting tour. All optional; existing scenes draw the same (the 137 recorded SVG signatures are unchanged).
 - **`mascot`:** a character drawn in code, with a `kind` registry (`sprout` ships: a shaded bean-shaped buddy with a leaf, mitten hands and big glossy eyes). Eight poses (`idle`, `wave`, `curious`, `explain`, `surprised`, `celebrate`, `think`, `sad`) keyed to the narration, blended with squash and stretch; blinking and idle breathing; `talk: true` opens the mouth syllable by syllable from the word times; `say` with `bubble` types the text into a speech bubble, or reveals each word as it is spoken (`sync`). Example: `mascot.mjs`.
 - **`compare`:** before and after, the second panel revealed by a sliding divider with a handle, an optional `peek` back; label, big value, lines and a shared `title` per panel. Example: `compare.mjs`.
 - **`timeline`:** vertical or horizontal steps (`date`, `title`, `text`) that arrive on their own times; the line draws itself to each dot, the newest dot pulses, `keep` fades older steps for a long list under a camera. Example: `timeline.mjs`.
