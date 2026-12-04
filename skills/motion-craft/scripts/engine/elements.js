@@ -36,6 +36,9 @@
   const textW = (g, s, attrs) => { const p = el("text", { ...attrs, x: -9999, y: -9999 }, g); p.textContent = s; const w = p.getComputedTextLength(); p.remove(); return w; };
   // A spring-like arrival 0 → 1 (overshoots a little), starting at `at`, lasting about `dur` seconds.
   const arrive = (t, at, dur = 0.6, name = "spring") => clamp((E[name] ?? E.outBack)(clamp((t - at) / dur)), -0.2, 1.3);
+  // Any CSS colour (#fff, "white", rgb(…)) as [r, g, b] via the browser; null for a gradient or an unknown name.
+  const rgbOf = (c, g) => { const p = el("rect", { fill: c }, g), m = String(getComputedStyle(p).fill).match(/^rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)/); p.remove(); return m ? [+m[1], +m[2], +m[3]] : null; };
+  const lumOf = ([r, gg, b]) => (0.2126 * r + 0.7152 * gg + 0.0722 * b) / 255;
   const pathOf = (pts) => pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
 
   // ── Mascot ────────────────────────────────────────────────────────────────────────────────
@@ -189,7 +192,7 @@
     // Look override.
     if (o.look !== undefined) { const lk = val(o.look, t); if (Array.isArray(lk)) { P.lookX = lk[0]; P.lookY = lk[1]; } }
     // Squash and stretch: on every pose change (and on arrival) the body squashes, stretches, and settles.
-    const changes = keys.map((x) => x[0]).concat([o.show?.[0] ?? 0]);
+    const changes = [...new Set(keys.map((x) => x[0]).concat([o.show?.[0] ?? 0]))];   // arrival once, even when the first key is at show[0]
     let sq = 0; for (const c of changes) { const q = t - c; if (q >= 0 && q < 1.2) sq += 0.11 * Math.exp(-5.5 * q) * Math.cos(13 * q); }
     sq += 0.09 * (P.land ?? 0);
     // Idle breathing.
@@ -201,8 +204,8 @@
     // Blinks: every 2.6–4.2 s at seeded times, and one just after each pose change; none in a happy-eyes pose.
     let lid = 0;
     if (o.blink !== false) {
-      const t0 = o.show?.[0] ?? 0, every = typeof o.blink === "number" ? o.blink : 3.4, seed = (o.seed ?? 1) + 3;
-      for (let n = 0, tb = t0 + 1.1; tb <= t + 0.2 && n < 400; n++, tb += every * (0.75 + 0.5 * rnd(n, seed))) { const q = t - tb; if (q >= 0 && q < 0.17) lid = Math.max(lid, Math.sin((Math.PI * q) / 0.17)); }
+      const t0 = o.show?.[0] ?? 0, every = Math.max(0.5, typeof o.blink === "number" ? o.blink : 3.4), seed = (o.seed ?? 1) + 3;
+      for (let n = 0, tb = t0 + 1.1; tb <= t + 0.2 && n < 1e5; n++, tb += every * (0.75 + 0.5 * rnd(n, seed))) { const q = t - tb; if (q >= 0 && q < 0.17) lid = Math.max(lid, Math.sin((Math.PI * q) / 0.17)); }
       for (const c of keys.slice(1).map((x) => x[0])) { const q = t - c - 0.04; if (q >= 0 && q < 0.15) lid = Math.max(lid, Math.sin((Math.PI * q) / 0.15)); }
     }
     P.lid = Math.max(P.lid, lid);
@@ -246,7 +249,7 @@
     // Typewriter: how many characters are visible.
     const full = L.lines.join(" ");
     let n = full.length;
-    if (B.sync && window.MK_WORDS?.length) { const ws = window.MK_WORDS.filter((w) => w[1] >= tk - 0.3), said = ws.filter((w) => w[1] <= t).length; n = full.split(" ").slice(0, said).join(" ").length; }
+    if (B.sync && window.MK_WORDS?.length) { const ws = window.MK_WORDS.filter((w) => w[1] >= tk - 0.05), said = ws.filter((w) => w[1] <= t).length; n = full.split(" ").slice(0, said).join(" ").length; }
     else if (!closing) n = Math.floor((t - tk - 0.15) * (B.cps ?? 28));
     let used = 0;
     const grp = id("mkqt");
@@ -357,7 +360,7 @@
       } else {
         const tx = px + r + 34 * K; let yy = py;
         if (s.date !== undefined) { tnode({ x: tx, y: yy, "font-size": ds, "font-weight": 800, "font-family": o.font ?? DISPLAY(), fill: col, "dominant-baseline": "central", "data-grp": grp }, String(s.date), tg); yy += ds * 0.55 + size * 0.75; }
-        if (s.title) { tnode({ x: tx, y: yy, "font-size": size, "font-weight": 800, fill: ink, "dominant-baseline": "central", "data-grp": grp }, s.title, tg); yy += size * 0.6 + ts * 0.85; }
+        if (s.title) { const tl2 = wrap(o, "h" + i, g, s.title, { "font-size": size, "font-weight": 800 }, maxW); tl2.lines.forEach((ln, j) => { tnode({ x: tx, y: yy, "font-size": size, "font-weight": 800, fill: ink, "dominant-baseline": "central", "data-grp": grp }, ln, tg); yy += j < tl2.lines.length - 1 ? size * 1.2 : 0; }); yy += size * 0.6 + ts * 0.85; }
         tl?.lines.forEach((ln) => { tnode({ ...tattr, x: tx, y: yy, fill: soft, "dominant-baseline": "central", "data-grp": grp }, ln, tg); yy += ts * 1.3; });
       }
     });
@@ -422,11 +425,11 @@
     const ph = (o.seed ?? x * 0.013) % 6.28, fl = o.float === false || (!o.float && !o.fly) ? 0 : 1;
     const dx = away[0] * dist * (1 - k), dy = away[1] * dist * (1 - k) + fl * 5 * Math.sin(t * 1.9 + ph), rot = rest + (1 - k) * 12 * (away[0] || away[1]) + fl * 0.9 * Math.sin(t * 1.4 + ph);
     const cg = el("g", { transform: `translate(${dx.toFixed(2)} ${dy.toFixed(2)}) rotate(${rot.toFixed(3)} ${cx} ${y})`, opacity: clamp(k * 2.5).toFixed(3), "data-mk-layer": k < 0.97 ? "fly" : null }, g);
-    const fill = o.fill ?? "#FFFFFF", ink = o.color ?? (MK.lum(fill) > 0.72 ? C.ink : "#FFFFFF"), accent = o.accent ?? C.accent ?? C.teal;
+    const fill = o.fill ?? "#FFFFFF", accent = o.accent ?? C.accent ?? C.teal, fc = rgbOf(fill, g), ink = o.color ?? (!fc || lumOf(fc) > 0.72 ? C.ink : "#FFFFFF"), same = !!fc && String(rgbOf(accent, g)) === String(fc);
     el("rect", { x: x0, y: y - h / 2, width: w, height: h, rx: h * 0.32, fill, filter: shadow(cg, 10, 16, 0.2) }, cg);
     let tx = x0 + padX;
     if (ir) {
-      const icx = tx + ir, badge = o.iconFill ?? (fill.toUpperCase() === String(accent).toUpperCase() ? "#FFFFFF" : accent), mark = fill.toUpperCase() === String(accent).toUpperCase() ? accent : "#FFFFFF";
+      const icx = tx + ir, badge = o.iconFill ?? (same ? "#FFFFFF" : accent), mark = same ? accent : "#FFFFFF";
       el("circle", { cx: icx, cy: y, r: ir, fill: badge }, cg);
       const body = o.icon !== true && o.icon !== "check" ? (window.MK_ICONS ?? {})[`${o.icon}:bold`] : null;
       if (body) { const s = (ir * 1.5) / 256, ig = el("g", { transform: `translate(${icx - 128 * s} ${y - 128 * s}) scale(${s})`, fill: mark, color: mark }, cg); ig.innerHTML = body; }
@@ -445,6 +448,9 @@
     }
     if (o.type === "compare" && !o.before && !o.after) throw new Error("compare: give before: { label, value, lines } and after: { … }");
     if (o.type === "timeline" && !Array.isArray(o.steps)) throw new Error("timeline: give steps: [{ date, title, text }, …]");
+    if (o.type === "timeline" && Array.isArray(o.at) && o.steps.some((s, i) => s.at === undefined && typeof o.at[i] !== "number")) throw new Error(`timeline: at has ${o.at.length} times for ${o.steps.length} steps (give one per step, or the step its own at)`);
+    if (o.type === "timeline" && o.dir !== undefined && !["down", "right"].includes(o.dir)) throw new Error(`timeline: unknown dir "${o.dir}" (down, right)`);
+    if (o.type === "compare" && o.dir !== undefined && !["right", "left", "down", "up"].includes(o.dir)) throw new Error(`compare: unknown dir "${o.dir}" (right, left, down, up)`);
     if (o.type === "chip" && o.fly && !["left", "right", "up", "down"].includes(o.fly)) throw new Error(`chip: unknown fly direction "${o.fly}" (left, right, up, down)`);
   }
 })();

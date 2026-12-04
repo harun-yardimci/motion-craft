@@ -52,4 +52,12 @@ test("compare, timeline, chip: the divider reveals the second panel; steps arriv
   const plain2 = await sig([{ type: "chip", text: "Plain", x: 100, y: 100, fly: undefined, show: [0, 1e9] }], [1]);
   assert.deepEqual(plain, plain2);
   await assert.rejects(sig([{ type: "chip", text: "x", x: 1, y: 1, fly: "sideways", show: [0, 1e9] }], [1]), /unknown fly direction/);
+  // Any CSS form of a light fill gets dark text (a short hex or a name is not white-on-white).
+  const card = (fill, color) => sig([{ type: "chip", text: "Works offline", icon: true, x: 100, y: 100, fill, color, show: [0, 1e9] }], [1]);
+  for (const fill of ["#fff", "white", "rgb(255, 255, 255)"]) assert.deepEqual(await card(fill), await card(fill, "#1E2A4A"), fill);
+  assert.notDeepEqual(await card("#1E2A4A"), await card("#1E2A4A", "#1E2A4A"), "a dark fill keeps white text");
+  // Mistakes that would otherwise fail silently are rejected at load.
+  await assert.rejects(sig([{ type: "timeline", steps: [{ title: "A" }, { title: "B" }, { title: "C" }], at: [1, 2], show: [0, 1e9] }], [1]), /at has 2 times for 3 steps/);
+  await assert.rejects(sig([{ type: "timeline", steps: [{ title: "A" }], dir: "across", show: [0, 1e9] }], [1]), /timeline: unknown dir/);
+  await assert.rejects(sig([{ type: "compare", before: { value: "1" }, after: { value: "2" }, dir: "horizontal", show: [0, 1e9] }], [1]), /compare: unknown dir/);
 });
