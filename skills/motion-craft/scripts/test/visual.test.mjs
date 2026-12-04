@@ -17,6 +17,9 @@ const CASES = [
   ["data-story", [1, 2.6, 5.4, 8.4, 12.4], { style: 2, compat: 1.3 }], ["app-walkthrough", [1.5, 4.1, 4.45, 5.6, 6.05, 7.6, 8.3, 9.9], { style: 2, compat: 1.3 }],
   ["math-equation", [2, 5.6, 7.2, 8.5, 10.9, 11.5, 13, 19], { style: 2, compat: 1.3 }], ["math-tangent", [1.2, 3.5, 5.5, 8.5, 10, 14.5], { style: 2, compat: 1.3 }], ["math-geometry", [1.2, 2.6, 5, 8.6, 10.5, 12.5], { style: 2, compat: 1.3 }],
   ["price-ticker", [2, 4.6, 5, 10.2, 15], { style: 2, compat: 1.3 }],
+  ["mascot", [0.6, 2.5, 4.1, 7, 11.6, 12.4, 14.3, 16], { style: 2, compat: 1.3, draft: true }], ["compare", [1, 4.9, 6, 8.5], { style: 2, compat: 1.3, draft: true }],
+  ["timeline", [3.5, 7.2, 10, 16.5, 21.5], { style: 2, compat: 1.3, draft: true }], ["promo", [1.2, 4.6, 7.4, 9.8, 10.68, 11.4, 13.4], { style: 2, compat: 1.3, draft: true }],
+  ["top-three", [2.8, 7, 10.5, 13.5], { style: 2, compat: 1.3, draft: true }],
   ["screen-recording", [1.5, 4.2, 6.2, 8.4, 10, 11.5], { style: 2, compat: 1.3 }],
   ["screen-tour", [0.3, 1.6, 2.5, 4.6, 6, 8.5, 10, 12.4, 14.6, 19.2], { style: 2, compat: 1.3 }],
   ["morph", [1, 1.7, 1.83, 2, 3.5, 4.7, 4.85, 6.7, 6.9, 9.85, 10.5, 12.3, 13.5, 15], { style: 2, compat: 1.3 }],
@@ -27,10 +30,11 @@ const saved = existsSync(golden) ? JSON.parse(readFileSync(golden, "utf8")) : {}
 // still rendered and linted by the workflow, but the hashes are not compared unless MK_VISUAL=1.
 const skipHere = process.env.CI && process.env.MK_VISUAL !== "1";
 test("sample scenes draw the same as the saved record", { timeout: 180000, skip: skipHere ? "reference record is for macOS fonts (set MK_VISUAL=1 to compare)" : false }, async (t) => {
-  for (const [name, frames, opt] of CASES) {
+  // draft: true uses the estimated word times of a text-only draft (as the CLI does), for scenes that use T.w, talk or sync.
+  for (const [name, frames, { draft, ...opt }] of CASES) {
     const specPath = fileURLToPath(new URL(`../../examples/${name}.mjs`, import.meta.url)), spec = await import(pathToFileURL(specPath)), n = spec.narration ?? {};
     let r;
-    try { r = await run({ spec, specPath, name, timing: timingOf({ text: n.text, words: n.words, duration: n.duration, lang: "en" }), lang: "en", outDir: "out", mode: "signature", frames, ...opt }); }
+    try { r = await run({ spec, specPath, name, timing: timingOf({ text: n.text, words: n.words, duration: n.duration, lang: "en", estimateWords: !!draft }), lang: "en", outDir: "out", mode: "signature", frames, ...opt }); }
     catch (e) { if (/Chrome not found/.test(e.message)) return t.skip("Chrome not available"); throw e; }
     const key = `${name} · style ${opt.style} · compat ${opt.compat}${opt.theme ? ` · ${opt.theme}` : ""}`; now[key] = r.signatures;
     if (!write) assert.deepEqual(r.signatures, saved[key], `${key}: drawing changed (if intentional, run MK_GOLDEN=write npm test)`);

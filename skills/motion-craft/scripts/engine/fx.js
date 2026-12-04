@@ -533,12 +533,12 @@
       if (horiz) {
         const by = y + i * band + (band - th) / 2;
         el("rect", { x, y: by, width: Math.max(0, len), height: th, rx: o.rx ?? 6, fill: col }, g);
-        tnode({ x: x - 14, y: by + th / 2, "font-size": size, "font-weight": 700, fill: ink, "text-anchor": "end", "dominant-baseline": "central", "data-grp": grp }, d.label, g);
+        if (d.label !== "") tnode({ x: x - 14, y: by + th / 2, "font-size": size, "font-weight": 700, fill: ink, "text-anchor": "end", "dominant-baseline": "central", "data-grp": grp }, d.label, g);
         if (p > 0.02) tnode({ x: x + len + 12, y: by + th / 2, "font-size": size, "font-weight": 800, fill: col, "dominant-baseline": "central", "data-grp": grp, opacity: clamp(p * 3) }, fmt(v), g);
       } else {
         const bx = x + i * band + (band - th) / 2;
         el("rect", { x: bx, y: y + h - len, width: th, height: Math.max(0, len), rx: o.rx ?? 6, fill: col }, g);
-        tnode({ x: bx + th / 2, y: y + h + size * 1.1, "font-size": size, "font-weight": 700, fill: ink, "text-anchor": "middle", "dominant-baseline": "central", "data-grp": grp }, d.label, g);
+        if (d.label !== "") tnode({ x: bx + th / 2, y: y + h + size * 1.1, "font-size": size, "font-weight": 700, fill: ink, "text-anchor": "middle", "dominant-baseline": "central", "data-grp": grp }, d.label, g);
         if (p > 0.02) tnode({ x: bx + th / 2, y: y + h - len - size * 0.8, "font-size": size, "font-weight": 800, fill: col, "text-anchor": "middle", "dominant-baseline": "central", "data-grp": grp, opacity: clamp(p * 3) }, fmt(v), g);
       }
     });

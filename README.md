@@ -21,6 +21,9 @@
 | *"Show the stock's day, up on the news and down on the rumor."* | A price whose digits roll, green or red with the change, a small line of the day and a ticker tape |
 | *"Solve 2x + 3 = 11 step by step."* | A typeset equation that turns into the next line as the voice explains each step, checked on a number line |
 | *"Give a tour of this landing page screenshot."* | A camera that zooms into the headline, moves to the next region, scrolls down and outlines what the voice is talking about |
+| *"A little character explains it, in a vertical reel."* | A code-drawn mascot that changes pose on each sentence, talks with the voice and types what it says in a speech bubble |
+| *"Before and after, then a timeline, then a top 3."* | A divider that sweeps across to reveal the after; steps that arrive on their words; a countdown |
+| *"End the app promo on a download button."* | The app screen in a phone, feature chips flying in, then the icon, name and a pulsing button |
 | *"Walk through these app screens."* | A finger taps, a card grows into the next screen, a sheet rises, tabs change |
 | *"The second cut is late and the title is too long."* | The same video, fixed and re-rendered in seconds |
 
@@ -35,7 +38,7 @@ There is **no image or video model** behind it. A scene is a JavaScript file in 
 ## Contents
 
 - [One video, start to finish](#one-video-start-to-finish): a real run, from the request to the report
-- [What it makes](#what-it-makes): nine kinds of video, each with the request, the result and the code
+- [What it makes](#what-it-makes): ten kinds of video, each with the request, the result and the code
 - [The toolbox](#the-toolbox): every element, motion, transition, look, theme and sound
 - [How the agent checks its work](#how-the-agent-checks-its-work)
 - [What it will not do](#what-it-will-not-do)
@@ -287,7 +290,43 @@ A finger taps; the card it tapped grows into the next screen (`morph` pairs two 
 
 Shapes turn into other shapes, anything can ride a path, a pen draws lines as they appear, and photos get a slight parallax (`depth`). Source: [`morph.mjs`](skills/motion-craft/examples/morph.mjs).
 
-### 9. One scene, any style
+### 9. Characters, comparisons, timelines and promos
+
+> *"Make a reel where a little character explains how trees drink water."*
+
+![Four frames of a vertical explainer: an orange bean-shaped character with a leaf on its head waves under a bubble that says "Hi, I'm Sprout!", scratches its head while the bubble types a question, throws its arms out in surprise next to a "hundreds of litres a day" badge, and jumps with happy closed eyes as the bubble finishes the last sentence](assets/mascot.jpg)
+
+```js
+{ type: "mascot", kind: "sprout", x: 540, y: 1480, size: 720, color: "#FF9F5A", talk: true,
+  pose: [[0, "wave"], [T("Ever wondered"), "curious"], [T("The leaves"), "explain"], [T("A big tree"), "surprised"], [T("So when"), "celebrate"]],
+  say:  [[0.2, "Hi, I'm Sprout!"], [T("Ever wondered"), "Ever wondered how water climbs all the way up a tall tree?"], …],
+  bubble: { sync: true } }
+```
+
+A character drawn in code: it changes pose on each sentence with a squash and stretch, blinks, breathes, opens its mouth syllable by syllable from the narration's word times, and its speech bubble types each word as it is spoken. `kind` picks the character from a registry, so more can be added. Source: [`mascot.mjs`](skills/motion-craft/examples/mascot.mjs).
+
+> *"Before and after the checkout redesign."* · *"Six steps of the web's history."* · *"Top three spoken languages."*
+
+![Four frames of a before/after card: "4 min to check out" on a light panel, a white divider sweeping across to reveal "52 s" on a green panel, and the divider peeking back halfway](assets/compare.jpg)
+
+![Four frames of a timeline: dots on a vertical line, each step's year, title and text sliding in as it is named while the line draws down to it and the camera follows](assets/timeline.jpg)
+
+![Four frames of a top-3 countdown: the third-place card slides in with its bar, then the second, then the first in orange with a burst](assets/top-three.jpg)
+
+`compare` reveals the second panel with a sliding divider and can peek back once; `timeline` draws its line to each step as the narration reaches it, and with a `camera` and `keep` a long list scrolls. A top-3 countdown is cards and one-bar `bars` rows. Sources: [`compare.mjs`](skills/motion-craft/examples/compare.mjs), [`timeline.mjs`](skills/motion-craft/examples/timeline.mjs), [`top-three.mjs`](skills/motion-craft/examples/top-three.mjs).
+
+> *"A 13-second app promo that ends on the download button."*
+
+![Four frames of a vertical promo: the hook "Your notes are everywhere.", the app screen in a tilted phone with feature chips flying in, the camera zoomed to the task list, and the closing card with the app icon, the name Fieldnote, a pulsing "Get it free" button and "iPhone and Android"](assets/promo.jpg)
+
+```js
+{ type: "chip", text: "Works offline", icon: true, fly: "left", at: T("Your focus time") + 1.2, x: 1010, anchor: "end", y: 1380 },
+{ type: "cta", src: "img/app-icon.png", brand: "Fieldnote", button: "Get it free", sub: "iPhone and Android", at: T("Fieldnote.") }
+```
+
+The app's own screenshot in a phone (`screen` with `chrome: "phone"`, `angle` and zoom shots), feature chips that fly in, and `cta`: the icon springs in with a burst, the button pops and pulses. The app is made up. Source: [`promo.mjs`](skills/motion-craft/examples/promo.mjs).
+
+### 10. One scene, any style
 
 > *"Same video, but neon."*
 
@@ -306,7 +345,8 @@ Everything the agent can reach for. `node scripts/motion.mjs --list` prints the 
 | **Photos and images** | `photo` (full screen, slow push or pan), `frame` (photo card), `disc` (round object), `image`, `stars`; 2.5D `depth`; on-screen `credit` |
 | **Video clips** | `video`: a screen recording or any clip playing in a box, a browser or a phone frame, started on its sentence, with or without its own sound |
 | **Screenshots** | `screen`: a camera that zooms into regions, moves between them and scrolls over an app or web page, in a browser or phone frame, with region highlight and an angled view |
-| **Call-outs** | `pin` (pointer locked to a point in a photo), `focus` (lift a region as a card), `spotlight`, `glass` label, `lower` third, `chip` |
+| **Call-outs** | `pin` (pointer locked to a point in a photo), `focus` (lift a region as a card), `spotlight`, `glass` label, `lower` third, `chip` (also a feature chip that flies in) |
+| **Story** | `mascot` (a code-drawn character with poses, blinking, a mouth that follows the voice and a typing speech bubble), `compare` (before and after with a sliding divider), `timeline` (steps that arrive with the narration), `cta` (app icon, name and a pulsing button) |
 | **Text** | `text`, `kinetic` (word, letter or line; fits a box; follows the voice), `caption` (four word-level looks), `write` (handwriting with a pen), `counter` |
 | **Mathematics** | `formula` (LaTeX, step-by-step derivations), `plane` with tangents, areas and riding points, `numberline` with jumps, `point`, `segment`, `angle`, `vector`, `table` |
 | **Charts and diagrams** | `bars`, `plane` (curves, points), `numberline`, `grid`, `arc`, `route` |
@@ -342,7 +382,7 @@ What the toolbox does **not** have yet is written down too, per style, in [style
 | **Preview** | `--preview` | Timing against the voice, pacing, transitions in motion. Plays in the browser with narration and music; the timeline shows sentences, transitions, beats and effects; arrow keys step by frame or by sentence; `G` shows the safe area |
 | **Lint** | `--lint` | Text off the canvas, overlapping text, text hidden under a focus card, empty stretches over three seconds. Exit code 1 on issues |
 | **Contact sheet** | `--frames 3,8,13` | Composition, crops, legibility: what lint cannot see. One frame per scene and one in the middle of each transition; looked at again after every fix |
-| **Regression** | `npm test` | For the engine itself: the SVG of 137 moments across the sixteen example scenes is compared with a record, so a change cannot silently alter existing videos |
+| **Regression** | `npm test` | For the engine itself: the SVG of 165 moments across the twenty-one example scenes is compared with a record, so a change cannot silently alter existing videos |
 
 Lint output looks like this:
 
@@ -470,7 +510,7 @@ node scripts/motion.mjs --help                                   # every option
 
 The engine is also a library: `import { run, timingOf } from "./scripts/engine/index.mjs"`.
 
-**Tests.** `cd skills/motion-craft/scripts && npm test` runs the unit tests and a visual regression test that compares a hash of the SVG at 137 moments across the examples with `test/golden.json`. The record depends on the machine's fonts; after an intentional drawing change run `MK_GOLDEN=write npm test`.
+**Tests.** `cd skills/motion-craft/scripts && npm test` runs the unit tests and a visual regression test that compares a hash of the SVG at 165 moments across the examples with `test/golden.json`. The record depends on the machine's fonts; after an intentional drawing change run `MK_GOLDEN=write npm test`.
 
 ---
 
@@ -483,10 +523,10 @@ skills/motion-craft/
   scripts/
     motion.mjs             the CLI
     sync.mjs               copy the engine into another project and check the copy
-    engine/                runtime.js and fx.js (drawing, in the browser), core.mjs (capture and encode),
+    engine/                runtime.js, elements.js and fx.js (drawing, in the browser), core.mjs (capture and encode),
                            timing.mjs, audio.mjs, themes.mjs, preview.js
     test/                  unit tests and visual regression
-  examples/                sixteen scenes with their images and a music loop
+  examples/                twenty-one scenes with their images and a music loop
 assets/                    images in this README, all rendered by the engine (sh assets/build.sh)
 docs/                      Codex and Gemini CLI setup
 .claude-plugin/ .codex-plugin/ .agents/ gemini-extension.json   plugin manifests

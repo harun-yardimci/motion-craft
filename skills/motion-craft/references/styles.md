@@ -1,6 +1,6 @@
 # Styles
 
-Eight kinds of video the engine is used for, ordered by how well it covers them today. Each recipe says which elements carry the style and where the engine stops. When a request needs something from a "not yet" line, say so instead of faking it.
+Nine kinds of video the engine is used for, ordered by how well it covers them today. Each recipe says which elements carry the style and where the engine stops. When a request needs something from a "not yet" line, say so instead of faking it.
 
 ## 1. Photo documentary and science explainer
 The home style. Landscape or vertical, narration-led.
@@ -42,6 +42,7 @@ One chart at a time, explained by the voice.
 - **Pattern:** the value appears when the narration says it; highlight one bar, not all.
 - Example: `examples/data-story.mjs`.
 - **Prices and markets:** `price` (rolling digits, green or red with the change, a small line of the day) and `ticker` (a scrolling tape). Example: `examples/price-ticker.mjs`.
+- **Timelines and rankings:** `timeline` (steps that arrive with the narration; vertical or horizontal; a camera and `keep` for long lists). A top-3 countdown is cards, `text` and one-bar `bars` rows on a shared `max`. Examples: `examples/timeline.mjs`, `examples/top-three.mjs`.
 - **Not yet:** `bars` does not draw negative values; no line, area, scatter or stacked charts as elements (draw simple ones with `plane` curves or `path`); no automatic axis labels or legends; `arc` cannot draw a full 360° circle in one piece.
 
 ## 6. Math explainers
@@ -57,17 +58,28 @@ Screenshots and product photos with call-outs.
 - **Carry it with:** `screen` for a screenshot the camera moves over (zoom into a region, go to the next, scroll a long page; `highlight` outlines what is being discussed), `frame` for a still screenshot, `focus` to lift the part being described (with `dim` and a `label`), `pin` and `spotlight` for call-outs, `kinetic` for benefit lines, `lower` for the product name, music. Between screens use the app's own grammar: `slideOver` into a detail screen, `slideBack` out of it, `sheet` for a modal, `tab` between tabs, and `morph` when a thumbnail or card becomes the next screen's hero. A `pointer` that taps the control a moment before the transition makes the cause visible.
 - **Theme:** `calm`, `night` or brand colors through `kit.C` overrides in the scene.
 - Screen recordings play with `video` (in a browser or phone frame); line each part of the recording up with its sentence using `start`, `from` and `rate`.
-- **Not yet:** logos must be PNG, JPEG or WebP (`image`); no price or feature-card component.
-- Examples: `examples/screen-tour.mjs`, `examples/screen-recording.mjs`, `examples/app-walkthrough.mjs`, `examples/focus-card.mjs`, `examples/morph.mjs`.
+- **Promo close:** feature chips that fly in beside the phone (`chip` with `icon`, `fly`), then `cta` (app icon, name, pulsing button, sub-line, a burst on entry). Example: `examples/promo.mjs`: hook line → app screen in a phone at an angle, zooming to what each sentence names → chips → call to action.
+- **Before and after:** `compare` (a divider sweeps across and reveals the new state, with an optional peek back). Example: `examples/compare.mjs`.
+- **Not yet:** logos and app icons must be PNG, JPEG or WebP (`image`, `cta.src`); no price-plan card component (show a real pricing page with `screen`); one `cta` layout (icon, name, button, sub-line, stacked).
+- Examples: `examples/screen-tour.mjs`, `examples/screen-recording.mjs`, `examples/app-walkthrough.mjs`, `examples/focus-card.mjs`, `examples/morph.mjs`, `examples/promo.mjs`, `examples/compare.mjs`.
 
 ## 8. Route and map stories
 A journey drawn over a map image.
 - **Carry it with:** a real map as `photo` (licensed, credited), `route` with `draw` keyed to the narration, a marker that rides it (`along` with the same keyframes as `draw`), `pin` for stops, `camera` to follow the route by hand, `atlas` theme.
 - **Not yet:** no geographic coordinates or projection (points are pixels on your map image); the camera does not follow a route automatically; labels are not de-cluttered. Never draw an invented map.
 
+## 9. Character explainers
+A code-drawn mascot tells the story, usually vertical, for kids, onboarding or a light explainer. No photos needed for the character; real things it talks about are still photographs.
+- **Carry it with:** `mascot` (`pose` per sentence, `talk: true` so the mouth follows the voice, `say` with `bubble: { sync: true }` so the bubble types what is spoken), plain shapes for a backdrop (`rect` with a gradient, `path` hills, clouds), `chip` for one number, `burst` and `particles` for the payoff.
+- **Theme:** `pastel` or `calm`.
+- **Pattern:** one pose per sentence; the bubble holds the sentence being spoken; at most one badge or number beside the character at a time.
+- **Not yet:** one mascot kind (`sprout`); no lip shapes per sound (the mouth opens per syllable); no walking or turning to the side; the character does not hold objects.
+- Example: `examples/mascot.mjs`.
+
 ## Choosing
 - Has real photos and a voice → 1 (or 2 if vertical).
 - For social feeds, under a minute → 2.
+- A friendly character should tell it, no photos needed → 9.
 - No photos, strong lines, music → 3.
 - One sentence and a source → 4.
 - Numbers are the story → 5.

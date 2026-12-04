@@ -1,0 +1,55 @@
+// Story elements (mascot, compare, timeline, cta, feature chip): the catalog matches the engine, and the behaviour that a
+// contact sheet cannot prove frame by frame: the mouth follows the word times, blinks, unknown names fail at load.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { run, timingOf, catalog } from "../engine/index.mjs";
+
+const engine = readFileSync(fileURLToPath(new URL("../engine/elements.js", import.meta.url)), "utf8");
+const specPath = fileURLToPath(new URL("../../examples/story-test.mjs", import.meta.url));   // only for resolving relative paths; not read
+
+test("catalog: story elements, mascot kinds and poses are the ones the engine draws", () => {
+  for (const n of ["mascot", "compare", "timeline", "cta"]) assert.ok(catalog["elements (type)"].includes(n), n);
+  for (const k of catalog["mascot (mascot.kind)"]) assert.match(engine, new RegExp(`MASCOTS\\.${k} = \\{`), `kind ${k}`);
+  const poses = engine.slice(engine.indexOf("const POSES = {"), engine.indexOf("};", engine.indexOf("const POSES = {")));
+  const drawn = [...poses.matchAll(/^\s+(\w+): \{/gm)].map((m) => m[1]);
+  assert.deepEqual([...catalog["mascot pose (mascot.pose)"]].sort(), drawn.sort());
+});
+
+// Signature of a one-element scene at the given moments (an SVG digest; equal digests = identical drawing).
+async function sig(scene, frames, narration = "Hello there, little sprout.") {
+  const words = [["Hello", 1, 1.4], ["there,", 1.5, 1.9], ["little", 2.6, 3.0], ["sprout.", 3.1, 3.6]];
+  const timing = timingOf({ text: narration, words, lang: "en" });
+  try { return (await run({ spec: { build: () => ({ scene }) }, specPath, name: "story-test", timing, lang: "en", outDir: "out", mode: "signature", frames, style: 2, compat: 1.3 })).signatures; }
+  catch (e) { if (/Chrome not found/.test(e.message)) return null; throw e; }
+}
+
+test("mascot: the mouth moves inside spoken words only; unknown names fail at load", { timeout: 120000 }, async (t) => {
+  const base = { type: "mascot", x: 640, y: 680, size: 400, show: [0, 1e9], blink: false, breathe: false };
+  // 1.1 is mid-syllable in "Hello", 2.2 is the pause after "there,": with talk the two differ from a silent mascot only inside the word.
+  const talking = await sig([{ ...base, talk: true }], [1.1, 2.2]); if (!talking) return t.skip("Chrome not available");
+  const silent = await sig([{ ...base }], [1.1, 2.2]);
+  assert.notEqual(talking["1.1"], silent["1.1"], "mouth should be open inside a word");
+  assert.equal(talking["2.2"], silent["2.2"], "mouth should be closed between words");
+  // A pose change is drawn differently from the pose before it.
+  const posed = await sig([{ ...base, pose: [[0, "idle"], [1, "celebrate"]] }], [0.5, 2.5]);
+  assert.notEqual(posed["0.5"], posed["2.5"]);
+  await assert.rejects(sig([{ ...base, pose: "dance" }], [1]), /unknown mascot pose: "dance"/);
+  await assert.rejects(sig([{ ...base, kind: "robot" }], [1]), /unknown mascot kind: "robot"/);
+});
+
+test("compare, timeline, chip: the divider reveals the second panel; steps arrive on time; a plain chip is unchanged", { timeout: 120000 }, async (t) => {
+  const cmp = await sig([{ type: "compare", at: 1, dur: 0.5, before: { label: "Before", value: "4 min" }, after: { label: "After", value: "52 s" }, show: [0, 1e9] }], [0.8, 0.95, 2]);
+  if (!cmp) return t.skip("Chrome not available");
+  assert.equal(cmp["0.8"], cmp["0.95"], "the panel has settled and nothing moves before the sweep");
+  assert.notEqual(cmp["0.95"], cmp["2"]);
+  const tl = await sig([{ type: "timeline", steps: [{ date: "1989", title: "A" }, { date: "1993", title: "B" }], at: [1, 3], show: [0, 1e9] }], [0.5, 2, 2.9, 3.6]);
+  assert.notEqual(tl["0.5"], tl["2"], "first step has arrived");
+  assert.notEqual(tl["2.9"], tl["3.6"], "second step has arrived");
+  // A chip with none of the new fields draws exactly like the chip before 2.4 (same digest as with fly: undefined).
+  const plain = await sig([{ type: "chip", text: "Plain", x: 100, y: 100, show: [0, 1e9] }], [1]);
+  const plain2 = await sig([{ type: "chip", text: "Plain", x: 100, y: 100, fly: undefined, show: [0, 1e9] }], [1]);
+  assert.deepEqual(plain, plain2);
+  await assert.rejects(sig([{ type: "chip", text: "x", x: 1, y: 1, fly: "sideways", show: [0, 1e9] }], [1]), /unknown fly direction/);
+});

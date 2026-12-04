@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+Story elements. All optional; existing scenes draw the same (the 137 recorded SVG signatures are unchanged).
+- **`mascot`:** a character drawn in code, with a `kind` registry (`sprout` ships: a shaded bean-shaped buddy with a leaf, mitten hands and big glossy eyes). Eight poses (`idle`, `wave`, `curious`, `explain`, `surprised`, `celebrate`, `think`, `sad`) keyed to the narration, blended with squash and stretch; blinking and idle breathing; `talk: true` opens the mouth syllable by syllable from the word times; `say` with `bubble` types the text into a speech bubble, or reveals each word as it is spoken (`sync`). Example: `mascot.mjs`.
+- **`compare`:** before and after, the second panel revealed by a sliding divider with a handle, an optional `peek` back; label, big value, lines and a shared `title` per panel. Example: `compare.mjs`.
+- **`timeline`:** vertical or horizontal steps (`date`, `title`, `text`) that arrive on their own times; the line draws itself to each dot, the newest dot pulses, `keep` fades older steps for a long list under a camera. Example: `timeline.mjs`.
+- **`cta`:** the close of a promo: app icon with a burst and glow, the name, a button that pops and pulses, a sub-line. **Feature chips:** `chip` with `icon`, `fly`, `tilt` or `float` flies in from the side and floats. Example: `promo.mjs` (phone screen at an angle with zoom shots, chips, call to action), plus `top-three.mjs`, a countdown from existing elements.
+- `bars` skips an empty label. The visual regression test can run a scene as a draft with estimated word times (`draft: true`).
+
 ## 2.3.0 (2 December 2026)
 - **Voice-over:** `--voice say:Samantha` (macOS system voice, free and offline), `openai:<voice>` or `elevenlabs:<voice id>` speaks the narration; or `narration.voice` in the scene. The recording and its word times are cached, so every mode reuses them. The OpenAI and ElevenLabs paths need their API key and were not tested in this release.
 - **Word times from any recording:** with `--audio` and no `--words`, the CLI matches the recording's pauses to the breaks in the text and spreads each phrase's words by length (`wordsFromAudio`). Phrase starts are exact to a few milliseconds when the speaker pauses at punctuation; captions, `sync` and `T.w` now work with a plain recording.

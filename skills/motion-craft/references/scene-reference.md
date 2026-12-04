@@ -128,7 +128,7 @@ Regions are fractions of the **image**, not of the canvas: measure them on the s
 | `kinetic` | `text, x, y, size, by: word/char/line, fx, at, step, dur, maxWidth, maxHeight, sync, anchor, valign, keys, accent, marker, upper, leading` headline that arrives piece by piece. `keys: ["word"]` colors key words; `marker: true` draws a highlighter behind them. `sync: true` brings each word in when the narration says it (needs word times; the headline's words must occur in the narration in order). `maxHeight` shrinks the text until it fits the box. `x` is the left edge, centre or right edge by `anchor` (default `start`); `y` is the centre of the first line, or of the whole block with `valign: "middle"`. `at` (default `show[0]`) is when the first piece starts, `step` the delay between pieces, `dur` how long each takes. Without `fx` the theme's text motion is used |
 | `caption` | no `look`: one-line classic caption. With `look: pop/box/karaoke/build`: short-video captions, word by word, `size, y, maxWords, maxChars, maxWidth, accent, plate, upper, keys` (needs word times). A chunk holds at most `maxWords` (default 4) words and `maxChars` (default 26) characters; each sentence is cut into balanced chunks, so it never ends on a lone word. The `.srt` from `--subtitles` uses longer lines (38 characters) |
 | `lower` | `x, y, title, sub, size, accent` lower third; `x, y` is its top-left corner, `size` the title size. The plate is always dark with light text, in every theme |
-| `chip` | `text, x, y, size, fill, color, anchor` pill label, vertically centred on `y`; `x` is its left edge unless `anchor: "middle"` |
+| `chip` | `text, x, y, size, fill, color, anchor` pill label, vertically centred on `y`; `x` is its left edge unless `anchor: "middle"` (or `"end"`). With `icon`, `fly`, `tilt` or `float` it becomes a feature chip (see [Story elements](#story-elements)) |
 | `write` | `text, x, y, size, write: [t0, duration], font, tilt, pen` handwriting that is written out |
 | `counter` | `from, to, count: [t0, t1], decimals, prefix, suffix, plain, x, y, size, anchor` number that counts; centred on `x, y` unless `anchor: "start"` or `"end"` |
 
@@ -137,6 +137,43 @@ Regions are fractions of the **image**, not of the canvas: measure them on the s
 **Captions need word times.** With a recording, pass the TTS word times or `--words subs.srt`. Without them the engine prints a warning and draws no caption. In a text-only draft the estimated word times are used.
 
 Fonts: `kit.font.display` (the theme's headline face: a serif in most themes, a condensed poster face in `newspaper` and `poster`, a geometric sans in `neon`, `technical` and `pastel`), `.sans`, `.geo`, `.mono`, `.poster`, `.hand`. On a dark background use the display font in white with `shadow: true`.
+
+## Story elements
+| Type | Fields |
+| --- | --- |
+| `mascot` | `kind, x, y, size, color, accent, pose, talk, blink, breathe, flip, look, say, bubble, blend, seed` a code-drawn character (below). `x, y` is the ground point between its feet, `size` its height |
+| `compare` | `before: { label, value, lines, fill, color, valueColor }, after: { … }, title, at, dur, dir: right/left/down/up, peek, x, y, w, h, size, lineSize, titleSize, align: left/center, valign, font, italic, accent, handleAt, handle, rx` before and after, the second revealed by a sliding divider (below) |
+| `timeline` | `steps: [{ date, title, text, at, color }], x, y, dir: down/right, gap, at, step, size, dateSize, textSize, maxWidth, keep, accent, color, soft, track, r, lineWidth, font` steps on a line that draws itself as each one arrives (below) |
+| `cta` | `src, brand, button, sub, x, y, at, iconSize, brandSize, buttonSize, subSize, accent, color, buttonColor, pulse, burst, glow, font, italic, gap` the closing call to action of a promo: app icon, name, a pulsing button and a small line, centred on `x, y` (below) |
+| `chip` (feature chip) | `text, x, y, size, anchor, icon: true or a Phosphor name, fly: right/left/up/down, at, tilt, float, fill, color, accent, iconFill` a feature card that springs in from the side it travels from and floats gently |
+
+**Mascot.** A character drawn in code: shaded body, eyes that look and blink, brows, a mouth that talks, chunky arms with mitten hands, a ground shadow. Example: `examples/mascot.mjs`.
+
+```js
+{ type: "mascot", kind: "sprout", x: 540, y: 1480, size: 720, color: "#FF9F5A", show: [0, 1e9],
+  pose: [[0, "wave"], [T("Ever wondered"), "curious"], [T("The leaves"), "explain"], [T("A big tree"), "surprised"], [T("So when"), "celebrate"]],
+  talk: true,
+  say: [[0.2, "Hi, I'm Sprout!"], [T("Ever wondered"), "Ever wondered how water climbs a tall tree?"]],
+  bubble: { sync: true, size: 50, w: 900, y: 560 } }
+```
+
+- `kind` picks the character. `sprout` (a bean-shaped buddy with a leaf on its head) is the one that ships; `color` is its body, `accent` its leaf. Kinds live in a registry (`MK.mascots` in `scripts/engine/elements.js`): a new kind only draws the pose parameters it is given, so every kind gets the same poses, talking, blinking and bubble.
+- `pose` is a name or keyframes `[[t, name], …]`; each change blends over `blend` seconds (default 0.42) with a squash and stretch. Poses: `idle`, `wave`, `curious`, `explain`, `surprised` (one hop), `celebrate` (bounces, happy eyes), `think` (hand at the chin), `sad`. Tie each pose to its sentence with `T(…)`.
+- `talk: true` moves the mouth while the narration speaks inside the element's `show`, syllable by syllable from the word times (estimated in a draft). `talk: [[t0, t1], …]` limits it to ranges; with no word times, or `chatter: true`, the mouth chatters inside them.
+- `blink` (default on) blinks every few seconds and after each pose change; a number sets the mean gap in seconds, `false` turns it off. `breathe: false` stops the idle breathing and sway. `look: [[t, [x, y]]]` overrides where the eyes look (−1 to 1). `flip: true` mirrors it.
+- `say` is the speech bubble's text, a string or `[[t, "text"], …]`; `""` closes it. The box is sized for the whole text, so it does not grow while typing. `bubble`: `x, y` (centre of the box; default above the head), `w` (maximum width), `size`, `cps` (characters per second, default 28), `sync: true` (each word appears when it is spoken), `fill`, `color`, `font`. Keep the bubble's text the same as the narration when `sync` is on.
+- A mascot is for explainers and kids' content, not for a real person or a real product's mascot.
+
+**Before and after.** `compare` fills a box (default the whole canvas) with the "before" panel; at `at` a divider sweeps across (`dir`, default `right`) and reveals the "after" panel. `peek: true` (or `{ at, amount, dur }`) pulls the divider back part of the way once, so the eye can compare, and returns. Each panel has a stamped `label`, a big `value` and a few `lines` (the first one bold), in its own `fill` and `color`; `title` is drawn on both panels in each panel's color, so it stays readable as the divider crosses it. Example: `examples/compare.mjs`.
+
+**Timeline.** `timeline` puts `steps` on a vertical (`dir: "down"`, default) or horizontal (`dir: "right"`) line starting at the first dot `x, y`. Each step arrives at its own `at` (tie it to the narration with `T.w("1989")`), or at `at` + i × `step`; the line draws itself to the new dot just as it arrives, the dot pops in and the newest one pulses, and the text slides in. A faint track shows the steps to come (`track: false` hides it). Example: `examples/timeline.mjs`.
+
+- A long list: move the `camera` with the steps (the dots are `gap` apart, so the camera's `y` keyframes are `[step.at, y + i * gap]`), keep fixed titles `hud: true`, and give `keep: 2` so only the newest steps keep their text (older ones fade before they scroll under the title).
+- Horizontal: `gap` defaults to spreading the steps across the canvas; `maxWidth` (default 0.88 × `gap`) wraps each step's text.
+
+**Promo close.** `cta` stacks the app icon (`src`, a PNG/JPEG/WebP; rounded and shadowed), the brand name, a button and a `sub` line, centred on `x, y`. At `at` the icon springs in with a burst and a glow, the name rises, the button pops and then pulses (a ring leaves it every 1.3 s), the sub-line fades in. Feature chips fly in before it: `{ type: "chip", text: "Works offline", icon: true, fly: "left", at: T.w("offline"), x: 1010, anchor: "end", y: 1380, size: 40 }` (`icon: true` is a check mark; a Phosphor name draws that icon). Example: `examples/promo.mjs`, which also shows the app screen in a phone (`screen` with `chrome: "phone"`, `angle` and zoom shots). Use the product's real screenshots and icon, never a drawn interface.
+
+**Top three.** A countdown needs no special element: a card (`rect`), a rank (`text`), a one-bar `bars` chart per row on a shared `max`, rows arriving third to first, and a `burst` on the winner. Example: `examples/top-three.mjs`.
 
 ## Mathematics
 `formula` (typeset LaTeX, step-by-step derivations), `point`, `segment`, `angle`, `vector`, `table`, and the `plane` and `numberline` extras (tracers, tangents, areas, jumps) are described in [math.md](math.md).

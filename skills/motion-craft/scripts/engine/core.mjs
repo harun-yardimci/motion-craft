@@ -102,7 +102,7 @@ const asset = (o, src, what = "src") => {
 };
 // Convert images to embedded data (the page is opened with setContent, so file paths do not load).
 const images = {};
-for (const o of scene) if (["photo", "frame", "disc", "screen"].includes(o.type)) {
+for (const o of scene) if (["photo", "frame", "disc", "screen"].includes(o.type) || (o.type === "cta" && o.src)) {
   const file = asset(o, o.src);
   if (!images[file]) images[file] = `data:${mimeOf(file)};base64,${readFileSync(file).toString("base64")}`;
   o.img = file;
@@ -126,6 +126,12 @@ for (const o of scene) if (o.type === "icon" || o.type === "pointer") {
   const file = join(pkg("@phosphor-icons/core"), "assets", w, `${name}${w === "regular" ? "" : "-" + w}.svg`);
   if (!existsSync(file)) throw new Error(`icon not found: ${name} (${w})`);
   icons[key] = readFileSync(file, "utf8").replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
+}
+// A feature chip with a Phosphor icon name (icon: "lightning") draws it in the bold weight on its badge.
+for (const o of scene) if (o.type === "chip" && typeof o.icon === "string" && o.icon !== "check" && !icons[`${o.icon}:bold`]) {
+  const file = join(pkg("@phosphor-icons/core"), "assets", "bold", `${o.icon}-bold.svg`);
+  if (!existsSync(file)) throw new Error(`icon not found: ${o.icon} (bold)`);
+  icons[`${o.icon}:bold`] = readFileSync(file, "utf8").replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
 }
 // Formulas: every LaTeX string in the scene is typeset here and embedded as outlines.
 const formulas = {};
@@ -175,7 +181,7 @@ ${extraFonts.join("\n")}
 html,body{margin:0;background:#F7F1E3} svg{display:block;font-family:${theme?.fonts?.body ? theme.fonts.body + "," : ""}MK,"SF Pro Rounded",system-ui,sans-serif}
 </style></head><body><svg id="stage" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"></svg>
 <script>window.MK_SCENE = ${js(scene)}; window.MK_CAMERA = ${js(extras.camera ?? null)}; window.MK_SKETCH = ${js(extras.sketch ?? false)}; window.MK_BG = ${js(bg)}; window.MK_THEME = ${js(theme)}; window.MK_LOOK = ${js(look)}; window.MK_TRANS = ${js(extras.transitions ?? [])}; window.MK_LANG = ${js(lang)}; window.MK_BEATS = ${js(beats)}; window.MK_WORDS = ${js(timing.words ?? [])}; window.MK_STYLE = ${STYLE}; window.MK_COMPAT = ${js(compat)}; window.MK_SIZE = ${js([W, H])}; window.MK_ICONS = ${js(icons)}; window.MK_FORMULAS = ${js(formulas)}; window.MK_VIDEOS = ${js(videos)}; window.MK_IMAGES = ${js(images)};</script>
-<script>${readFileSync(join(here, "runtime.js"), "utf8")}</script><script>${readFileSync(join(here, "fx.js"), "utf8")}</script></body></html>`;
+<script>${readFileSync(join(here, "runtime.js"), "utf8")}</script><script>${readFileSync(join(here, "elements.js"), "utf8")}</script><script>${readFileSync(join(here, "fx.js"), "utf8")}</script></body></html>`;
 
 // Preview: the same page, written to a file with a timeline and audio added below it; it opens in the browser, nothing is captured.
 if (mode === "preview") {

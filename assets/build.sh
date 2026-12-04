@@ -25,9 +25,16 @@ sheet data-story 2.6,5.4,8.4,12.4
 sheet math-tangent 3.5,8.5,10.5,14.5
 sheet math-geometry 2.6,5,8.6,12.5
 sheet screen-recording 1.5,4.2,6.2,8.4,10,11.5
+sheet mascot 0.6,4.1,12.4,16
+sheet promo 1.2,7.4,9.8,13.4
+sheet compare 1,4.9,6,8.5
+sheet timeline 3.5,10,16.5,21.5
+sheet top-three 2.8,7,10.5,13.5
 
 # The made-up product page used by screen-tour.mjs (kept in git; uncomment to rebuild from assets/src/site.html).
 # node --input-type=module -e "import { launchBrowser } from '$ROOT/skills/motion-craft/scripts/engine/tools.mjs'; import { pathToFileURL } from 'node:url'; const b = await launchBrowser(), p = await b.newPage({ viewport: { width: 1440, height: 900 } }); await p.goto(pathToFileURL('$A/src/site.html').href); await p.screenshot({ path: '$EX/img/site.png', fullPage: true }); await b.close();"
+# The made-up phone app screen and icon used by promo.mjs (kept in git; uncomment to rebuild from assets/src/app.html and app-icon.html).
+# node --input-type=module -e "import { launchBrowser } from '$ROOT/skills/motion-craft/scripts/engine/tools.mjs'; import { pathToFileURL } from 'node:url'; const b = await launchBrowser(); let p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }); await p.goto(pathToFileURL('$A/src/app.html').href); await p.screenshot({ path: '$EX/img/app.png' }); p = await b.newPage({ viewport: { width: 512, height: 512 } }); await p.goto(pathToFileURL('$A/src/app-icon.html').href); await p.screenshot({ path: '$EX/img/app-icon.png' }); await b.close();"
 
 # Galleries: every transition caught mid-way, every look on one photo, six themes on one scene.
 cell() { "$FF" -v error -y -i "$1" -vf scale=320:180 "$2"; }
