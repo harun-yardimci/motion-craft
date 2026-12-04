@@ -6,6 +6,7 @@ Story elements. All optional; existing scenes draw the same (the 137 recorded SV
 - **`compare`:** before and after, the second panel revealed by a sliding divider with a handle, an optional `peek` back; label, big value, lines and a shared `title` per panel. Example: `compare.mjs`.
 - **`timeline`:** vertical or horizontal steps (`date`, `title`, `text`) that arrive on their own times; the line draws itself to each dot, the newest dot pulses, `keep` fades older steps for a long list under a camera. Example: `timeline.mjs`.
 - **`cta`:** the close of a promo: app icon with a burst and glow, the name, a button that pops and pulses, a sub-line. **Feature chips:** `chip` with `icon`, `fly`, `tilt` or `float` flies in from the side and floats. Example: `promo.mjs` (phone screen at an angle with zoom shots, chips, call to action), plus `top-three.mjs`, a countdown from existing elements.
+- **Painting tour:** `last-supper.mjs` moves the camera over one large painting, zooming in on each of the thirteen figures as the narration describes them (a frameless `screen` with `{ u, v, zoom }` shots, a spotlight locked to the painting, a lower third per figure and a row of thirteen dots for where we are). The image is the public-domain copy from Wikimedia Commons.
 - `bars` skips an empty label. The visual regression test can run a scene as a draft with estimated word times (`draft: true`).
 
 ## 2.3.0 (2 December 2026)

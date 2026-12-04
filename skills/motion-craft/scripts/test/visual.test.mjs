@@ -19,7 +19,7 @@ const CASES = [
   ["price-ticker", [2, 4.6, 5, 10.2, 15], { style: 2, compat: 1.3 }],
   ["mascot", [0.6, 2.5, 4.1, 7, 11.6, 12.4, 14.3, 16], { style: 2, compat: 1.3, draft: true }], ["compare", [1, 4.9, 6, 8.5], { style: 2, compat: 1.3, draft: true }],
   ["timeline", [3.5, 7.2, 10, 16.5, 21.5], { style: 2, compat: 1.3, draft: true }], ["promo", [1.2, 4.6, 7.4, 9.8, 10.68, 11.4, 13.4], { style: 2, compat: 1.3, draft: true }],
-  ["top-three", [2.8, 7, 10.5, 13.5], { style: 2, compat: 1.3, draft: true }],
+  ["top-three", [2.8, 7, 10.5, 13.5], { style: 2, compat: 1.3, draft: true }], ["last-supper", [3, 9, 16, 21.5, 33, 41, 55, 57], { style: 2, compat: 1.3, draft: true }],
   ["screen-recording", [1.5, 4.2, 6.2, 8.4, 10, 11.5], { style: 2, compat: 1.3 }],
   ["screen-tour", [0.3, 1.6, 2.5, 4.6, 6, 8.5, 10, 12.4, 14.6, 19.2], { style: 2, compat: 1.3 }],
   ["morph", [1, 1.7, 1.83, 2, 3.5, 4.7, 4.85, 6.7, 6.9, 9.85, 10.5, 12.3, 13.5, 15], { style: 2, compat: 1.3 }],

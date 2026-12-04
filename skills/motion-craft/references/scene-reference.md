@@ -62,7 +62,7 @@ Coordinates are pixels on the canvas, origin top-left. Where `x, y` sits on an e
 | `screen` | `src, x, y, w, h, chrome, url, shots, angle` a screenshot with a camera that zooms, pans and scrolls over it (below) |
 | `video` | `src, x, y, w, h, start, from, rate, fit: cover/contain, hold: last/first/none, chrome: browser/phone, url, rx, audio, volume` a video clip (a screen recording, a product shot) playing in a box (below) |
 
-**A camera over a screenshot.** `screen` shows a screenshot of an app or a web page through a viewport and moves a camera over it. Example: `examples/screen-tour.mjs`.
+**A camera over a screenshot.** `screen` shows a screenshot of an app or a web page through a viewport and moves a camera over it. Example: `examples/screen-tour.mjs`. The same camera tours any large picture, such as a painting, a map or a group photo: no `chrome`, `x: 0, y: 0, w: W, h: H, rx: 0, shadow: false`, one `{ u, v, zoom }` shot per detail tied to its sentence, and a `spotlight` with `on` on the detail being described (`examples/last-supper.mjs` visits the thirteen figures of Leonardo's Last Supper).
 
 ```js
 { id: "page", type: "screen", src: "img/site.png", chrome: "browser", url: "example.com", x: 110, y: 40, w: 1060, h: 590, show: [0, 1e9],
