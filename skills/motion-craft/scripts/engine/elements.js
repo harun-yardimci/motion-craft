@@ -296,8 +296,10 @@
       }
       (S.lines ?? []).forEach((line, j) => {
         const k = clamp((t - at0 - 0.3 - j * 0.12) / 0.4); if (k <= 0) return;
-        const fs = j === 0 ? ls * 1.25 : ls, yy = l0 + (j === 0 ? 0 : ls * 1.25 * 0.6 + j * ls * 1.4);
-        tnode({ x: tx, y: yy + (1 - E.outCubic(k)) * ls, "font-size": fs, "font-weight": j === 0 ? 800 : 600, fill: ink, opacity: (j === 0 ? 1 : 0.82) * k, "text-anchor": anchor, "dominant-baseline": "central", "data-grp": grp }, line, parent);
+        // A line wider than the panel shrinks to fit (font widths differ between systems).
+        const fs0 = j === 0 ? ls * 1.25 : ls, fw = j === 0 ? 800 : 600, avail = bw * (left ? 0.84 : 0.9), lw = textW(parent, String(line), { "font-size": fs0, "font-weight": fw });
+        const fs = lw > avail ? fs0 * avail / lw : fs0, yy = l0 + (j === 0 ? 0 : ls * 1.25 * 0.6 + j * ls * 1.4);
+        tnode({ x: tx, y: yy + (1 - E.outCubic(k)) * ls, "font-size": fs, "font-weight": fw, fill: ink, opacity: (j === 0 ? 1 : 0.82) * k, "text-anchor": anchor, "dominant-baseline": "central", "data-grp": grp }, line, parent);
       });
     };
     // The "after" texts appear as the divider passes, so they are not shown before the reveal.
