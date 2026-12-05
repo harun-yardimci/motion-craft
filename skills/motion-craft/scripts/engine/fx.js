@@ -26,6 +26,8 @@
     // Spring: closed-form damped oscillation (overshoots slightly, then settles). spring = lively, springSoft = no overshoot.
     spring: (x) => (x >= 1 ? 1 : 1 - Math.exp(-6.5 * x) * Math.cos(10.5 * x)),
     springSoft: (x) => (x >= 1 ? 1 : 1 - Math.exp(-7 * x) * (1 + 7 * x)),
+    // Anticipation: a small pull back the other way, then a fast move that eases out (about 9% back, like a stronger Framer Motion "anticipate").
+    anticipate: (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? 0.5 * (3.4 * (2 * x) ** 3 - 2.4 * (2 * x) ** 2) : 0.5 * (2 - 2 ** (-20 * (x - 0.5)))),
     steps4: (x) => Math.floor(x * 4) / 4, steps8: (x) => Math.floor(x * 8) / 8,
   });
   window.MK_EASE = E;
@@ -58,8 +60,10 @@
     tada: (p, a) => ({ sc: 1 + (a.amp ?? 0.14) * Math.sin(Math.PI * p), rot: 5 * Math.sin(p * Math.PI * 5) * (1 - p) }),
     flash: (p, a) => ({ bright: 1 + (a.amp ?? 0.9) * Math.sin(Math.PI * p) }),
     nod: (p, a) => ({ dy: (a.amp ?? 10) * Math.sin(Math.PI * p) }),
+    // Squash and stretch on impact: flattens and widens about its base, stretches back up, settles (area roughly kept).
+    squash: (p, a) => { const v = (a.amp ?? 0.18) * Math.sin(p * Math.PI * 3) * (1 - p) ** 1.6; return { sc: 1 - v, sx: (1 + v * 0.9) / (1 - v), base: true }; },
   };
-  const EMPH_DUR = { pulse: 0.45, shake: 0.5, wiggle: 0.7, bounce: 0.8, tada: 0.8, flash: 0.4, nod: 0.4 };
+  const EMPH_DUR = { pulse: 0.45, shake: 0.5, wiggle: 0.7, bounce: 0.8, tada: 0.8, flash: 0.4, nod: 0.4, squash: 0.6 };
   const LOOP = {
     float: (q, a) => ({ dy: (a.amp ?? 8) * Math.sin(q) }), breathe: (q, a) => ({ sc: 1 + (a.amp ?? 0.025) * Math.sin(q) }),
     sway: (q, a) => ({ rot: (a.amp ?? 2) * Math.sin(q) }), drift: (q, a) => ({ dx: (a.amp ?? 10) * Math.sin(q), dy: (a.amp ?? 10) * 0.6 * Math.cos(q * 0.7) }),
@@ -73,7 +77,7 @@
   function add(st, d, sign = 1) {
     if (d.dx) st.dx += d.dx * sign; if (d.dy) st.dy += d.dy * sign; if (d.rot) st.rot += d.rot * sign;
     if (d.sc !== undefined) st.sc *= d.sc; if (d.sx !== undefined) st.sx *= d.sx; if (d.blur) st.blur += d.blur;
-    if (d.op !== undefined) st.op *= d.op; if (d.bright !== undefined) st.bright *= d.bright; if (d.clip) st.clip = d.clip;
+    if (d.base) st.base = true; if (d.op !== undefined) st.op *= d.op; if (d.bright !== undefined) st.bright *= d.bright; if (d.clip) st.clip = d.clip;
   }
   function motion(o, t, side) {
     const st = { dx: 0, dy: 0, rot: 0, sc: 1, sx: 1, blur: 0, op: 1, bright: 1, clip: null }, [t0, t1] = o.show ?? [0, 1e9];
@@ -132,7 +136,7 @@
     const cr = g.querySelector("[data-mk-credit]"); if (cr) { const cg = document.createElementNS(NS, "g"); cg.setAttribute("opacity", g.getAttribute("opacity")); w.parentNode.insertBefore(cg, w.nextSibling); cg.appendChild(cr); }
     if (css) w.style.filter = css;
     if (!moved && !st.clip) return;
-    const b = w.getBBox(), [cx, cy] = o.pivot ?? [b.x + b.width / 2, b.y + b.height / 2];
+    const b = w.getBBox(), [cx, cy] = o.pivot ?? [b.x + b.width / 2, st.base ? b.y + b.height : b.y + b.height / 2];
     if (moved) w.setAttribute("transform", `translate(${st.dx + cx} ${st.dy + cy}) rotate(${st.rot}) scale(${st.sx * st.sc} ${st.sc}) translate(${-cx} ${-cy})`);
     if (st.clip && b.width > 1 && b.height > 1) {
       const [kind, dir, k] = st.clip, id = `mkx${uid++}`, cp = el("clipPath", { id }, el("defs", {}, w)), px = 30, x = b.x - px, y = b.y - px, bw = b.width + 2 * px, bh = b.height + 2 * px;

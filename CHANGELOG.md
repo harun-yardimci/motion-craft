@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **Squash and stretch, anticipation:** `emph: [{ fx: "squash", at }]` flattens an element on its base and stretches it back (for something that lands); the `anticipate` easing pulls back a little before a move. `motion-and-style.md` maps the animation principles (squash and stretch, anticipation, staging, pose to pose, follow through, slow in and out, arcs, secondary action, timing, exaggeration, solid drawing, appeal) to the fields that do each.
+
 ## 2.4.0 (4 December 2026)
 Story elements and a painting tour. All optional; existing scenes draw the same (the 137 recorded SVG signatures are unchanged).
 - **`mascot`:** a character drawn in code, with a `kind` registry (`sprout` ships: a shaded bean-shaped buddy with a leaf, mitten hands and big glossy eyes). Eight poses (`idle`, `wave`, `curious`, `explain`, `surprised`, `celebrate`, `think`, `sad`) keyed to the narration, blended with squash and stretch; blinking and idle breathing; `talk: true` opens the mouth syllable by syllable from the word times; `say` with `bubble` types the text into a speech bubble, or reveals each word as it is spoken (`sync`). Example: `mascot.mjs`.

@@ -61,3 +61,13 @@ test("compare, timeline, chip: the divider reveals the second panel; steps arriv
   await assert.rejects(sig([{ type: "timeline", steps: [{ title: "A" }], dir: "across", show: [0, 1e9] }], [1]), /timeline: unknown dir/);
   await assert.rejects(sig([{ type: "compare", before: { value: "1" }, after: { value: "2" }, dir: "horizontal", show: [0, 1e9] }], [1]), /compare: unknown dir/);
 });
+
+test("squash emphasis moves only while it plays; anticipate is an easing", { timeout: 120000 }, async (t) => {
+  const box = { type: "rect", x: 500, y: 300, w: 200, h: 200, fill: "#2A9D8F", stroke: "none", show: [0, 1e9] };
+  const squashed = await sig([{ ...box, emph: [{ fx: "squash", at: 1 }] }], [0.9, 1.15, 2]); if (!squashed) return t.skip("Chrome not available");
+  const still = await sig([box], [0.9, 1.15, 2]);
+  assert.equal(squashed["0.9"], still["0.9"]); assert.equal(squashed["2"], still["2"]);
+  assert.notEqual(squashed["1.15"], still["1.15"], "flattened on impact");
+  const move = (ease) => sig([{ ...box, x: [[0, 200], [1, 800, 1, ease]] }], [1.2]);
+  assert.notDeepEqual(await move("anticipate"), await move("outCubic"));
+});

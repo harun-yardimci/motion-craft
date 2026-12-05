@@ -6,16 +6,34 @@ All of this is optional. `node scripts/motion.mjs --list` prints every name; `ex
 | Field | Use |
 | --- | --- |
 | `in`, `out` | `"rise"` or `{ fx: "pop", dur, dist }`; `ease` and `delay` apply to `in` only. The name is the direction of travel: `rise` comes from below on entry and leaves upward on exit. When set, the plain fade on that edge is dropped |
-| `emph` | `[{ fx: "pulse", at, dur, amp }]` a one-off accent: pulse, shake, wiggle, bounce, tada, flash, nod |
+| `emph` | `[{ fx: "pulse", at, dur, amp }]` a one-off accent: pulse, shake, wiggle, bounce, tada, flash, nod, squash (flattens on its base and stretches back, for something that lands) |
 | `loop` | `"float"` or `{ fx, amp, period }` continuous gentle motion: float, breathe, sway, drift, blink, beat (pulses on each music beat) |
 | `tone` | `"mono"`, `"sepia"`, `"faded"`, `"vivid"`, `"dim"`, `"invert"`: color treatment of one element |
-| easing | fourth item of a keyframe: `[[t0, 0], [t1, 1, 0.8, "outBack"]]` (outExpo, spring, outBounce …) |
+| easing | fourth item of a keyframe: `[[t0, 0], [t1, 1, 0.8, "outBack"]]` (outExpo, spring, outBounce …; `anticipate` pulls back a little before the move) |
 
 **Along a path.** `along: "routeId"` (the `id` of a `path` or `route`), or `along: { d }` / `{ points, straight }`, makes the element ride that path: the centre of its box sits on the path at `progress` (0–1, keyframes; without it, 0 → 1 over the element's `show` window). `orient: true` turns it to face the direction of travel; a number adds degrees (an icon that points up-right needs `orient: 45`). Use the same keyframes for a route's `draw` and the rider's `progress` so the marker stays on the tip.
 
 Entrances and exits: fade, rise, drop, slideRight, slideLeft, pop, zoom, stamp, blur, spin, flip, swing, wipe, iris (and `lift` for focus cards).
 
 Rules of thumb: one entrance style per scene, at most one emphasis at a time. Photos enter with `fade` or a transition, never `pop`, `spin` or `flip`. `kit.stagger(n, t0, step)` returns start times for a list arriving one after another.
+
+## The principles of motion, in this engine
+Disney's animation principles, the ones that carry over to explainer video, and the field that does each. A video is not an interface: a move here can take half a second or more, but it must be over before the sentence it belongs to ends.
+
+| Principle | In a video | How |
+| --- | --- | --- |
+| Squash and stretch | Something that lands or bounces gets weight | `in: "drop"` then `emph: [{ fx: "squash", at: <landing> }]` (it pivots on the element's base); the mascot squashes on every pose change. Not on photos, screenshots or paragraphs |
+| Anticipation | A small wind-up before a big move, so the eye is ready | the `"anticipate"` easing on a keyframe move or a camera move: `x: [[t, 200], [t2, 900, 1.2, "anticipate"]]`. Only for big moves; a wind-up on every move is noise |
+| Staging | One thing at a time | `spotlight`, `focus`, the camera; at most one emphasis at a time and one new element per sentence |
+| Pose to pose | Set the key positions, let the engine fill in the frames | keyframes `[[t, value, duration, easing]]` tied to `T(…)` |
+| Follow through and overlapping action | Things overshoot and settle; parts arrive one after another, not together | `spring` / `outBack`; `kit.stagger(n, t0, step)` for a group; the mascot's leaf lags behind its hop |
+| Slow in and slow out | Nothing starts or stops at full speed | every move has an easing; `linear` only for constant motion (ticker, drift, a progress bar) |
+| Arcs | A thing travelling across the frame moves on a curve | `along: { points: [[x0, y0], [xm, ym], [x1, y1]] }` with the middle point above the line (smooth unless `straight`), instead of separate straight x and y keyframes |
+| Secondary action | A small motion that supports the main one and never competes with it | `loop: "float"` on a resting card, the mascot's blink and breathing, `particles` after a reveal |
+| Timing | The duration sets the feel | entrances 0.4–0.7 s, emphasis 0.4–0.8 s, camera moves 1–1.5 s; hold a result at least 1.5 s after it arrives |
+| Exaggeration | Push the one moment that matters past real, so it lands | `kinetic` `keys` in the accent color, `emph: "tada"` or `"pulse"`, a `burst`: once per scene |
+| Solid drawing | Flat things get depth and volume | `angle` on a `screen`, `depth` on a `photo`, card shadows (`--style 2`), the mascot's shading |
+| Appeal | The sum of the details | one theme, one entrance style per scene, a contact sheet looked at before rendering |
 
 ## Transitions
 ```js

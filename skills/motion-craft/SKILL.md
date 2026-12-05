@@ -39,7 +39,7 @@ Narration can also live in the scene: `export const narration = { text, audio, w
 
 ## Reference routing (load only what the task needs)
 - [Scene reference](references/scene-reference.md): scene file shape, `T` and `T.w`, keyframes and `dyn`, every element type with its fields (photo layer, focus card, text and captions, story elements: mascot, before/after, timeline, call to action; charts, drawing primitives), camera.
-- [Motion and style](references/motion-and-style.md): entrances, exits, emphasis, loops, easing, motion along a path, the 21 transitions and when to use which (scene cuts, app-style page changes, `morph` between matching elements), looks (film treatment), themes and the `kit`.
+- [Motion and style](references/motion-and-style.md): entrances, exits, emphasis (including squash and stretch), loops, easing (including anticipation), the animation principles mapped to fields, motion along a path, the 21 transitions and when to use which (scene cuts, app-style page changes, `morph` between matching elements), looks (film treatment), themes and the `kit`.
 - [Audio](references/audio.md): synthesized sound effects, music and ducking, beat detection and snapping cuts to the beat, subtitles in and out.
 - [Mathematics](references/math.md): typeset `formula` (LaTeX), derivations that change step by step, graphs with moving points, tangents and areas, figures with labeled points, sides and angles, number-line jumps, tables.
 - [Styles](references/styles.md): recipes for documentary, vertical short with captions, kinetic typography, quote and news cards, data stories, product walkthroughs and promos, route maps and character explainers: which elements carry each style and what the engine cannot do yet.
