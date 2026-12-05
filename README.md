@@ -241,6 +241,8 @@ Source: [`math-tangent.mjs`](skills/motion-craft/examples/math-tangent.mjs).
 
 One screenshot, a camera over it. Each shot is where the camera is for a sentence: the whole page, a region to zoom into, a scroll position. `highlight` outlines the region and dims the rest. The page here is a made-up product; use your own screenshot the same way. Source: [`screen-tour.mjs`](skills/motion-craft/examples/screen-tour.mjs).
 
+The same camera tours any large picture. [`last-supper.mjs`](skills/motion-craft/examples/last-supper.mjs) visits the thirteen figures of Leonardo's Last Supper one by one: a zoom to each face as the narration describes it, a spotlight that dims the rest of the table, a name card, and a row of thirteen dots for where we are.
+
 > *"Here is a screen recording of the site. Put it in a browser frame and label each part as I talk about it."*
 
 ![Six frames of a screen recording playing inside a browser frame: the home page, the headline with a label, the features section, the pricing plans, the page scrolling back, and the top of the page again, each with a label for the part being described](assets/screen-recording.jpg)
@@ -344,7 +346,7 @@ Everything the agent can reach for. `node scripts/motion.mjs --list` prints the 
 | --- | --- |
 | **Photos and images** | `photo` (full screen, slow push or pan), `frame` (photo card), `disc` (round object), `image`, `stars`; 2.5D `depth`; on-screen `credit` |
 | **Video clips** | `video`: a screen recording or any clip playing in a box, a browser or a phone frame, started on its sentence, with or without its own sound |
-| **Screenshots** | `screen`: a camera that zooms into regions, moves between them and scrolls over an app or web page, in a browser or phone frame, with region highlight and an angled view |
+| **Screenshots** | `screen`: a camera that zooms into regions, moves between them and scrolls over an app or web page (or any large picture: a painting, a map), in a browser or phone frame or none, with region highlight and an angled view |
 | **Call-outs** | `pin` (pointer locked to a point in a photo), `focus` (lift a region as a card), `spotlight`, `glass` label, `lower` third, `chip` (also a feature chip that flies in) |
 | **Story** | `mascot` (a code-drawn character with poses, blinking, a mouth that follows the voice and a typing speech bubble), `compare` (before and after with a sliding divider), `timeline` (steps that arrive with the narration), `cta` (app icon, name and a pulsing button) |
 | **Text** | `text`, `kinetic` (word, letter or line; fits a box; follows the voice), `caption` (four word-level looks), `write` (handwriting with a pen), `counter` |
@@ -354,7 +356,7 @@ Everything the agent can reach for. `node scripts/motion.mjs --list` prints the 
 | **Drawing** | `rect`, `circle`, `poly`, `path` (with shape `tween`), `curve`, `arrow`, `icon` (1,500 Phosphor icons), `cross` |
 | **Emphasis** | `mark` (underline, circle, box, strike, highlight, hand-drawn), `burst`, `particles` (dust, snow, rain, embers, confetti, bokeh) |
 | **Pointers and tools** | `pointer` (finger or cursor that taps), `pen` on any drawn line (pen, marker, or your own picture of a hand) |
-| **Element motion** | 14 entrances and exits, 7 emphasis moves, 6 loops, keyframes on any number with 30+ easing curves and springs, motion `along` a path, a moving `camera` |
+| **Element motion** | 14 entrances and exits, 8 emphasis moves (including squash and stretch), 6 loops, keyframes on any number with 30+ easing curves, springs and an anticipation wind-up, motion `along` a path, a moving `camera` |
 | **Transitions (21)** | scene cuts, app-style page changes and `morph`, below |
 | **Looks (11)** | film treatments over the whole frame, below |
 | **Themes (10)** | `night`, `documentary`, `archive`, `newspaper`, `poster`, `neon`, `technical`, `calm`, `atlas`, `pastel` |
@@ -382,7 +384,7 @@ What the toolbox does **not** have yet is written down too, per style, in [style
 | **Preview** | `--preview` | Timing against the voice, pacing, transitions in motion. Plays in the browser with narration and music; the timeline shows sentences, transitions, beats and effects; arrow keys step by frame or by sentence; `G` shows the safe area |
 | **Lint** | `--lint` | Text off the canvas, overlapping text, text hidden under a focus card, empty stretches over three seconds. Exit code 1 on issues |
 | **Contact sheet** | `--frames 3,8,13` | Composition, crops, legibility: what lint cannot see. One frame per scene and one in the middle of each transition; looked at again after every fix |
-| **Regression** | `npm test` | For the engine itself: the SVG of 165 moments across the twenty-one example scenes is compared with a record, so a change cannot silently alter existing videos |
+| **Regression** | `npm test` | For the engine itself: the SVG of 173 moments across the twenty-two example scenes is compared with a record, so a change cannot silently alter existing videos |
 
 Lint output looks like this:
 
@@ -510,7 +512,7 @@ node scripts/motion.mjs --help                                   # every option
 
 The engine is also a library: `import { run, timingOf } from "./scripts/engine/index.mjs"`.
 
-**Tests.** `cd skills/motion-craft/scripts && npm test` runs the unit tests and a visual regression test that compares a hash of the SVG at 165 moments across the examples with `test/golden.json`. The record depends on the machine's fonts; after an intentional drawing change run `MK_GOLDEN=write npm test`.
+**Tests.** `cd skills/motion-craft/scripts && npm test` runs the unit tests and a visual regression test that compares a hash of the SVG at 173 moments across the examples with `test/golden.json`. The record depends on the machine's fonts; after an intentional drawing change run `MK_GOLDEN=write npm test`.
 
 ---
 
