@@ -71,3 +71,10 @@ test("squash emphasis moves only while it plays; anticipate is an easing", { tim
   const move = (ease) => sig([{ ...box, x: [[0, 200], [1, 800, 1, ease]] }], [1.2]);
   assert.notDeepEqual(await move("anticipate"), await move("outCubic"));
 });
+
+test("follow captions: the words still to come take the rest color", { timeout: 120000 }, async (t) => {
+  const cap = (rest) => sig([{ type: "caption", look: "follow", rest, show: [0, 1e9] }], [1.1]);
+  const grey = await cap(undefined); if (!grey) return t.skip("Chrome not available");
+  assert.notDeepEqual(grey, await cap("#FFFFFF"));
+  assert.deepEqual(grey, await cap("#B9BBC2"));
+});

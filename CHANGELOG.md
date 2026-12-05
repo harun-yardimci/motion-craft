@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Caption look `follow`:** three colors (spoken words white, the current word in the accent, the words to come light grey), left-aligned with a soft shadow, punctuation kept, up to two lines, and no chunk ending on a short word such as "the" or "for". New caption fields `align` and `rest` (the color of words still to come, also for `karaoke`).
 - **Squash and stretch, anticipation:** `emph: [{ fx: "squash", at }]` flattens an element on its base and stretches it back (for something that lands); the `anticipate` easing pulls back a little before a move. `motion-and-style.md` maps the animation principles (squash and stretch, anticipation, staging, pose to pose, follow through, slow in and out, arcs, secondary action, timing, exaggeration, solid drawing, appeal) to the fields that do each.
 
 ## 2.4.0 (4 December 2026)

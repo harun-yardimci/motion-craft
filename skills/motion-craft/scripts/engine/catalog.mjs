@@ -13,7 +13,7 @@ export const catalog = {
   "depth (depth)": ["floor", "center", "sphere", "{ src }"],
   "tone (tone)": ["mono", "sepia", "faded", "vivid", "dim", "invert"],
   "text motion (kinetic.fx)": ["rise", "drop", "fade", "pop", "blur", "slide", "reveal", "type", "track"],
-  "caption look (caption.look)": ["pop", "box", "karaoke", "build"],
+  "caption look (caption.look)": ["pop", "box", "karaoke", "build", "follow"],
   "color grade (look.grade)": ["cinema", "warm", "cold", "faded", "vivid", "night", "mono", "sepia"],
   "easing ([t, v, duration, name])": ["linear", "in/out/inOut + Quad, Cubic, Quart, Quint, Sine, Expo, Back", "outElastic", "outBounce", "inBounce", "spring", "springSoft", "anticipate", "steps4", "steps8"],
   "elements (type)": ["photo", "frame", "disc", "pin", "glass", "stars", "image", "focus", "text", "kinetic", "caption", "lower", "chip", "write", "counter", "bars", "plane", "numberline", "grid", "arc", "route", "rect", "circle", "poly", "path", "curve", "arrow", "icon", "cross", "spotlight", "mark", "burst", "particles", "pointer", "formula", "point", "segment", "angle", "vector", "table", "screen", "video", "price", "ticker", "mascot", "compare", "timeline", "cta"],
