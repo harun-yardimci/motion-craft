@@ -101,3 +101,14 @@ test("race: bars move with the periods and re-sort; mismatched data fails at loa
   await assert.rejects(sig([{ type: "race", show: [0, 1e9], series: [{ label: "A", values: [1, 2] }, { label: "B", values: [1] }] }], [1]), /race: "B" has 1 values for 2 periods/);
   await assert.rejects(sig(race({ times: [1] }), [1]), /race: times has 1 entries for 2 periods/);
 });
+
+test("code: typing reveals the first version, a new version morphs in and settles; unknown languages fail", { timeout: 120000 }, async (t) => {
+  const code = (extra = {}) => [{ type: "code", show: [0, 1e9], code: [[0.5, "let a = 1;\nlet b = 2;"], [2, "const a = 1;"]], ...extra }];
+  const s = await sig(code({ typing: 10 }), [0.8, 1.6, 2.4, 3.5, 4]); if (!s) return t.skip("Chrome not available");
+  assert.notEqual(s["0.8"], s["1.6"], "more characters typed");
+  assert.notEqual(s["2.4"], s["3.5"], "mid-morph differs from the settled version");
+  assert.equal(s["3.5"], s["4"], "a settled version does not move");
+  const lit = await sig(code({ highlight: [[0, [1, 1]]] }), [1]);
+  assert.notEqual(lit["1"], (await sig(code(), [1]))["1"], "a highlight dims the other lines");
+  await assert.rejects(sig([{ type: "code", code: "x", lang: "cobol", show: [0, 1e9] }], [1]), /code: unknown lang "cobol"/);
+});

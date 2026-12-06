@@ -3,6 +3,7 @@
 ## Unreleased
 - **`flow`:** a how-it-works diagram: nodes (box, pill, circle, database) with an icon and a second line that can change, arrows that draw themselves when first used, packets with labels that travel along them, the target pulsing on arrival, and `active` highlighting the node being talked about. Example: `how-dns-works.mjs`.
 - **`race`:** a bar chart race: each series has a value per period, the bars grow, move between periods and glide past each other when the order changes, the scale follows the leader and the period counts along in the corner. Example: `population-race.mjs` (World Bank population, 1960–2020).
+- **`code`:** a code window with syntax colors (js, ts, py, sh, json, css, html), line numbers and a title; typing with a cursor; versions as keyframes that morph into each other token by token while the window eases to the new height; `highlight` dims all but the lines being explained. The bundled JetBrains Mono is embedded for it. Example: `code-morph.mjs`.
 
 ## 2.5.0 (5 December 2026)
 Three-color captions and two animation principles. Existing scenes draw the same.

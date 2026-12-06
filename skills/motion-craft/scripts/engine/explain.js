@@ -166,6 +166,116 @@
     }
   };
 
+  // ── Code block ────────────────────────────────────────────────────────────────────────────
+  // code: a code window with syntax colors. { code: "…" or [[t, "…"], …] (each new version morphs from the one before: tokens
+  // that stay slide to their new place, removed ones fade out, new ones fade in), lang: js/ts/py/sh/json/css/html/plain, x, y
+  // (top left), w, h, size, title, chrome, lineNumbers, highlight: [[t, [first, last]], …] (1-based lines; others dim), typing
+  // (characters per second for the first version, or true), dur (a morph's length), light, font, fill, rx, shadow }.
+  const LANGS = ["js", "ts", "py", "sh", "json", "css", "html", "plain"];
+  const KW = {
+    js: "const let var function return if else for while do break continue new class extends import from export default async await try catch finally throw typeof instanceof in of this null undefined true false switch case yield static get set",
+    py: "def return if elif else for while break continue class import from as with try except finally raise lambda yield None True False and or not in is pass async await global nonlocal self print",
+    sh: "if then else elif fi for while do done case esac function in echo export cd sudo npm npx git node brew curl",
+    css: "important", json: "true false null", html: "", plain: "",
+  };
+  KW.ts = KW.js + " type interface enum implements readonly private public protected as keyof never unknown any string number boolean void";
+  const PALETTE = {
+    dark: { fill: "#12161F", bar: "#1B2130", plain: "#E4E7EE", kw: "#FF7AB2", str: "#A5E07A", num: "#FFB46A", com: "#6C7488", fn: "#78C2FF", type: "#FFD86E", punct: "#9EA7BA", gutter: "#4D556A", band: "rgba(120,194,255,0.13)" },
+    light: { fill: "#FBFBFD", bar: "#EEF0F4", plain: "#1F2430", kw: "#C2187A", str: "#2E7D32", num: "#B85C00", com: "#8A90A0", fn: "#1565C0", type: "#8A6400", punct: "#5A6275", gutter: "#B4B9C6", band: "rgba(21,101,192,0.09)" },
+  };
+  function tokenize(src, lang) {
+    const kw = new Set((KW[lang] ?? "").split(" ").filter(Boolean)), out = [];
+    const com = lang === "py" || lang === "sh" ? /^#.*/ : lang === "html" ? /^<!--.*?(-->|$)/ : lang === "plain" || lang === "json" ? null : /^(\/\/.*|\/\*.*?(\*\/|$))/;
+    String(src).replace(/\t/g, "  ").split("\n").forEach((line, ln) => {
+      let c = 0;
+      while (c < line.length) {
+        const rest = line.slice(c); let m, kind;
+        if (/^\s/.test(rest)) { c++; continue; }
+        if (lang === "plain") { m = rest.match(/^\S+/); kind = "plain"; }
+        else if (com && (m = rest.match(com))) kind = "com";
+        else if ((m = rest.match(/^("(\\.|[^"\\])*"?|'(\\.|[^'\\])*'?|`(\\.|[^`\\])*`?)/))) kind = lang === "json" && /^\s*:/.test(line.slice(c + m[0].length)) ? "fn" : "str";
+        else if ((m = rest.match(/^\d[\d_]*(\.\d+)?([eE][+-]?\d+)?[a-z%]*/))) kind = "num";
+        else if ((m = rest.match(/^[A-Za-z_$][\w$-]*/)) && (lang === "css" || lang === "html" || !m[0].includes("-"))) {
+          const w = m[0], next = line.slice(c + w.length);
+          kind = kw.has(w) ? "kw" : /^\s*\(/.test(next) ? "fn" : /^[A-Z]/.test(w) ? "type" : lang === "css" && /^\s*:/.test(next) ? "fn" : lang === "html" && /<\/?$/.test(line.slice(0, c)) ? "kw" : "plain";
+        } else { m = (m = rest.match(/^[A-Za-z_$][\w$]*/)) ?? rest.match(/^(=>|===|!==|==|!=|<=|>=|&&|\|\||\?\?|\+\+|--|\.\.\.|[^\sA-Za-z0-9_$])/); kind = m && /^[A-Za-z_$]/.test(m[0]) ? "plain" : "punct"; }
+        out.push({ text: m[0], kind, line: ln, col: c }); c += m[0].length;
+      }
+    });
+    return out;
+  }
+  // Longest common subsequence of two token lists (by text): the tokens that stay across a morph.
+  function lcs(a, b) {
+    const n = a.length, m = b.length, L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = a[i].text === b[j].text ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    const pa = new Array(n).fill(-1), pb = new Array(m).fill(-1);
+    for (let i = 0, j = 0; i < n && j < m;) { if (a[i].text === b[j].text) { pa[i] = j; pb[j] = i; i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; }
+    return { pa, pb };
+  }
+  draw.code = (o, t, g) => {
+    const t0 = o.show?.[0] ?? 0, lang = o.lang ?? "js", P = PALETTE[o.light ? "light" : "dark"], font = o.font ?? "MKMono";
+    if (!o.__code) {
+      const vers = isKeysOf(o.code) ? o.code : [[o.at ?? t0, o.code]];
+      const toks = vers.map(([, src]) => tokenize(src, lang)), lines = vers.map(([, src]) => String(src).split("\n").length);
+      const size = o.size ?? 24 * K, cw = textW(g, "M".repeat(20), { "font-size": size, "font-family": font, "font-weight": 500 }) / 20;
+      const cols = Math.max(...vers.map(([, src]) => Math.max(...String(src).replace(/\t/g, "  ").split("\n").map((l) => l.length))));
+      const lh = size * (o.lineHeight ?? 1.55), pad = size * 1.1, bar = o.chrome === false ? 0 : size * 1.9, gut = o.lineNumbers === false ? 0 : cw * (String(Math.max(...lines)).length + 2);
+      // The width fits the widest version; the height follows each version (and eases between them during a morph).
+      o.__code = { vers, toks, lines, size, cw, lh, pad, bar, gut, w: o.w ?? pad * 2 + gut + cols * cw, hs: lines.map((n) => o.h ?? bar + pad * 2 + n * lh), pairs: {}, grp: id("mkcd") };
+    }
+    const Q = o.__code, { vers, toks, size, cw, lh, pad, bar, gut } = Q, x = val(o.x ?? (W - Q.w) / 2, t), y = val(o.y ?? (H - Math.max(...Q.hs)) / 2, t), dur = o.dur ?? 0.8;
+    let k = 0; while (k < vers.length - 1 && t >= vers[k + 1][0]) k++;
+    const p = k > 0 ? E.inOutCubic(clamp((t - vers[k][0]) / dur)) : 1, bh = k > 0 ? lerp(Q.hs[k - 1], Q.hs[k], p) : Q.hs[0];
+    const box = el("g", {}, g);
+    el("rect", { x, y, width: Q.w, height: bh, rx: o.rx ?? size * 0.6, fill: o.fill ?? P.fill, filter: o.shadow !== false ? shadow(box, 14, 22, 0.28) : undefined }, box);
+    if (bar) {
+      el("path", { d: `M${x} ${y + bar}V${y + size * 0.6}a${size * 0.6} ${size * 0.6} 0 0 1 ${size * 0.6} ${-size * 0.6}H${x + Q.w - size * 0.6}a${size * 0.6} ${size * 0.6} 0 0 1 ${size * 0.6} ${size * 0.6}V${y + bar}Z`, fill: P.bar }, box);
+      ["#FF5F57", "#FEBC2E", "#28C840"].forEach((c, i) => el("circle", { cx: x + size * (0.95 + i * 0.8), cy: y + bar / 2, r: size * 0.26, fill: c }, box));
+      if (o.title) tnode({ x: x + Q.w / 2, y: y + bar / 2, "font-size": size * 0.72, "font-weight": 500, fill: P.punct, "text-anchor": "middle", "dominant-baseline": "central", "font-family": font }, String(val(o.title, t)), box);
+    }
+    const tx = x + pad + gut, ty = y + bar + pad, at = (tk) => [tx + tk.col * cw, ty + tk.line * lh + lh / 2];
+    // Everything inside the window is clipped to it, so lines leaving during a morph do not spill out as the window shrinks.
+    const cid = id("mkcc"); el("rect", { x, y: y + bar, width: Q.w, height: Math.max(0, bh - bar) }, el("clipPath", { id: cid }, el("defs", {}, box)));
+    const inner = el("g", { "clip-path": `url(#${cid})` }, box);
+    // Highlighted lines: a band behind them; the other lines dim.
+    const hl = o.highlight !== undefined ? val(o.highlight, t) : null, hr = Array.isArray(hl) && hl.length ? [hl[0], hl[1] ?? hl[0]] : null;
+    const lineOp = (ln) => (hr && (ln + 1 < hr[0] || ln + 1 > hr[1]) ? 0.38 : 1);
+    if (hr) el("rect", { x: x + size * 0.3, y: ty + (hr[0] - 1) * lh, width: Q.w - size * 0.6, height: (hr[1] - hr[0] + 1) * lh, rx: size * 0.25, fill: P.band }, inner);
+    // Typing: the first version appears character by character.
+    const cps = o.typing === true ? 40 : o.typing, typed = cps && k === 0 ? Math.max(0, (t - vers[0][0]) * cps) : Infinity;
+    const g2 = el("g", { "font-size": size, "font-family": font, "font-weight": 500, style: "font-variant-ligatures: none; font-feature-settings: 'liga' 0, 'calt' 0" }, inner);
+    const src0 = String(vers[k][1]).replace(/\t/g, "  ").split("\n"), off = src0.reduce((a, l, i) => (a.push((a[i - 1] ?? 0) + (i ? src0[i - 1].length + 1 : 0)), a), []);
+    if (gut) {
+      // While typing, a line number appears with its line.
+      const nl = typed < Infinity ? off.filter((o2) => o2 <= typed).length : Math.max(Q.lines[k], k > 0 && p < 1 ? Q.lines[k - 1] : 0);
+      for (let i = 0; i < nl; i++) tnode({ x: x + pad + gut - cw * 1.5, y: ty + i * lh + lh / 2, fill: P.gutter, "text-anchor": "end", "dominant-baseline": "central", "data-grp": Q.grp, opacity: i < Q.lines[k] ? (k > 0 && i >= Q.lines[k - 1] ? p : 1) : 1 - p }, String(i + 1), g2);
+    }
+    const put = (tk, [px, py], op, text = tk.text) => { if (op > 0.01 && text) tnode({ x: px, y: py, fill: P[tk.kind] ?? P.plain, "dominant-baseline": "central", "data-grp": Q.grp, opacity: op < 1 ? op.toFixed(3) : undefined, "xml:space": "preserve" }, text, g2); };
+    if (k === 0 || p >= 1) {
+      let cursor = null; const src = src0;
+      for (const tk of toks[k]) {
+        const start = off[tk.line] + tk.col;
+        if (start >= typed) break;
+        const shown = tk.text.slice(0, Math.ceil(typed - start));
+        put(tk, at(tk), lineOp(tk.line), shown);
+        if (typed < Infinity) cursor = [at(tk)[0] + shown.length * cw, at(tk)[1]];
+      }
+      if (typed < Infinity && typed < off[off.length - 1] + src[src.length - 1].length + 8 && Math.floor(t * 2.2) % 2 === 0) {
+        const [cx, cy] = cursor ?? [tx, ty + lh / 2];
+        el("rect", { x: cx + 2, y: cy - size * 0.62, width: cw * 0.55, height: size * 1.24, fill: P.fn, opacity: 0.85 }, g2);
+      }
+    } else {
+      const a = toks[k - 1], b = toks[k], key = k, M = (Q.pairs[key] ??= lcs(a, b));
+      a.forEach((tk, i) => { if (M.pa[i] < 0) put(tk, at(tk), (1 - clamp(p * 2.2)) * lineOp(tk.line)); });
+      b.forEach((tk, j) => {
+        const i = M.pb[j];
+        if (i >= 0) { const [ax, ay] = at(a[i]), [bx, by] = at(tk); put(tk, [lerp(ax, bx, p), lerp(ay, by, p)], lineOp(tk.line)); }
+        else { const [bx, by] = at(tk), q = clamp((p - 0.45) / 0.55); put(tk, [bx, by + (1 - q) * lh * 0.35], q * lineOp(tk.line)); }
+      });
+    }
+  };
+  const isKeysOf = (v) => Array.isArray(v) && v.length && Array.isArray(v[0]) && typeof v[0][0] === "number";
+
   // ── Scene check ───────────────────────────────────────────────────────────────────────────
   for (const o of window.MK_SCENE) {
     if (o.type === "flow") {
@@ -173,6 +283,10 @@
       if (!ids.size) throw new Error("flow: give nodes: [{ id, label, x, y }, …]");
       for (const n of o.nodes) if (n.shape && !SHAPES.includes(n.shape)) throw new Error(`flow: unknown node shape "${n.shape}" (${SHAPES.join(", ")})`);
       for (const e of o.edges ?? []) for (const end of [e.from, e.to]) if (!ids.has(end)) throw new Error(`flow: edge refers to an unknown node "${end}"`);
+    }
+    if (o.type === "code") {
+      if (o.code === undefined) throw new Error('code: give code: "…" or [[t, "…"], …]');
+      if (o.lang && !LANGS.includes(o.lang)) throw new Error(`code: unknown lang "${o.lang}" (${LANGS.join(", ")})`);
     }
     if (o.type === "race") {
       if (!o.series?.length) throw new Error("race: give series: [{ label, values: [...] }, …]");

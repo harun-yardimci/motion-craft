@@ -168,7 +168,7 @@ const js = (v) => JSON.stringify(v).replace(/</g, "\\u003c").replace(/\u2028/g, 
 const look = lookOf(lookArg ?? extras.look, theme), bg = extras.bg ?? theme?.colors.bg ?? null;
 // Extra fonts: only a family named in the scene or the theme is embedded.
 // price and ticker default to the bundled sans (tabular figures), so it is embedded for them even when no font is named.
-const used = JSON.stringify([scene, theme?.fonts ?? {}]) + (scene.some((o) => (o.type === "price" || o.type === "ticker") && !o.font) ? '"MKSans"' : "");
+const used = JSON.stringify([scene, theme?.fonts ?? {}]) + (scene.some((o) => (o.type === "price" || o.type === "ticker") && !o.font) ? '"MKSans"' : "") + (scene.some((o) => (o.type === "code" || o.type === "terminal") && !o.font) ? '"MKMono"' : "");
 const extraFonts = Object.entries(FONTS).filter(([fam]) => used.includes(`"${fam}"`)).flatMap(([fam, [pk, file, wts]]) => ["latin", "latin-ext"].flatMap((sub) => wts.map((wt) =>
   `@font-face { font-family: ${fam}; font-weight: ${wt}; src: url(data:font/woff2;base64,${readFileSync(join(pkg(pk), "files", `${file}-${sub}-${wt}-normal.woff2`)).toString("base64")}); unicode-range: ${sub === "latin" ? LATIN : LATIN_EXT}; }`)));
 // In the old range "ı" (U+0131) fell into the latin-ext file, but that letter lives in the latin file: in the handwriting font it came from a different font.
@@ -208,7 +208,10 @@ let pageError = null; page.on("pageerror", (e) => (pageError ??= e));
 await page.setContent(html, { waitUntil: "load" });
 if (pageError) throw new Error(pageError.message);
 await page.evaluate(async (fams) => { for (const f of fams) await document.fonts.load(`700 30px ${f}`, "ğüşıöçİ"); }, Object.keys(FONTS).filter((f) => used.includes(`"${f}"`)));
-await page.evaluate(async () => { await document.fonts.load('700 30px MKHand', "ğüşıöçİ"); await document.fonts.load('800 30px MKDisplay', "ğüşıöçİ"); await document.fonts.ready; });
+// code and terminal measure their character width once, so the mono font must be loaded before the first frame (only for them,
+// so other scenes that name it draw as before).
+const needMono = scene.some((o) => o.type === "code" || o.type === "terminal");
+await page.evaluate(async (mono) => { await document.fonts.load('700 30px MKHand', "ğüşıöçİ"); await document.fonts.load('800 30px MKDisplay', "ğüşıöçİ"); if (mono) for (const w of [500, 800]) await document.fonts.load(`${w} 30px MKMono`, "ğüşıöçİ{}"); await document.fonts.ready; }, needMono);
 await page.evaluate(async () => {
   // Decode photos ahead of time, write their sizes into the scene, attach their nodes once (so the first frames are not blank).
   const dims = {};
