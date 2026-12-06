@@ -78,3 +78,16 @@ test("follow captions: the words still to come take the rest color", { timeout: 
   assert.notDeepEqual(grey, await cap("#FFFFFF"));
   assert.deepEqual(grey, await cap("#B9BBC2"));
 });
+
+test("flow: an edge draws itself when it is first used, a packet travels, the active node is highlighted; bad wiring fails", { timeout: 120000 }, async (t) => {
+  const nodes = [{ id: "a1", label: "A", x: 200, y: 360 }, { id: "b1", label: "B", x: 900, y: 360 }];
+  const flow = (extra = {}) => [{ type: "flow", show: [0, 1e9], at: 0, nodes, edges: [{ from: "a1", to: "b1", at: 1, dur: 0.5, packets: [2] }], ...extra }];
+  const s = await sig(flow(), [0.9, 1.6, 2.4, 3.8]); if (!s) return t.skip("Chrome not available");
+  assert.notEqual(s["0.9"], s["1.6"], "the edge has drawn");
+  assert.notEqual(s["1.6"], s["2.4"], "a packet is on its way");
+  assert.equal(s["3.8"], (await sig(flow(), [3.8]))["3.8"], "the drawing is a function of time");
+  const lit = await sig(flow({ active: [[0, ""], [3, "b1"]] }), [2.9, 3.8]);
+  assert.notEqual(lit["3.8"], s["3.8"], "the active node is drawn differently");
+  await assert.rejects(sig([{ type: "flow", show: [0, 1e9], nodes, edges: [{ from: "a1", to: "zz" }] }], [1]), /flow: edge refers to an unknown node "zz"/);
+  await assert.rejects(sig([{ type: "flow", show: [0, 1e9], nodes: [{ id: "a1", label: "A", x: 1, y: 1, shape: "star" }] }], [1]), /flow: unknown node shape "star"/);
+});

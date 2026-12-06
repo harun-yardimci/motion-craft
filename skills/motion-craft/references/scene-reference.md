@@ -175,6 +175,19 @@ Fonts: `kit.font.display` (the theme's headline face: a serif in most themes, a 
 
 **Top three.** A countdown needs no special element: a card (`rect`), a rank (`text`), a one-bar `bars` chart per row on a shared `max`, rows arriving third to first, and a `burst` on the winner. Example: `examples/top-three.mjs`.
 
+## Explainers
+| Type | Fields |
+| --- | --- |
+| `flow` | `nodes: [{ id, label, sub, icon, x, y, w, h, shape: box/pill/circle/db, at, color, fill }], edges: [{ from, to, at, dur, curve, dashed, arrow, label, labelSide, color, packets, packetColor }], active, at, step, size, speed, accent, color, fill, soft, labelFill` a how-it-works diagram: boxes, arrows that draw themselves, packets that travel along them (below) |
+
+**Flow diagram.** `flow` places `nodes` at their centres `x, y` (sized to the label unless `w, h` are given; `icon` is a Phosphor name, `sub` a small second line that may be keyframes such as `[[0, "cache: empty"], [t, "cache: 93.184.215.14"]]`). Each node pops in at its own `at`, or at `at` + i × `step`. An edge draws itself over `dur` (default 0.5 s) starting at its `at` (default just after both ends exist), with an arrowhead; `curve` bends it (a fraction of its length, negative to the other side), `dashed: true` for a reply, `label` puts a pill at its middle. `packets: [t, …]` or `[{ at, label, color, dur }]` send a dot (with a small label) along the edge, with a short trail, and the target pulses when it arrives; `speed` is the default travel time (0.9 s). `active: [[t, "id"], …]` highlights the node being talked about (`""` for none). Tie everything to the narration with `T(…)`. Example: `examples/how-dns-works.mjs`.
+
+```js
+{ type: "flow", show: [0, 1e9], at: 0.4, nodes: [{ id: "app", label: "App", icon: "device-mobile", x: 200, y: 360 }, { id: "api", label: "API", icon: "cloud", x: 640, y: 360 }, { id: "db", label: "Database", shape: "db", x: 1080, y: 360 }],
+  edges: [{ from: "app", to: "api", at: T("The app"), packets: [T("The app") + 0.4] }, { from: "api", to: "db", at: T("The API"), packets: [T("The API") + 0.4] }],
+  active: [[0, ""], [T("The app"), "app"], [T("The API"), "api"]] }
+```
+
 ## Mathematics
 `formula` (typeset LaTeX, step-by-step derivations), `point`, `segment`, `angle`, `vector`, `table`, and the `plane` and `numberline` extras (tracers, tangents, areas, jumps) are described in [math.md](math.md).
 

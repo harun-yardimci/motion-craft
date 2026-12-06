@@ -439,6 +439,9 @@
     tnode({ ...attrs, x: tx, y, fill: ink, "dominant-baseline": "central" }, text, cg);
   };
 
+  // Shared with the other element files (explain.js, charts.js).
+  MK.story = { id, shadow, wrap, textW, arrive, tnode, clamp, lerp, rnd, isKeys, K, DISPLAY, E };
+
   // ── Scene check ───────────────────────────────────────────────────────────────────────────
   for (const o of window.MK_SCENE) {
     if (o.type === "mascot") {

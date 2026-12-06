@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **`flow`:** a how-it-works diagram: nodes (box, pill, circle, database) with an icon and a second line that can change, arrows that draw themselves when first used, packets with labels that travel along them, the target pulsing on arrival, and `active` highlighting the node being talked about. Example: `how-dns-works.mjs`.
+
 ## 2.5.0 (5 December 2026)
 Three-color captions and two animation principles. Existing scenes draw the same.
 - **Caption look `follow`:** three colors (spoken words white, the current word in the accent, the words to come light grey), left-aligned with a soft shadow, punctuation kept, up to two lines, and no chunk ending on a short word such as "the" or "for". New caption fields `align` and `rest` (the color of words still to come, also for `karaoke`).
