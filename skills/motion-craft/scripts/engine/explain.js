@@ -456,6 +456,60 @@
     });
   };
 
+  // ── Word swap: morph, slot, fade ──────────────────────────────────────────────────────────
+  // swap: a word that changes into the next one in place. { text: [[t, "fast"], [t2, "simple"], …], fx: morph (letters the two
+  // words share slide to their new place, the rest fade with a blur) | slot (each letter rolls up like a slot machine reel) |
+  // fade, prefix, suffix (fixed text around it), x, y, size, anchor, weight, font, color, accent (the swapped word), dur, step }.
+  // The word's width eases from one to the next, so a centred line or the suffix never jumps.
+  const SWAP_FX = ["morph", "slot", "fade"];
+  function charsOf(g, s, attrs) {
+    const p = el("text", { ...attrs, x: 0, y: -9999 }, g); p.textContent = s || " ";
+    const xs = [...s].map((_, i) => p.getStartPositionOfChar(i).x), w = s ? p.getComputedTextLength() : 0; p.remove();
+    return { s: [...s], xs, w };
+  }
+  function lcsChars(a, b) {
+    const n = a.length, m = b.length, L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = a[i].toLowerCase() === b[j].toLowerCase() ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    const pa = new Array(n).fill(-1), pb = new Array(m).fill(-1);
+    for (let i = 0, j = 0; i < n && j < m;) { if (a[i].toLowerCase() === b[j].toLowerCase()) { pa[i] = j; pb[j] = i; i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; }
+    return { pa, pb };
+  }
+  draw.swap = (o, t, g) => {
+    const t0 = o.show?.[0] ?? 0, keys = isKeysOf(o.text) ? o.text : [[t0, String(o.text ?? "")]], fx = o.fx ?? "morph", size = val(o.size ?? 64 * K, t);
+    const base = { "font-size": size, "font-weight": o.weight ?? 800, "font-family": o.font ?? DISPLAY(), "dominant-baseline": "central" };
+    const Q = (o.__swap ??= { vers: keys.map(([, w]) => charsOf(g, String(w), base)), pre: o.prefix ? textW(g, o.prefix, base) : 0, sp: textW(g, "a a", base) - textW(g, "aa", base), pairs: {}, grp: id("mksw") });
+    let k = 0; while (k < keys.length - 1 && t >= keys[k + 1][0]) k++;
+    const dur = o.dur ?? (fx === "slot" ? 0.5 : 0.6), step = o.step ?? (fx === "slot" ? 0.045 : 0), cur = Q.vers[k], prev = k > 0 ? Q.vers[k - 1] : null;
+    const span = prev ? dur + step * Math.max(cur.s.length, prev.s.length) : 0, P = prev ? E.inOutCubic(clamp((t - keys[k][0]) / span)) : 1;
+    const gapPre = o.prefix ? Q.sp : 0, gapSuf = o.suffix ? Q.sp : 0, ww = prev ? lerp(prev.w, cur.w, P) : cur.w, suf = o.suffix ? textW(g, o.suffix, base) : 0;
+    const total = Q.pre + gapPre + ww + gapSuf + suf, anchor = o.anchor ?? "start", X = val(o.x ?? W / 2, t), Y = val(o.y ?? H / 2, t);
+    const x0 = anchor === "middle" ? X - total / 2 : anchor === "end" ? X - total : X, wx = x0 + Q.pre + gapPre, ink = o.color ?? C.ink, acc = o.accent ?? C.accent ?? C.teal, grp = Q.grp;
+    const put = (ch, x, y, op, blur = 0, parent = g) => { if (op <= 0.01) return; const n = tnode({ ...base, x, y, fill: acc, opacity: op < 1 ? op.toFixed(3) : undefined, "data-grp": grp }, ch, parent); if (blur > 0.1) n.style.filter = `blur(${blur.toFixed(2)}px)`; };
+    if (o.prefix) tnode({ ...base, x: x0, y: Y, fill: ink, "data-grp": grp }, o.prefix, g);
+    if (o.suffix) tnode({ ...base, x: wx + ww + gapSuf, y: Y, fill: ink, "data-grp": grp }, o.suffix, g);
+    // The word: settled, or on its way from the previous one.
+    if (!prev || P >= 1) { cur.s.forEach((ch, i) => put(ch, wx + cur.xs[i], Y, 1)); return; }
+    const q = clamp((t - keys[k][0]) / span);
+    if (fx === "morph") {
+      const M = (Q.pairs[k] ??= lcsChars(prev.s, cur.s));
+      prev.s.forEach((ch, i) => { if (M.pa[i] < 0) put(ch, wx + prev.xs[i], Y, 1 - clamp(q * 2.2), 10 * clamp(q * 2.2)); });
+      cur.s.forEach((ch, j) => { const i = M.pb[j]; if (i >= 0) put(ch, wx + lerp(prev.xs[i], cur.xs[j], P), Y, 1); else { const r = clamp((q - 0.35) / 0.65); put(ch, wx + cur.xs[j], Y, r, 10 * (1 - r)); } });
+    } else if (fx === "slot") {
+      // Each letter rolls inside the line band: the old one leaves upwards, the new one comes up from below, a little after its left neighbour.
+      const lh = size * 1.25, cid = id("mkst"), n = Math.max(cur.s.length, prev.s.length);
+      el("rect", { x: wx - size, y: Y - lh / 2, width: Math.max(cur.w, prev.w) + 2 * size, height: lh }, el("clipPath", { id: cid }, el("defs", {}, g)));
+      const cg = el("g", { "clip-path": `url(#${cid})` }, g);
+      for (let i = 0; i < n; i++) {
+        const r = E.outBack(clamp((t - keys[k][0] - i * step) / dur)), rr = clamp(r, 0, 1.2);
+        if (i < prev.s.length) put(prev.s[i], wx + prev.xs[i], Y - rr * lh, 1, 0, cg);
+        if (i < cur.s.length) put(cur.s[i], wx + cur.xs[i], Y + (1 - r) * lh, 1, 0, cg);
+      }
+    } else {
+      prev.s.forEach((ch, i) => put(ch, wx + prev.xs[i], Y, 1 - clamp(q * 2)));
+      cur.s.forEach((ch, j) => put(ch, wx + cur.xs[j], Y, clamp(q * 2 - 1)));
+    }
+  };
+
   // ── Scene check ───────────────────────────────────────────────────────────────────────────
   for (const o of window.MK_SCENE) {
     if (o.type === "flow") {
@@ -467,6 +521,10 @@
     if (o.type === "code") {
       if (o.code === undefined) throw new Error('code: give code: "…" or [[t, "…"], …]');
       if (o.lang && !LANGS.includes(o.lang)) throw new Error(`code: unknown lang "${o.lang}" (${LANGS.join(", ")})`);
+    }
+    if (o.type === "swap") {
+      if (o.text === undefined) throw new Error('swap: give text: [[t, "fast"], [t2, "simple"], …]');
+      if (o.fx && !SWAP_FX.includes(o.fx)) throw new Error(`swap: unknown fx "${o.fx}" (${SWAP_FX.join(", ")})`);
     }
     if (o.type === "terminal") {
       if (!Array.isArray(o.lines) || !o.lines.length) throw new Error('terminal: give lines: [{ cmd: "npm install", out: ["…"] }, …]');

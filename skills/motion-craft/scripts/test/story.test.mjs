@@ -143,3 +143,14 @@ test("donut, gauge, funnel, slope: each grows in and settles; bad data fails at 
   await assert.rejects(sig([{ type: "gauge", value: 1, bands: [{ to: 50 }, { to: 20 }], show: [0, 1e9] }], [1]), /gauge: bands must be in rising order/);
   await assert.rejects(sig([{ type: "funnel", data, times: [1], show: [0, 1e9] }], [1]), /funnel: times has 1 entries for 2 stages/);
 });
+
+test("swap: each fx changes the word and settles; unknown fx fails", { timeout: 120000 }, async (t) => {
+  for (const fx of ["morph", "slot", "fade"]) {
+    const s = await sig([{ type: "swap", fx, prefix: "It is", text: [[0, "fast"], [1, "simple"]], x: 640, y: 360, anchor: "middle", show: [0, 1e9] }], [0.5, 1.25, 3, 3.5]);
+    if (!s) return t.skip("Chrome not available");
+    assert.notEqual(s["0.5"], s["1.25"], `${fx}: the word is changing`);
+    assert.notEqual(s["0.5"], s["3"], `${fx}: a new word`);
+    assert.equal(s["3"], s["3.5"], `${fx}: settled`);
+  }
+  await assert.rejects(sig([{ type: "swap", fx: "spin", text: "x", show: [0, 1e9] }], [1]), /swap: unknown fx "spin"/);
+});

@@ -7,6 +7,7 @@
 - **`terminal`:** a CLI session: commands typed at a prompt, a spinner that turns into its result, output line by line (colored by ✓, error and warn), scrolling when full and a waiting cursor at the end. Example: `terminal.mjs`.
 - **Charts:** `donut` (slices that sweep in, a counting centre, a legend of shares, `active` pulls a slice out), `gauge` (a needle that swings to the value, colored zones), `funnel` (stages that open out, with the share kept from the stage before) and `slope` (two columns of values joined by lines, `highlight` greys the others). Examples: `electricity-mix.mjs` (Ember data) and `signup-funnel.mjs`.
 - **Mascot kinds `ghost` and `cube`:** a floating ghost with a rippling hem, and a box with an antenna that sways; both take every pose, blink, talk and speech bubble. Example: `mascot-kinds.mjs`.
+- **`swap`:** a word that changes into the next in place: `morph` (shared letters slide, the rest fade with a blur), `slot` (letters roll like a reel) or `fade`, with a fixed prefix and suffix and a width that eases so the line never jumps. Example: `word-swap.mjs`.
 
 ## 2.5.0 (5 December 2026)
 Three-color captions and two animation principles. Existing scenes draw the same.
