@@ -107,6 +107,65 @@
     }
   };
 
+  // ── Bar chart race ────────────────────────────────────────────────────────────────────────
+  // race: horizontal bars whose values move through a sequence of periods (years) while the bars re-sort themselves. { series:
+  // [{ label, values: [v0, v1, …], color }], keys: ["2000", "2005", …] (the period names, one per value), times: [t0, t1, …] or
+  // at + i × step, top (bars shown), x, y, w, h, size, prefix, suffix, decimals, swap (seconds a rank change takes), period
+  // ({ x, y, size } of the big period label, or false), grid, max (a fixed scale instead of following the leader) }.
+  const PAL = () => [C.teal, C.yellow, C.red, C.purple, C.green, C.blue ?? "#4C7DFF", C.orange ?? "#FF8A3D", C.pink ?? "#E85D9A", "#8D6E63", "#2BB3D9", "#7A8B99", "#B5C334"];
+  function raceAt(o, t) {
+    const times = o.__times, n = times.length, grow = E.outCubic(clamp((t - times[0] + 0.8) / 0.8));
+    let k = 0; while (k < n - 1 && t >= times[k + 1]) k++;
+    const f = k >= n - 1 ? 0 : clamp((t - times[k]) / (times[k + 1] - times[k]));
+    const raw = o.series.map((s) => lerp(s.values[k], s.values[Math.min(k + 1, n - 1)], f)), vals = raw.map((v) => v * grow);
+    // Ranks come from the values themselves, not the grown bars, so the opening grow does not reshuffle the order.
+    const rank = new Array(raw.length); raw.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).forEach(([, i], r) => { rank[i] = r; });
+    return { vals, rank, k, f };
+  }
+  draw.race = (o, t, g) => {
+    const t0 = o.show?.[0] ?? 0, nk = o.keys?.length ?? o.series[0].values.length;
+    o.__times ??= o.times ?? Array.from({ length: nk }, (_, i) => (o.at ?? t0 + 0.8) + i * (o.step ?? 1.5));
+    const x = o.x ?? W * 0.2, y = o.y ?? H * 0.16, w = o.w ?? W * 0.66, h = o.h ?? H * 0.7, top = Math.min(o.top ?? 8, o.series.length);
+    const band = h / top, th = band * (1 - (o.gap ?? 0.22)), size = o.size ?? Math.min(30 * K, th * 0.5), ink = o.color ?? C.ink, soft = o.soft ?? C.soft, grp = id("mkrc");
+    const fmt = (v) => `${o.prefix ?? ""}${((p) => p[0].replace(/\B(?=(\d{3})+(?!\d))/g, MK.num[0]) + (p[1] ? MK.num[1] + p[1] : ""))(v.toFixed(o.decimals ?? 0).split("."))}${o.suffix ?? ""}`;
+    const now = raceAt(o, t), swap = o.swap ?? 0.45, N = 16;
+    // A rank change eases over `swap` seconds from the old place to the new one (found by looking back in time), so a pass glides
+    // instead of jumping and the drawing stays a function of time.
+    const back = Array.from({ length: N }, (_, j) => raceAt(o, t - (swap * (j + 1)) / N).rank);
+    const smooth = o.series.map((_, i) => {
+      let j = 0; while (j < N && back[j][i] === now.rank[i]) j++;
+      if (j === N) return now.rank[i];
+      const since = (swap * (j + 0.5)) / N;
+      return lerp(back[j][i], now.rank[i], E.inOutCubic(clamp(since / swap)));
+    });
+    const lead = Math.max(...now.vals, 1e-9), max = o.max ?? lead * 1.12;
+    // Grid: a few round steps of the current scale, fading as the scale moves past them.
+    if (o.grid !== false) {
+      const raw = max / 4, mag = 10 ** Math.floor(Math.log10(raw)), stepV = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((m) => m >= raw) ?? 10 * mag;
+      for (let v = stepV; v < max; v += stepV) {
+        const gx = x + (v / max) * w;
+        el("line", { x1: gx, y1: y - size * 0.4, x2: gx, y2: y + h, stroke: soft, "stroke-opacity": 0.25, "stroke-width": 1.5 }, g);
+        tnode({ x: gx, y: y - size * 0.9, "font-size": size * 0.62, "font-weight": 600, fill: soft, "text-anchor": "middle", "data-grp": grp }, fmt(v), g);
+      }
+    }
+    const pal = PAL();
+    o.series.forEach((s, i) => {
+      const r = smooth[i]; if (r > top) return;
+      const op = clamp(top - r), by = y + r * band + (band - th) / 2, v = now.vals[i], len = Math.max(0, (v / max) * w), col = s.color ?? pal[i % pal.length];
+      const bg = el("g", { opacity: op.toFixed(3) }, g);
+      el("rect", { x, y: by, width: len, height: th, rx: o.rx ?? 6, fill: col }, bg);
+      tnode({ x: x - 14, y: by + th / 2, "font-size": size, "font-weight": 700, fill: ink, "text-anchor": "end", "dominant-baseline": "central", "data-grp": grp, "data-mk-layer": 1 }, s.label, bg);
+      if (v > 0) tnode({ x: x + len + 12, y: by + th / 2, "font-size": size, "font-weight": 800, fill: col, "dominant-baseline": "central", "data-grp": grp, "data-mk-layer": 1 }, fmt(v), bg);
+    });
+    // The period label: the current key, big and soft, in the lower right of the chart.
+    if (o.period !== false && o.keys) {
+      const P = o.period ?? {}, ps = P.size ?? size * 3.2, key = o.keys[now.f > 0.5 ? Math.min(now.k + 1, nk - 1) : now.k];
+      const num = o.keys.every((k) => /^-?\d+(\.\d+)?$/.test(String(k)));
+      const label = num ? String(Math.round(lerp(Number(o.keys[now.k]), Number(o.keys[Math.min(now.k + 1, nk - 1)]), now.f))) : String(key);
+      tnode({ x: P.x ?? x + w, y: P.y ?? y + h - ps * 0.15, "font-size": ps, "font-weight": 800, fill: P.color ?? soft, "fill-opacity": P.opacity ?? 0.55, "text-anchor": "end", "font-variant-numeric": "tabular-nums" }, label, g);
+    }
+  };
+
   // ── Scene check ───────────────────────────────────────────────────────────────────────────
   for (const o of window.MK_SCENE) {
     if (o.type === "flow") {
@@ -114,6 +173,12 @@
       if (!ids.size) throw new Error("flow: give nodes: [{ id, label, x, y }, …]");
       for (const n of o.nodes) if (n.shape && !SHAPES.includes(n.shape)) throw new Error(`flow: unknown node shape "${n.shape}" (${SHAPES.join(", ")})`);
       for (const e of o.edges ?? []) for (const end of [e.from, e.to]) if (!ids.has(end)) throw new Error(`flow: edge refers to an unknown node "${end}"`);
+    }
+    if (o.type === "race") {
+      if (!o.series?.length) throw new Error("race: give series: [{ label, values: [...] }, …]");
+      const n = o.keys?.length ?? o.series[0].values?.length;
+      for (const s of o.series) if (s.values?.length !== n) throw new Error(`race: "${s.label}" has ${s.values?.length ?? 0} values for ${n} periods`);
+      if (o.times && o.times.length !== n) throw new Error(`race: times has ${o.times.length} entries for ${n} periods`);
     }
   }
 })();

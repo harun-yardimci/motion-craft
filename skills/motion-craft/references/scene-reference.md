@@ -179,6 +179,7 @@ Fonts: `kit.font.display` (the theme's headline face: a serif in most themes, a 
 | Type | Fields |
 | --- | --- |
 | `flow` | `nodes: [{ id, label, sub, icon, x, y, w, h, shape: box/pill/circle/db, at, color, fill }], edges: [{ from, to, at, dur, curve, dashed, arrow, label, labelSide, color, packets, packetColor }], active, at, step, size, speed, accent, color, fill, soft, labelFill` a how-it-works diagram: boxes, arrows that draw themselves, packets that travel along them (below) |
+| `race` | `series: [{ label, values, color }], keys, times, at, step, top, x, y, w, h, size, gap, prefix, suffix, decimals, swap, max, grid, period: { x, y, size, color, opacity } or false, rx` a bar chart race: values move through the periods and the bars re-sort (below) |
 
 **Flow diagram.** `flow` places `nodes` at their centres `x, y` (sized to the label unless `w, h` are given; `icon` is a Phosphor name, `sub` a small second line that may be keyframes such as `[[0, "cache: empty"], [t, "cache: 93.184.215.14"]]`). Each node pops in at its own `at`, or at `at` + i × `step`. An edge draws itself over `dur` (default 0.5 s) starting at its `at` (default just after both ends exist), with an arrowhead; `curve` bends it (a fraction of its length, negative to the other side), `dashed: true` for a reply, `label` puts a pill at its middle. `packets: [t, …]` or `[{ at, label, color, dur }]` send a dot (with a small label) along the edge, with a short trail, and the target pulses when it arrives; `speed` is the default travel time (0.9 s). `active: [[t, "id"], …]` highlights the node being talked about (`""` for none). Tie everything to the narration with `T(…)`. Example: `examples/how-dns-works.mjs`.
 
@@ -187,6 +188,8 @@ Fonts: `kit.font.display` (the theme's headline face: a serif in most themes, a 
   edges: [{ from: "app", to: "api", at: T("The app"), packets: [T("The app") + 0.4] }, { from: "api", to: "db", at: T("The API"), packets: [T("The API") + 0.4] }],
   active: [[0, ""], [T("The app"), "app"], [T("The API"), "api"]] }
 ```
+
+**Bar chart race.** `race` draws horizontal bars for `series`, each with one value per period (`keys` names the periods, such as years). The values move from one period to the next between `times` (or `at` + i × `step`, default 1.5 s), the bars grow at the start, and whenever one passes another the two glide to their new places over `swap` seconds (default 0.45). Only the `top` bars are shown (default 8); one that drops out fades below. The scale follows the leader unless `max` fixes it, with round grid lines (`grid: false` hides them), and the current period is written large in the corner (counting through the years when the keys are numbers; `period: false` hides it). Use real data and say where it comes from. Example: `examples/population-race.mjs`.
 
 ## Mathematics
 `formula` (typeset LaTeX, step-by-step derivations), `point`, `segment`, `angle`, `vector`, `table`, and the `plane` and `numberline` extras (tracers, tangents, areas, jumps) are described in [math.md](math.md).

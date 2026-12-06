@@ -91,3 +91,13 @@ test("flow: an edge draws itself when it is first used, a packet travels, the ac
   await assert.rejects(sig([{ type: "flow", show: [0, 1e9], nodes, edges: [{ from: "a1", to: "zz" }] }], [1]), /flow: edge refers to an unknown node "zz"/);
   await assert.rejects(sig([{ type: "flow", show: [0, 1e9], nodes: [{ id: "a1", label: "A", x: 1, y: 1, shape: "star" }] }], [1]), /flow: unknown node shape "star"/);
 });
+
+test("race: bars move with the periods and re-sort; mismatched data fails at load", { timeout: 120000 }, async (t) => {
+  const series = [{ label: "A", values: [10, 30] }, { label: "B", values: [20, 15] }];
+  const race = (extra = {}) => [{ type: "race", show: [0, 1e9], series, keys: ["2000", "2010"], times: [1, 3], ...extra }];
+  const s = await sig(race(), [1.2, 1.4, 3.5, 4]); if (!s) return t.skip("Chrome not available");
+  assert.notEqual(s["1.2"], s["3.5"], "values and order have changed");
+  assert.equal(s["3.5"], s["4"], "after the last period nothing moves");
+  await assert.rejects(sig([{ type: "race", show: [0, 1e9], series: [{ label: "A", values: [1, 2] }, { label: "B", values: [1] }] }], [1]), /race: "B" has 1 values for 2 periods/);
+  await assert.rejects(sig(race({ times: [1] }), [1]), /race: times has 1 entries for 2 periods/);
+});
