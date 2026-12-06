@@ -20,7 +20,7 @@ export const catalog = {
   "screen shots (screen.shots[][1])": ["\"full\"", "{ scroll }", "{ u, v, w, h }", "{ u, v, zoom }", "+ highlight: true"],
   "drawing tool (pen on path / poly / curve / route / mark)": ["pen", "marker", "{ src, tip } (your own image)"],
   "pointer (pointer.kind)": ["finger", "cursor"],
-  "mascot (mascot.kind)": ["sprout"],
+  "mascot (mascot.kind)": ["sprout", "ghost", "cube"],
   "mascot pose (mascot.pose)": ["idle", "wave", "curious", "explain", "surprised", "celebrate", "think", "sad"],
   "compare divider (compare.dir)": ["right", "left", "down", "up"],
   "timeline direction (timeline.dir)": ["down", "right"],

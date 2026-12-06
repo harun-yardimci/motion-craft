@@ -42,6 +42,7 @@
   const pathOf = (pts) => pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
 
   // ── Mascot ────────────────────────────────────────────────────────────────────────────────
+
   // mascot: a code-drawn character. { kind: "sprout", x, y (the ground point between its feet), size (height in px), color, accent,
   // pose: "idle" | [[t, "explain"], [t2, "surprised"], …], talk: true | [[t0, t1], …], blink, breathe, flip, look: [[t, [x, y]]],
   // say: "text" | [[t, "text"], [t2, ""], …], bubble: { x, y, w, size, cps, sync, fill, color, side } }.
@@ -161,6 +162,97 @@
       if (P.frontR >= 0.5) arm(1, P.armR, P.bendR, bodyG);
     },
   };
+  // Shared parts for kinds after sprout (sprout keeps its own drawing so its frames stay the same): eyes, brows, cheeks and mouth
+  // drawn from the pose parameters, and noodle arms with mitten hands. F: { ex, ey (eye centres ±ex), er (eye scale), my (mouth y),
+  // mw (mouth width), col, line, ink, light, lid (the eyelid color) }.
+  function kindFace(face, defs, P, F) {
+    const { ex, ey, er = 1, my, mw: mw0 = 118, line, ink } = F;
+    for (const s of [-1, 1]) {
+      const cx = s * ex, rx = 70 * er * P.eye, ry = 86 * er * P.eye, eg = el("g", {}, face);
+      if (P.happy > 0.5) { el("path", { d: `M${cx - 54 * er},${ey + 18} Q${cx},${ey - 52 * er} ${cx + 54 * er},${ey + 18}`, fill: "none", stroke: ink, "stroke-width": 20, "stroke-linecap": "round" }, eg); continue; }
+      const cid = id("mkqe");
+      el("ellipse", { cx, cy: ey, rx, ry }, el("clipPath", { id: cid }, defs));
+      el("ellipse", { cx, cy: ey, rx, ry, fill: "#FFFFFF", stroke: line, "stroke-width": 6 }, eg);
+      const inner = el("g", { "clip-path": `url(#${cid})` }, eg), ix = cx + P.lookX * 24 * er + s * 4, iy = ey + P.lookY * 24 * er + 6, ir = 50 * er * P.iris;
+      el("ellipse", { cx: ix, cy: iy, rx: ir, ry: ir * 1.14, fill: ink }, inner);
+      el("circle", { cx: ix - ir * 0.34, cy: iy - ir * 0.42, r: ir * 0.32, fill: "#FFFFFF" }, inner);
+      el("circle", { cx: ix + ir * 0.32, cy: iy + ir * 0.34, r: ir * 0.14, fill: "#FFFFFF", opacity: 0.85 }, inner);
+      if (P.lid > 0.02) {
+        const ly = ey - ry + 2 * ry * clamp(P.lid);
+        el("rect", { x: cx - rx - 4, y: ey - ry - 8, width: 2 * rx + 8, height: ly - (ey - ry - 8), fill: F.lid ?? F.col }, inner);
+        el("line", { x1: cx - rx, y1: ly, x2: cx + rx, y2: ly, stroke: line, "stroke-width": 9, "stroke-linecap": "round" }, inner);
+      }
+    }
+    for (const s of [-1, 1]) {
+      const by = ey - 118 * er - (s > 0 ? P.browR : P.brow) * 1.6;
+      el("path", { d: `M${s * ex - 46},${by + 8} Q${s * ex},${by - 14} ${s * ex + 46},${by + 8}`, fill: "none", stroke: ink, "stroke-width": 20, "stroke-linecap": "round", transform: `rotate(${(P.browTilt * s).toFixed(2)} ${s * ex} ${by})` }, face);
+    }
+    if (F.cheek !== false) for (const s of [-1, 1]) el("ellipse", { cx: s * (ex + 92 * er), cy: ey + 105 * er, rx: 62, ry: 38, fill: "#FF7F8E", opacity: 0.35 }, face);
+    const mw = mw0 * P.mouthW, sm = P.smile, op = clamp(P.open), cy = my - sm * 22;
+    if (op < 0.06) el("path", { d: `M${-mw / 2},${cy} Q0,${my + sm * 48} ${mw / 2},${cy}`, fill: "none", stroke: ink, "stroke-width": 15, "stroke-linecap": "round" }, face);
+    else {
+      const top = my + sm * 18 - op * 34 * (1 - Math.max(0, sm)), bot = my + sm * 30 + op * 150, d = `M${-mw / 2},${cy} Q0,${top} ${mw / 2},${cy} Q0,${bot} ${-mw / 2},${cy} Z`, mid = id("mkqo");
+      el("path", { d }, el("clipPath", { id: mid }, defs));
+      el("path", { d, fill: "#4A1730", stroke: ink, "stroke-width": 10, "stroke-linejoin": "round" }, face);
+      el("ellipse", { cx: 0, cy: (top + bot) / 2 + (bot - top) * 0.42, rx: mw * 0.36, ry: (bot - top) * 0.32, fill: "#FF7D8E" }, el("g", { "clip-path": `url(#${mid})` }, face));
+    }
+  }
+  function kindArm(parent, side, a, bend, S, len, F) {
+    const d1 = [side * Math.sin((a * Math.PI) / 180), Math.cos((a * Math.PI) / 180)], E1 = [S[0] + len * d1[0], S[1] + len * d1[1]];
+    const a2 = ((a + bend) * Math.PI) / 180, d2 = [side * Math.sin(a2), Math.cos(a2)], Hd = [E1[0] + len * 0.92 * d2[0], E1[1] + len * 0.92 * d2[1]];
+    const d = `M${S[0]},${S[1]} Q${(2 * E1[0] - (S[0] + Hd[0]) / 2).toFixed(1)},${(2 * E1[1] - (S[1] + Hd[1]) / 2).toFixed(1)} ${Hd[0].toFixed(1)},${Hd[1].toFixed(1)}`, ag = el("g", {}, parent), w = F.armW ?? 90;
+    el("path", { d, fill: "none", stroke: F.line, "stroke-width": w + 14, "stroke-linecap": "round" }, ag);
+    el("path", { d, fill: "none", stroke: F.col, "stroke-width": w, "stroke-linecap": "round" }, ag);
+    el("circle", { cx: Hd[0] + 14 * d2[0], cy: Hd[1] + 14 * d2[1], r: w * 0.62, fill: F.light, stroke: F.line, "stroke-width": 7 }, ag);
+  }
+  // Ghost: a floating sheet with a wavy hem that ripples, short arms and no feet; it bobs in the air above its shadow.
+  MASCOTS.ghost = {
+    head: [0, -1060], mouth: [0, -500], color: "#EEF0FB",
+    draw(g, P, o, t) {
+      const col = P.color, light = mix(col, "#FFFFFF", 0.6), shade = mix(col, "#6B5FA8", 0.22), line = mix(col, "#2A2450", 0.6), ink = "#1C1830";
+      const defs = el("defs", {}, g), gb = id("mkgb"), bob = 60 + 26 * Math.sin(t * 2.2);
+      const grad = el("radialGradient", { id: gb, cx: 0.38, cy: 0.25, r: 0.9 }, defs);
+      el("stop", { offset: 0, "stop-color": light }, grad); el("stop", { offset: 0.6, "stop-color": col }, grad); el("stop", { offset: 1, "stop-color": shade }, grad);
+      const air = clamp((bob + P.hop) / 300);
+      el("ellipse", { cx: 0, cy: P.hop, rx: 210 * (1 - 0.3 * air), ry: 26, fill: "#0B1020", opacity: (0.16 * (1 - 0.4 * air)).toFixed(3) }, g);
+      const bodyG = el("g", { transform: `translate(0 ${-bob.toFixed(1)}) rotate(${P.lean.toFixed(2)} 0 -500) scale(${P.sx.toFixed(4)} ${P.sy.toFixed(4)})` }, g);
+      kindArm(bodyG, -1, P.armL, P.bendL, [-262, -520], 92, { col, light, line, armW: 76 });
+      if (P.frontR < 0.5) kindArm(bodyG, 1, P.armR, P.bendR, [262, -520], 92, { col, light, line, armW: 76 });
+      // The hem: five scallops whose depth ripples along with time.
+      let d = "M-300,-560 C-300,-800 -170,-960 0,-960 C170,-960 300,-800 300,-560 L300,-170";
+      for (let i = 0; i < 5; i++) { const x0 = 300 - i * 120, x1 = x0 - 120, dep = 70 + 26 * Math.sin(t * 3.1 + i * 1.3); d += ` Q${x0 - 60},${(-170 + dep).toFixed(1)} ${x1},-170`; }
+      d += " Z";
+      el("path", { d, fill: `url(#${gb})`, stroke: line, "stroke-width": 8, "stroke-linejoin": "round" }, bodyG);
+      el("ellipse", { cx: -140, cy: -820, rx: 70, ry: 36, fill: "#FFFFFF", opacity: 0.55, transform: "rotate(-40 -140 -820)" }, bodyG);
+      kindFace(el("g", {}, bodyG), defs, P, { ex: 108, ey: -640, er: 0.92, my: -480, mw: 104, col, line, ink });
+      if (P.frontR >= 0.5) kindArm(bodyG, 1, P.armR, P.bendR, [262, -520], 92, { col, light, line, armW: 76 });
+    },
+  };
+  // Cube: a little box with a lighter top and a darker side, small feet and an antenna whose ball sways and lags behind a hop.
+  MASCOTS.cube = {
+    head: [0, -1020], mouth: [0, -330], color: "#5B8DEF",
+    draw(g, P, o) {
+      const col = P.color, light = mix(col, "#FFFFFF", 0.4), top = mix(col, "#FFFFFF", 0.25), side = mix(col, "#000000", 0.25), line = mix(col, "#10121E", 0.6), ink = "#1C1830";
+      const defs = el("defs", {}, g), air = clamp(P.hop / 260);
+      el("ellipse", { cx: 30, cy: P.hop, rx: 300 * (1 - 0.35 * air) * P.sx, ry: 32 * (1 - 0.3 * air), fill: "#0B1020", opacity: (0.2 * (1 - 0.5 * air)).toFixed(3) }, g);
+      const bodyG = el("g", { transform: `rotate(${P.lean.toFixed(2)} 0 -100) scale(${P.sx.toFixed(4)} ${P.sy.toFixed(4)})` }, g);
+      const F = { col, light, line, armW: 80 };
+      kindArm(bodyG, -1, P.armL, P.bendL, [-290, -430], 120, F);
+      if (P.frontR < 0.5) kindArm(bodyG, 1, P.armR, P.bendR, [330, -430], 120, F);
+      for (const s of [-1, 1]) el("rect", { x: s * 150 - 70, y: -120, width: 140, height: 90, rx: 40, fill: side, stroke: line, "stroke-width": 7 }, bodyG);
+      // Antenna (behind the top face): a stem and a ball that sways (secondary motion).
+      const ant = el("g", { transform: `rotate(${(P.leaf * 1.4).toFixed(2)} 30 -810)` }, bodyG);
+      el("path", { d: "M30,-810 L30,-930", stroke: line, "stroke-width": 14, "stroke-linecap": "round" }, ant);
+      el("circle", { cx: 30, cy: -955, r: 38, fill: P.accent === "#6CC26A" && !o.accent ? "#FFD166" : P.accent, stroke: line, "stroke-width": 7 }, ant);
+      // Top and side faces (an oblique box), then the front.
+      el("path", { d: "M-300,-760 L-230,-830 L370,-830 L300,-760 Z", fill: top, stroke: line, "stroke-width": 8, "stroke-linejoin": "round" }, bodyG);
+      el("path", { d: "M300,-760 L370,-830 L370,-200 L300,-130 Z", fill: side, stroke: line, "stroke-width": 8, "stroke-linejoin": "round" }, bodyG);
+      el("rect", { x: -300, y: -760, width: 600, height: 630, rx: 46, fill: col, stroke: line, "stroke-width": 8 }, bodyG);
+      el("rect", { x: -262, y: -722, width: 150, height: 40, rx: 20, fill: "#FFFFFF", opacity: 0.35 }, bodyG);
+      kindFace(el("g", {}, bodyG), defs, P, { ex: 125, ey: -520, er: 0.95, my: -330, mw: 120, col, line, ink });
+      if (P.frontR >= 0.5) kindArm(bodyG, 1, P.armR, P.bendR, [290, -430], 120, F);
+    },
+  };
   MK.mascots = MASCOTS; MK.mascotPoses = POSES;
   // Mouth movement 0..1 at time t. From narration word times when there are any (each syllable opens and closes the mouth),
   // otherwise a chatter at about five syllables a second inside the given ranges.
@@ -217,6 +309,7 @@
   }
   draw.mascot = (o, t, g) => {
     const kind = MASCOTS[o.kind ?? "sprout"], size = val(o.size ?? 420 * K, t), s = size / 1000, x = val(o.x ?? W / 2, t), y = val(o.y ?? H * 0.9, t), P = poseParams(o, t), flip = o.flip ? -1 : 1;
+    if (kind.color && o.color === undefined) P.color = kind.color;
     const root = el("g", { transform: `translate(${x.toFixed(2)} ${(y - P.hop * s).toFixed(2)}) scale(${(s * flip).toFixed(5)} ${s.toFixed(5)})` }, g);
     kind.draw(root, P, o, t);
     bubble(o, t, g, x, y - P.hop * s, s, flip, kind);
