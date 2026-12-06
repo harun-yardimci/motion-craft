@@ -1,6 +1,6 @@
 {
   "name": "motion-craft",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "private": true,
   "type": "module",
   "description": "Narrated motion-graphics video engine: a scene is a pure function of time (SVG), captured frame by frame and encoded to MP4.",
