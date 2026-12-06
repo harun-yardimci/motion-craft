@@ -154,3 +154,13 @@ test("swap: each fx changes the word and settles; unknown fx fails", { timeout: 
   }
   await assert.rejects(sig([{ type: "swap", fx: "spin", text: "x", show: [0, 1e9] }], [1]), /swap: unknown fx "spin"/);
 });
+
+test("explode: the layers lift apart and stack back; a bad region fails", { timeout: 120000 }, async (t) => {
+  const ex = [{ type: "explode", x: 640, y: 360, w: 200, h: 400, show: [0, 1e9], at: 1.2, dur: 1, close: 3.5, layers: [{ fill: "#ddd", label: "Base" }, { region: [0.1, 0.1, 0.8, 0.2], fill: "#9cf", label: "Card" }] }];
+  const s = await sig(ex, [1.1, 1.7, 2.5, 4.7, 5.5]); if (!s) return t.skip("Chrome not available");
+  assert.notEqual(s["1.1"], s["1.7"], "lifting");
+  assert.notEqual(s["1.1"], s["2.5"], "exploded");
+  assert.equal(s["1.1"], s["4.7"], "stacked back exactly as it started");
+  assert.equal(s["4.7"], s["5.5"]);
+  await assert.rejects(sig([{ type: "explode", layers: [{ region: [0, 0, 2, 1] }], show: [0, 1e9] }], [1]), /explode: region \[0,0,2,1\] must be four numbers from 0 to 1/);
+});

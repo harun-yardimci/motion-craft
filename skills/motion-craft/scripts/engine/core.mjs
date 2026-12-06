@@ -107,6 +107,8 @@ for (const o of scene) if (["photo", "frame", "disc", "screen"].includes(o.type)
   if (!images[file]) images[file] = `data:${mimeOf(file)};base64,${readFileSync(file).toString("base64")}`;
   o.img = file;
 }
+// explode: each layer's image (default the element's src) is embedded too.
+for (const o of scene) if (o.type === "explode") for (const L of o.layers ?? []) { const src = L.src ?? o.src; if (!src) continue; const file = asset(o, src, "explode layer src"); images[file] ??= `data:${mimeOf(file)};base64,${readFileSync(file).toString("base64")}`; L.img = file; }
 // The depth map file (depth: { src }) is embedded too.
 for (const o of scene) if (o.depth?.src) { const file = asset(o, o.depth.src, "depth.src"); images[file] ??= `data:${mimeOf(file)};base64,${readFileSync(file).toString("base64")}`; o.depth.img = file; }
 // An image used as a drawing tool (pen: { src }) is embedded too.

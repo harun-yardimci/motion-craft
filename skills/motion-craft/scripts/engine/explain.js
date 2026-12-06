@@ -510,6 +510,50 @@
     }
   };
 
+  // ── Exploded view ─────────────────────────────────────────────────────────────────────────
+  // explode: a screen pulled apart into layers that lift off in 3D, so the parts of an interface can be named one by one.
+  // { src (the screenshot), x, y (centre), w, h, layers: [{ region: [x, y, w, h] (0–1 of the image; default all of it), src, fill,
+  // r (corner radius), label }], at, dur, close (time to stack back), gap (lift between layers), angle (degrees), squash, scale,
+  // labels, active: [[t, index]], size }. Layer 0 is the bottom.
+  draw.explode = (o, t, g) => {
+    const t0 = o.show?.[0] ?? 0, at = o.at ?? t0 + 0.5, dur = o.dur ?? 1.6, L = o.layers ?? [], n = L.length;
+    const w = o.w ?? 300, h = o.h ?? 640, cx = val(o.x ?? W / 2, t), cy = val(o.y ?? H / 2, t), size = o.size ?? 22 * K, ink = o.color ?? C.ink, soft = o.soft ?? C.soft;
+    const open = clamp((t - at) / dur), shut = o.close !== undefined ? clamp((t - o.close) / dur) : 0, p = open * (1 - shut);
+    // The screen tilts first, then the layers lift off it (and the other way round when it closes).
+    const pr = E.inOutSine(clamp(p / 0.6)), pl = E.inOutSine(clamp((p - 0.4) / 0.6));
+    const ang = (((o.angle ?? 45) * Math.PI) / 180) * pr, k = 1 - (1 - (o.squash ?? 0.55)) * pr, sc = 1 - (1 - (o.scale ?? 0.82)) * pr, gap = (o.gap ?? h * 0.14) * pl;
+    const a = Math.cos(ang) * sc, b = k * Math.sin(ang) * sc, c = -Math.sin(ang) * sc, d = k * Math.cos(ang) * sc;
+    const act = o.active !== undefined ? val(o.active, t) : -1, hasAct = typeof act === "number" && act >= 0;
+    const lift = (i) => -(i - (n - 1) / 2) * gap - (hasAct && act === i ? gap * 0.45 : 0);
+    const map = (i, px, py) => { const X = px - w / 2, Y = py - h / 2; return [cx + a * X + c * Y, cy + lift(i) + b * X + d * Y]; };
+    const grp = (o.__grp ??= id("mkex")), anchors = [];
+    L.forEach((ly, i) => {
+      const [rx0, ry0, rw, rh] = ly.region ?? [0, 0, 1, 1], R = { x: rx0 * w, y: ry0 * h, w: rw * w, h: rh * h }, r = ly.r ?? (ly.region ? size * 0.7 : size * 1.2);
+      const lg = el("g", { transform: `translate(${cx.toFixed(2)} ${(cy + lift(i)).toFixed(2)}) matrix(${a.toFixed(5)} ${b.toFixed(5)} ${c.toFixed(5)} ${d.toFixed(5)} 0 0) translate(${-w / 2} ${-h / 2})`, opacity: hasAct && act !== i && p > 0.5 ? 0.5 : 1 }, g);
+      // A soft shadow under each lifted layer, then the layer: its part of the image (clipped to the region) or a plain card.
+      el("rect", { x: R.x, y: R.y, width: R.w, height: R.h, rx: r, fill: ly.fill ?? "#FFFFFF", filter: p > 0.02 && i > 0 ? shadow(lg, 18 * p, 20, 0.25 * p) : i === 0 ? shadow(lg, 14, 22, 0.22) : undefined }, lg);
+      const href = ly.img ? window.MK_IMAGES[ly.img] : null;
+      if (href) {
+        const cid = id("mkxc"); el("rect", { x: R.x, y: R.y, width: R.w, height: R.h, rx: r }, el("clipPath", { id: cid }, el("defs", {}, lg)));
+        el("image", { href, x: 0, y: 0, width: w, height: h, preserveAspectRatio: "none", "clip-path": `url(#${cid})` }, lg);
+      }
+      if (ly.label) { const pts = [[R.x, R.y], [R.x + R.w, R.y], [R.x + R.w, R.y + R.h], [R.x, R.y + R.h]].map(([px, py]) => map(i, px, py)); anchors.push({ i, label: ly.label, pt: pts.reduce((m, q) => (q[0] > m[0] ? q : m)) }); }
+    });
+    // Labels: a column to the right of the stack, pushed apart so none overlap, each joined to the right corner of its layer.
+    const q = clamp((p - 0.75) / 0.25);
+    if (o.labels !== false && q > 0 && anchors.length) {
+      const colX = cx + (Math.abs(a) * w + Math.abs(c) * h) / 2 + size * 2.2, ys = anchors.map((A) => A.pt[1]).slice(), m = size * 1.5;
+      const idx = ys.map((v, j) => [v, j]).sort((u, v) => u[0] - v[0]);
+      for (let it = 0; it < 30; it++) for (let j = 1; j < idx.length; j++) { const A = idx[j - 1][1], B = idx[j][1], dd = ys[B] - ys[A]; if (dd < m) { ys[A] -= (m - dd) / 2; ys[B] += (m - dd) / 2; } }
+      anchors.forEach((A, j) => {
+        const on = !hasAct || act === A.i, lg = el("g", { opacity: (q * (on ? 1 : 0.45)).toFixed(3) }, g);
+        el("polyline", { points: `${A.pt[0]},${A.pt[1]} ${colX - size * 0.9},${ys[j]} ${colX - size * 0.3},${ys[j]}`, fill: "none", stroke: on && hasAct ? (o.accent ?? C.accent ?? C.teal) : soft, "stroke-width": 2 }, lg);
+        el("circle", { cx: A.pt[0], cy: A.pt[1], r: 5, fill: on && hasAct ? (o.accent ?? C.accent ?? C.teal) : soft }, lg);
+        tnode({ x: colX, y: ys[j], "font-size": size, "font-weight": 700, fill: ink, "dominant-baseline": "central", "data-grp": grp }, A.label, lg);
+      });
+    }
+  };
+
   // ── Scene check ───────────────────────────────────────────────────────────────────────────
   for (const o of window.MK_SCENE) {
     if (o.type === "flow") {
@@ -521,6 +565,10 @@
     if (o.type === "code") {
       if (o.code === undefined) throw new Error('code: give code: "…" or [[t, "…"], …]');
       if (o.lang && !LANGS.includes(o.lang)) throw new Error(`code: unknown lang "${o.lang}" (${LANGS.join(", ")})`);
+    }
+    if (o.type === "explode") {
+      if (!Array.isArray(o.layers) || !o.layers.length) throw new Error("explode: give layers: [{ region: [x, y, w, h], label }, …]");
+      for (const L of o.layers) if (L.region && !(L.region.length === 4 && L.region.every((v) => v >= 0 && v <= 1))) throw new Error(`explode: region ${JSON.stringify(L.region)} must be four numbers from 0 to 1`);
     }
     if (o.type === "swap") {
       if (o.text === undefined) throw new Error('swap: give text: [[t, "fast"], [t2, "simple"], …]');
