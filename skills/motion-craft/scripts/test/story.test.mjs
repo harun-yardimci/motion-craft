@@ -112,3 +112,13 @@ test("code: typing reveals the first version, a new version morphs in and settle
   assert.notEqual(lit["1"], (await sig(code(), [1]))["1"], "a highlight dims the other lines");
   await assert.rejects(sig([{ type: "code", code: "x", lang: "cobol", show: [0, 1e9] }], [1]), /code: unknown lang "cobol"/);
 });
+
+test("terminal: a command is typed, a spinner turns into its result, output follows; empty lines fail", { timeout: 120000 }, async (t) => {
+  const term = [{ type: "terminal", show: [0, 1e9], lines: [{ cmd: "npm i", at: 0.5, cps: 10, spin: { text: "Installing", dur: 1 } }, { out: ["done"] }] }];
+  const s = await sig(term, [0.6, 0.9, 1.3, 1.6, 3.5]); if (!s) return t.skip("Chrome not available");
+  assert.notEqual(s["0.6"], s["0.9"], "the command is being typed");
+  assert.notEqual(s["1.3"], s["1.6"], "the spinner turns");
+  assert.notEqual(s["1.6"], s["3.5"], "the spinner has finished and the output is in");
+  await assert.rejects(sig([{ type: "terminal", show: [0, 1e9], lines: [] }], [1]), /terminal: give lines/);
+  await assert.rejects(sig([{ type: "terminal", show: [0, 1e9], lines: [{ at: 1 }] }], [1]), /terminal: each line needs cmd, out or spin/);
+});

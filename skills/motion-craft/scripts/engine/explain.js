@@ -212,6 +212,16 @@
     for (let i = 0, j = 0; i < n && j < m;) { if (a[i].text === b[j].text) { pa[i] = j; pb[j] = i; i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; }
     return { pa, pb };
   }
+  // The title bar of a code or terminal window: three dots and a centred title.
+  function chromeBar(box, x, y, w, bar, size, P, title, font) {
+    const r = size * 0.6;
+    el("path", { d: `M${x} ${y + bar}V${y + r}a${r} ${r} 0 0 1 ${r} ${-r}H${x + w - r}a${r} ${r} 0 0 1 ${r} ${r}V${y + bar}Z`, fill: P.bar }, box);
+    ["#FF5F57", "#FEBC2E", "#28C840"].forEach((c, i) => el("circle", { cx: x + size * (0.95 + i * 0.8), cy: y + bar / 2, r: size * 0.26, fill: c }, box));
+    if (title) tnode({ x: x + w / 2, y: y + bar / 2, "font-size": size * 0.72, "font-weight": 500, fill: P.punct, "text-anchor": "middle", "dominant-baseline": "central", "font-family": font }, title, box);
+  }
+  const MONO_STYLE = "font-variant-ligatures: none; font-feature-settings: 'liga' 0, 'calt' 0";
+  // SVG text collapses runs of spaces; in a monospace font a no-break space has the same width and is kept.
+  const nbsp = (s) => String(s).replace(/ /g, "\u00A0");
   draw.code = (o, t, g) => {
     const t0 = o.show?.[0] ?? 0, lang = o.lang ?? "js", P = PALETTE[o.light ? "light" : "dark"], font = o.font ?? "MKMono";
     if (!o.__code) {
@@ -228,11 +238,7 @@
     const p = k > 0 ? E.inOutCubic(clamp((t - vers[k][0]) / dur)) : 1, bh = k > 0 ? lerp(Q.hs[k - 1], Q.hs[k], p) : Q.hs[0];
     const box = el("g", {}, g);
     el("rect", { x, y, width: Q.w, height: bh, rx: o.rx ?? size * 0.6, fill: o.fill ?? P.fill, filter: o.shadow !== false ? shadow(box, 14, 22, 0.28) : undefined }, box);
-    if (bar) {
-      el("path", { d: `M${x} ${y + bar}V${y + size * 0.6}a${size * 0.6} ${size * 0.6} 0 0 1 ${size * 0.6} ${-size * 0.6}H${x + Q.w - size * 0.6}a${size * 0.6} ${size * 0.6} 0 0 1 ${size * 0.6} ${size * 0.6}V${y + bar}Z`, fill: P.bar }, box);
-      ["#FF5F57", "#FEBC2E", "#28C840"].forEach((c, i) => el("circle", { cx: x + size * (0.95 + i * 0.8), cy: y + bar / 2, r: size * 0.26, fill: c }, box));
-      if (o.title) tnode({ x: x + Q.w / 2, y: y + bar / 2, "font-size": size * 0.72, "font-weight": 500, fill: P.punct, "text-anchor": "middle", "dominant-baseline": "central", "font-family": font }, String(val(o.title, t)), box);
-    }
+    if (bar) chromeBar(box, x, y, Q.w, bar, size, P, o.title !== undefined ? String(val(o.title, t)) : "", font);
     const tx = x + pad + gut, ty = y + bar + pad, at = (tk) => [tx + tk.col * cw, ty + tk.line * lh + lh / 2];
     // Everything inside the window is clipped to it, so lines leaving during a morph do not spill out as the window shrinks.
     const cid = id("mkcc"); el("rect", { x, y: y + bar, width: Q.w, height: Math.max(0, bh - bar) }, el("clipPath", { id: cid }, el("defs", {}, box)));
@@ -243,14 +249,14 @@
     if (hr) el("rect", { x: x + size * 0.3, y: ty + (hr[0] - 1) * lh, width: Q.w - size * 0.6, height: (hr[1] - hr[0] + 1) * lh, rx: size * 0.25, fill: P.band }, inner);
     // Typing: the first version appears character by character.
     const cps = o.typing === true ? 40 : o.typing, typed = cps && k === 0 ? Math.max(0, (t - vers[0][0]) * cps) : Infinity;
-    const g2 = el("g", { "font-size": size, "font-family": font, "font-weight": 500, style: "font-variant-ligatures: none; font-feature-settings: 'liga' 0, 'calt' 0" }, inner);
+    const g2 = el("g", { "font-size": size, "font-family": font, "font-weight": 500, style: MONO_STYLE }, inner);
     const src0 = String(vers[k][1]).replace(/\t/g, "  ").split("\n"), off = src0.reduce((a, l, i) => (a.push((a[i - 1] ?? 0) + (i ? src0[i - 1].length + 1 : 0)), a), []);
     if (gut) {
       // While typing, a line number appears with its line.
       const nl = typed < Infinity ? off.filter((o2) => o2 <= typed).length : Math.max(Q.lines[k], k > 0 && p < 1 ? Q.lines[k - 1] : 0);
       for (let i = 0; i < nl; i++) tnode({ x: x + pad + gut - cw * 1.5, y: ty + i * lh + lh / 2, fill: P.gutter, "text-anchor": "end", "dominant-baseline": "central", "data-grp": Q.grp, opacity: i < Q.lines[k] ? (k > 0 && i >= Q.lines[k - 1] ? p : 1) : 1 - p }, String(i + 1), g2);
     }
-    const put = (tk, [px, py], op, text = tk.text) => { if (op > 0.01 && text) tnode({ x: px, y: py, fill: P[tk.kind] ?? P.plain, "dominant-baseline": "central", "data-grp": Q.grp, opacity: op < 1 ? op.toFixed(3) : undefined, "xml:space": "preserve" }, text, g2); };
+    const put = (tk, [px, py], op, text = tk.text) => { if (op > 0.01 && text) tnode({ x: px, y: py, fill: P[tk.kind] ?? P.plain, "dominant-baseline": "central", "data-grp": Q.grp, opacity: op < 1 ? op.toFixed(3) : undefined }, nbsp(text), g2); };
     if (k === 0 || p >= 1) {
       let cursor = null; const src = src0;
       for (const tk of toks[k]) {
@@ -276,6 +282,57 @@
   };
   const isKeysOf = (v) => Array.isArray(v) && v.length && Array.isArray(v[0]) && typeof v[0][0] === "number";
 
+  // ── Terminal ──────────────────────────────────────────────────────────────────────────────
+  // terminal: commands typed at a prompt and their output, line by line, scrolling when the window is full. { lines: [{ cmd, at,
+  // cps, wait, out: ["…" or { text, color }, …], step, spin: "Installing" or { text, dur, done } }], prompt, x, y, w, h (or rows),
+  // size, title, light, font, fill, rx, shadow, cursor }. A line with no `at` starts just after the one before.
+  const SPIN = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏";
+  function termRows(o) {
+    const rows = []; let tPrev = (o.show?.[0] ?? 0) + 0.4;
+    for (const e of o.lines ?? []) {
+      const at = e.at ?? tPrev + 0.5, cps = e.cps ?? o.cps ?? 22;
+      let tt = at;
+      if (e.cmd !== undefined) { const cmd = String(e.cmd); tt = at + cmd.length / cps; rows.push({ kind: "cmd", text: cmd, t: at, t1: tt, cps }); tt += e.wait ?? 0.35; }
+      if (e.spin) {
+        const S = typeof e.spin === "string" ? { text: e.spin } : e.spin, d = S.dur ?? 1.6;
+        rows.push({ kind: "spin", text: S.text, done: S.done ?? `✓ ${S.text}`, t: tt, t1: tt + d }); tt += d + 0.1;
+      }
+      (e.out ?? []).forEach((ln, i) => { const L = typeof ln === "string" ? { text: ln } : ln; rows.push({ kind: "out", text: L.text, color: L.color, t: tt + i * (e.step ?? o.step ?? 0.07) }); });
+      tPrev = rows.length ? Math.max(tt, rows[rows.length - 1].t) : tt;
+    }
+    return rows;
+  }
+  draw.terminal = (o, t, g) => {
+    const P = { ...PALETTE[o.light ? "light" : "dark"], ...(o.light ? { prompt: "#1B8A5A", ok: "#1B8A5A", err: "#C62828", warn: "#9A6B00", out: "#4A5163" } : { prompt: "#5AD49A", ok: "#5AD49A", err: "#FF6B6B", warn: "#FFC857", out: "#B9C0CE" }) };
+    const font = o.font ?? "MKMono", size = o.size ?? 22 * K, lh = size * (o.lineHeight ?? 1.5), pad = size * 0.9, bar = o.chrome === false ? 0 : size * 1.9;
+    const rows = (o.__rows ??= termRows(o)), cw = (o.__cw ??= textW(g, "M".repeat(20), { "font-size": size, "font-family": font, "font-weight": 500 }) / 20);
+    const prompt = o.prompt ?? "$ ", w = o.w ?? W * 0.62, h = o.h ?? bar + pad * 2 + (o.rows ?? 12) * lh, x = val(o.x ?? (W - w) / 2, t), y = val(o.y ?? (H - h) / 2, t);
+    const cap = Math.max(1, Math.floor((h - bar - pad * 2) / lh)), grp = (o.__grp ??= id("mktm"));
+    const box = el("g", {}, g);
+    el("rect", { x, y, width: w, height: h, rx: o.rx ?? size * 0.6, fill: o.fill ?? P.fill, filter: o.shadow !== false ? shadow(box, 14, 22, 0.28) : undefined }, box);
+    if (bar) chromeBar(box, x, y, w, bar, size, P, o.title !== undefined ? String(val(o.title, t)) : "", font);
+    const cid = id("mktc"); el("rect", { x, y: y + bar, width: w, height: h - bar }, el("clipPath", { id: cid }, el("defs", {}, box)));
+    const inner = el("g", { "clip-path": `url(#${cid})`, "font-size": size, "font-family": font, "font-weight": 500, style: MONO_STYLE }, box);
+    // Rows that have appeared; the view scrolls (eased) once they no longer fit.
+    const shown = rows.filter((r) => t >= r.t), last = shown[shown.length - 1];
+    // When the session is idle (before the first command, or after the last line) a fresh prompt waits with a blinking cursor.
+    const isLast = last && rows.indexOf(last) === rows.length - 1, idleAt = !last ? -1e9 : last.kind === "cmd" ? last.t1 + 0.6 : last.kind === "spin" ? last.t1 : last.t + 0.3;
+    const idle = o.cursor !== false && (!last || (isLast && t >= idleAt));
+    const fill = rows.reduce((a, r) => a + E.outCubic(clamp((t - r.t) / 0.18)), 0) + (idle && last ? E.outCubic(clamp((t - idleAt) / 0.18)) : 0);
+    const off = Math.max(0, fill - cap) * lh, x0 = x + pad, y0 = y + bar + pad - off + lh / 2;
+    const top = y + bar, line = (i, parts) => { let cx = x0; if (y0 + i * lh + size * 0.6 < top) return cx; for (const [text, fillC, op = 1] of parts) { if (text) tnode({ x: cx, y: y0 + i * lh, fill: fillC, "dominant-baseline": "central", "data-grp": grp, opacity: op < 1 ? op.toFixed(3) : undefined }, nbsp(text), inner); cx += String(text).length * cw; } return cx; };
+    let cursor = null;
+    shown.forEach((r, i) => {
+      const op = E.outCubic(clamp((t - r.t) / 0.12));
+      if (r.kind === "cmd") { const n = Math.min(r.text.length, Math.floor((t - r.t) * r.cps)), cx = line(i, [[prompt, P.prompt], [r.text.slice(0, n), P.plain]]); if (t < r.t1 + 0.3) cursor = [cx, i]; }
+      else if (r.kind === "spin") { const doneNow = t >= r.t1; line(i, doneNow ? [[r.done, P.ok]] : [[SPIN[Math.floor((t - r.t) * 12) % SPIN.length] + " ", P.prompt], [r.text, P.out]]); }
+      else { const s0 = String(r.text).trim(), c = r.color ?? (/^(✓|✔|done|success|pass\b)/i.test(s0) ? P.ok : /^(✗|✖|error|err!|fail)/i.test(s0) ? P.err : /^(warn|⚠)/i.test(s0) ? P.warn : P.out); line(i, [[r.text, c, op]]); }
+    });
+    // After the last line, a fresh prompt waits with a blinking cursor.
+    if (idle) { const cx = line(shown.length, [[prompt, P.prompt]]); cursor = [cx, shown.length, true]; }
+    if (cursor && (!cursor[2] || Math.floor(t * 2.2) % 2 === 0)) el("rect", { x: cursor[0] + 1, y: y0 + cursor[1] * lh - size * 0.62, width: cw * 0.58, height: size * 1.24, fill: P.plain, opacity: 0.8 }, inner);
+  };
+
   // ── Scene check ───────────────────────────────────────────────────────────────────────────
   for (const o of window.MK_SCENE) {
     if (o.type === "flow") {
@@ -287,6 +344,10 @@
     if (o.type === "code") {
       if (o.code === undefined) throw new Error('code: give code: "…" or [[t, "…"], …]');
       if (o.lang && !LANGS.includes(o.lang)) throw new Error(`code: unknown lang "${o.lang}" (${LANGS.join(", ")})`);
+    }
+    if (o.type === "terminal") {
+      if (!Array.isArray(o.lines) || !o.lines.length) throw new Error('terminal: give lines: [{ cmd: "npm install", out: ["…"] }, …]');
+      for (const e of o.lines) if (e.cmd === undefined && !e.out && !e.spin) throw new Error("terminal: each line needs cmd, out or spin");
     }
     if (o.type === "race") {
       if (!o.series?.length) throw new Error("race: give series: [{ label, values: [...] }, …]");
