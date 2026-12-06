@@ -24,6 +24,9 @@
 | *"A little character explains it, in a vertical reel."* | A code-drawn mascot that changes pose on each sentence, talks with the voice and types what it says in a speech bubble |
 | *"Before and after, then a timeline, then a top 3."* | A divider that sweeps across to reveal the after; steps that arrive on their words; a countdown |
 | *"End the app promo on a download button."* | The app screen in a phone, feature chips flying in, then the icon, name and a pulsing button |
+| *"How does DNS work? Draw it."* | Boxes and arrows that draw themselves, a question that travels from server to server and the answer coming back |
+| *"Show the refactor, then the terminal."* | Code typed in and morphing into its next version token by token; commands typed at a prompt with their output |
+| *"Pull this app screen apart and name the parts."* | The screenshot tilts and lifts into layers, each one labelled as the voice names it |
 | *"Walk through these app screens."* | A finger taps, a card grows into the next screen, a sheet rises, tabs change |
 | *"The second cut is late and the title is too long."* | The same video, fixed and re-rendered in seconds |
 
@@ -38,7 +41,7 @@ There is **no image or video model** behind it. A scene is a JavaScript file in 
 ## Contents
 
 - [One video, start to finish](#one-video-start-to-finish): a real run, from the request to the report
-- [What it makes](#what-it-makes): ten kinds of video, each with the request, the result and the code
+- [What it makes](#what-it-makes): eleven kinds of video, each with the request, the result and the code
 - [The toolbox](#the-toolbox): every element, motion, transition, look, theme and sound
 - [How the agent checks its work](#how-the-agent-checks-its-work)
 - [What it will not do](#what-it-will-not-do)
@@ -328,7 +331,49 @@ A character drawn in code: it changes pose on each sentence with a squash and st
 
 The app's own screenshot in a phone (`screen` with `chrome: "phone"`, `angle` and zoom shots), feature chips that fly in, and `cta`: the icon springs in with a burst, the button pops and pulses. The app is made up. Source: [`promo.mjs`](skills/motion-craft/examples/promo.mjs).
 
-### 10. One scene, any style
+### 10. Diagrams, code, terminals and more charts
+
+> *"Explain how a browser finds example.com."*
+
+![Four frames of a DNS diagram: a browser and a resolver joined by an arrow with a question packet, the resolver asking the root server, then the .com server, then the domain's name server, and the answer travelling back with the resolver's cache filled](assets/how-dns-works.jpg)
+
+```js
+{ type: "flow", nodes: [{ id: "browser", label: "Browser", icon: "browser", x: 150, y: 380 }, { id: "resolver", label: "Resolver", sub: [[0, "cache: empty"], [t6 + 1.2, "cache: 93.184.215.14"]], x: 540, y: 380 }, …],
+  edges: [{ from: "browser", to: "resolver", curve: -0.12, packets: [{ at: t1 + 1.6, label: "example.com?" }] }, …],
+  active: [[t1 + 0.3, "browser"], [t2, "resolver"], …] }
+```
+
+`flow` draws boxes (with an icon and a second line that can change), arrows that draw themselves the first time they are used, labelled packets that travel along them, and a highlight on the node being talked about. Source: [`how-dns-works.mjs`](skills/motion-craft/examples/how-dns-works.mjs).
+
+> *"Refactor this loop, step by step."* · *"Show the install and the tests passing."*
+
+![Four frames of a code window: a function typed in line by line, the loop lines highlighted, the function morphing into a one-line reduce, and the arrow-function version](assets/code-morph.jpg)
+
+![Four frames of a terminal: a project created, a spinner while packages install that turns into "added 214 packages", tests passing in green, and the dev server's local address](assets/terminal.jpg)
+
+`code` types code in with syntax colors and morphs each new version from the one before (tokens that stay slide to their place, the window eases to its new height), with `highlight` on the lines being explained. `terminal` types commands at a prompt, runs a spinner, prints colored output and scrolls. Sources: [`code-morph.mjs`](skills/motion-craft/examples/code-morph.mjs), [`terminal.mjs`](skills/motion-craft/examples/terminal.mjs).
+
+> *"Where does the world's electricity come from, and how has it changed?"* · *"Race the ten most populous countries since 1960."*
+
+![Four frames of three charts: a donut of the 2023 electricity mix with coal and then hydro pulled out, a slope chart from 2015 to 2023 with coal, wind and solar highlighted, and a gauge at 39 percent low-carbon](assets/electricity-mix.jpg)
+
+![Four frames of a bar chart race: the most populous countries in 1960, 1972, 1993 and 2020, the bars re-sorting as Pakistan and Nigeria climb and Russia and Japan fall](assets/population-race.jpg)
+
+`donut`, `gauge`, `funnel` and `slope` arrive with their sentences and highlight what the voice names; `race` moves values through the years while the bars glide past each other. Real data, source on screen (Ember; World Bank). Sources: [`electricity-mix.mjs`](skills/motion-craft/examples/electricity-mix.mjs), [`population-race.mjs`](skills/motion-craft/examples/population-race.mjs), [`signup-funnel.mjs`](skills/motion-craft/examples/signup-funnel.mjs).
+
+> *"Pull the app screen apart and name each part."*
+
+![Four frames of an exploded view: the flat app screen, the screen tilting, its search bar, focus card, task list, linked notes and tab bar lifted into labelled layers with the focus card highlighted, and the tasks layer highlighted](assets/exploded-screen.jpg)
+
+`explode` tilts a screenshot and lifts regions of it off as layers, labels joined to each, the one being named raised a little higher; it stacks back flat at the end. Source: [`exploded-screen.mjs`](skills/motion-craft/examples/exploded-screen.mjs).
+
+![Four frames of word swaps: "Software that is fast" morphing into "simple" with the shared s sliding, years rolling like a slot machine reel, and a fading word](assets/word-swap.jpg)
+
+![Four frames of the three mascot kinds side by side: sprout waving, a floating ghost explaining, and a blue cube with an antenna celebrating](assets/mascot-kinds.jpg)
+
+`swap` changes a word in place (`morph`, `slot` or `fade`) while the line around it eases to the new width, and the mascot has two more kinds, `ghost` and `cube`. Sources: [`word-swap.mjs`](skills/motion-craft/examples/word-swap.mjs), [`mascot-kinds.mjs`](skills/motion-craft/examples/mascot-kinds.mjs).
+
+### 11. One scene, any style
 
 > *"Same video, but neon."*
 
@@ -348,10 +393,11 @@ Everything the agent can reach for. `node scripts/motion.mjs --list` prints the 
 | **Video clips** | `video`: a screen recording or any clip playing in a box, a browser or a phone frame, started on its sentence, with or without its own sound |
 | **Screenshots** | `screen`: a camera that zooms into regions, moves between them and scrolls over an app or web page (or any large picture: a painting, a map), in a browser or phone frame or none, with region highlight and an angled view |
 | **Call-outs** | `pin` (pointer locked to a point in a photo), `focus` (lift a region as a card), `spotlight`, `glass` label, `lower` third, `chip` (also a feature chip that flies in) |
-| **Story** | `mascot` (a code-drawn character with poses, blinking, a mouth that follows the voice and a typing speech bubble), `compare` (before and after with a sliding divider), `timeline` (steps that arrive with the narration), `cta` (app icon, name and a pulsing button) |
-| **Text** | `text`, `kinetic` (word, letter or line; fits a box; follows the voice), `caption` (four word-level looks), `write` (handwriting with a pen), `counter` |
+| **Story** | `mascot` (a code-drawn character, `sprout`, `ghost` or `cube`, with poses, blinking, a mouth that follows the voice and a typing speech bubble), `compare` (before and after with a sliding divider), `timeline` (steps that arrive with the narration), `cta` (app icon, name and a pulsing button) |
+| **Explainers** | `flow` (boxes, arrows that draw themselves, travelling packets), `code` (syntax colors, typing, versions that morph token by token), `terminal` (commands, spinners, output), `explode` (a screenshot lifted into labelled layers) |
+| **Text** | `text`, `kinetic` (word, letter or line; fits a box; follows the voice), `swap` (a word that morphs, rolls or fades into the next), `caption` (four word-level looks), `write` (handwriting with a pen), `counter` |
 | **Mathematics** | `formula` (LaTeX, step-by-step derivations), `plane` with tangents, areas and riding points, `numberline` with jumps, `point`, `segment`, `angle`, `vector`, `table` |
-| **Charts and diagrams** | `bars`, `plane` (curves, points), `numberline`, `grid`, `arc`, `route` |
+| **Charts and diagrams** | `bars`, `race` (bar chart race), `donut`, `gauge`, `funnel`, `slope`, `plane` (curves, points), `numberline`, `grid`, `arc`, `route` |
 | **Prices** | `price` (rolling digits, green or red with the change, a small line of the day), `ticker` (a scrolling tape) |
 | **Drawing** | `rect`, `circle`, `poly`, `path` (with shape `tween`), `curve`, `arrow`, `icon` (1,500 Phosphor icons), `cross` |
 | **Emphasis** | `mark` (underline, circle, box, strike, highlight, hand-drawn), `burst`, `particles` (dust, snow, rain, embers, confetti, bokeh) |
@@ -384,7 +430,7 @@ What the toolbox does **not** have yet is written down too, per style, in [style
 | **Preview** | `--preview` | Timing against the voice, pacing, transitions in motion. Plays in the browser with narration and music; the timeline shows sentences, transitions, beats and effects; arrow keys step by frame or by sentence; `G` shows the safe area |
 | **Lint** | `--lint` | Text off the canvas, overlapping text, text hidden under a focus card, empty stretches over three seconds. Exit code 1 on issues |
 | **Contact sheet** | `--frames 3,8,13` | Composition, crops, legibility: what lint cannot see. One frame per scene and one in the middle of each transition; looked at again after every fix |
-| **Regression** | `npm test` | For the engine itself: the SVG of 173 moments across the twenty-two example scenes is compared with a record, so a change cannot silently alter existing videos |
+| **Regression** | `npm test` | For the engine itself: the SVG of 225 moments across the thirty-one example scenes is compared with a record, so a change cannot silently alter existing videos |
 
 Lint output looks like this:
 
@@ -525,7 +571,7 @@ skills/motion-craft/
   scripts/
     motion.mjs             the CLI
     sync.mjs               copy the engine into another project and check the copy
-    engine/                runtime.js, elements.js and fx.js (drawing, in the browser), core.mjs (capture and encode),
+    engine/                runtime.js, elements.js, explain.js and fx.js (drawing, in the browser), core.mjs (capture and encode),
                            timing.mjs, audio.mjs, themes.mjs, preview.js
     test/                  unit tests and visual regression
   examples/                twenty-one scenes with their images and a music loop
