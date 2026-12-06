@@ -5,6 +5,7 @@
 - **`race`:** a bar chart race: each series has a value per period, the bars grow, move between periods and glide past each other when the order changes, the scale follows the leader and the period counts along in the corner. Example: `population-race.mjs` (World Bank population, 1960–2020).
 - **`code`:** a code window with syntax colors (js, ts, py, sh, json, css, html), line numbers and a title; typing with a cursor; versions as keyframes that morph into each other token by token while the window eases to the new height; `highlight` dims all but the lines being explained. The bundled JetBrains Mono is embedded for it. Example: `code-morph.mjs`.
 - **`terminal`:** a CLI session: commands typed at a prompt, a spinner that turns into its result, output line by line (colored by ✓, error and warn), scrolling when full and a waiting cursor at the end. Example: `terminal.mjs`.
+- **Charts:** `donut` (slices that sweep in, a counting centre, a legend of shares, `active` pulls a slice out), `gauge` (a needle that swings to the value, colored zones), `funnel` (stages that open out, with the share kept from the stage before) and `slope` (two columns of values joined by lines, `highlight` greys the others). Examples: `electricity-mix.mjs` (Ember data) and `signup-funnel.mjs`.
 
 ## 2.5.0 (5 December 2026)
 Three-color captions and two animation principles. Existing scenes draw the same.

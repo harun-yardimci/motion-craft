@@ -24,6 +24,7 @@ const CASES = [
   ["population-race", [0.3, 1, 4.5, 9.4, 12.5, 19], { style: 2, compat: 1.3, draft: true }],
   ["code-morph", [1.5, 5, 7.9, 11.5, 13], { style: 2, compat: 1.3, draft: true }],
   ["terminal", [0.8, 4, 5.5, 7.5, 11, 13], { style: 2, compat: 1.3, draft: true }],
+  ["electricity-mix", [1.2, 3, 6.5, 9, 12.5, 15, 18], { style: 2, compat: 1.3, draft: true }], ["signup-funnel", [1, 3, 6, 9], { style: 2, compat: 1.3, draft: true }],
   ["screen-recording", [1.5, 4.2, 6.2, 8.4, 10, 11.5], { style: 2, compat: 1.3 }],
   ["screen-tour", [0.3, 1.6, 2.5, 4.6, 6, 8.5, 10, 12.4, 14.6, 19.2], { style: 2, compat: 1.3 }],
   ["morph", [1, 1.7, 1.83, 2, 3.5, 4.7, 4.85, 6.7, 6.9, 9.85, 10.5, 12.3, 13.5, 15], { style: 2, compat: 1.3 }],

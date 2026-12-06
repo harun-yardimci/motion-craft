@@ -122,3 +122,24 @@ test("terminal: a command is typed, a spinner turns into its result, output foll
   await assert.rejects(sig([{ type: "terminal", show: [0, 1e9], lines: [] }], [1]), /terminal: give lines/);
   await assert.rejects(sig([{ type: "terminal", show: [0, 1e9], lines: [{ at: 1 }] }], [1]), /terminal: each line needs cmd, out or spin/);
 });
+
+test("donut, gauge, funnel, slope: each grows in and settles; bad data fails at load", { timeout: 120000 }, async (t) => {
+  const data = [{ label: "A", value: 3 }, { label: "B", value: 1 }];
+  const cases = [
+    { type: "donut", data, at: 0.5, center: { value: 4, label: "total" } },
+    { type: "gauge", value: 70, at: 0.5, label: "score" },
+    { type: "funnel", data, at: 0.5 },
+    { type: "slope", data: [{ label: "A", from: 1, to: 3 }, { label: "B", from: 2, to: 1 }], left: "2015", right: "2025", at: 0.5 },
+  ];
+  for (const c of cases) {
+    const s = await sig([{ ...c, show: [0, 1e9] }], [0.7, 4, 5]); if (!s) return t.skip("Chrome not available");
+    assert.notEqual(s["0.7"], s["4"], `${c.type} grows in`);
+    assert.equal(s["4"], s["5"], `${c.type} settles`);
+  }
+  const act = await sig([{ ...cases[0], active: [[0, -1], [3, 0]], show: [0, 1e9] }], [2.5, 4]);
+  assert.notEqual(act["2.5"], act["4"], "an active slice is pulled out");
+  await assert.rejects(sig([{ type: "donut", data: [{ label: "A", value: -1 }], show: [0, 1e9] }], [1]), /donut: "A" needs a value of 0 or more/);
+  await assert.rejects(sig([{ type: "slope", data: [{ label: "A", from: 1 }], show: [0, 1e9] }], [1]), /slope: "A" needs numeric from and to/);
+  await assert.rejects(sig([{ type: "gauge", value: 1, bands: [{ to: 50 }, { to: 20 }], show: [0, 1e9] }], [1]), /gauge: bands must be in rising order/);
+  await assert.rejects(sig([{ type: "funnel", data, times: [1], show: [0, 1e9] }], [1]), /funnel: times has 1 entries for 2 stages/);
+});

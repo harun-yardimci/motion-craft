@@ -219,6 +219,21 @@
   "5.5": "849da52b81d9b6b6",
   "7.5": "b754f6e59aea58a7"
  },
+ "electricity-mix · style 2 · compat 1.3": {
+  "3": "98467137ff4d5cf0",
+  "9": "a5312bfb94f08cd5",
+  "15": "646592b009488b06",
+  "18": "2336cdccd92d1374",
+  "1.2": "16630615cee2ad84",
+  "6.5": "43ece68635fa9762",
+  "12.5": "d514205e3521e0ff"
+ },
+ "signup-funnel · style 2 · compat 1.3": {
+  "1": "35907c1760363344",
+  "3": "6ba55389c3e9f753",
+  "6": "c9a936c28bdf8d5a",
+  "9": "4d1466f2bdaf5ea2"
+ },
  "screen-recording · style 2 · compat 1.3": {
   "10": "059aced50ff69502",
   "1.5": "9a22b15a5b010968",

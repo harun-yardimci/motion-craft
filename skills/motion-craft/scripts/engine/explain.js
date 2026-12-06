@@ -333,6 +333,129 @@
     if (cursor && (!cursor[2] || Math.floor(t * 2.2) % 2 === 0)) el("rect", { x: cursor[0] + 1, y: y0 + cursor[1] * lh - size * 0.62, width: cw * 0.58, height: size * 1.24, fill: P.plain, opacity: 0.8 }, inner);
   };
 
+  // ── Charts: donut, gauge, funnel, slope ───────────────────────────────────────────────────
+  const fmtOf = (o) => (v) => `${o.prefix ?? ""}${((p) => p[0].replace(/\B(?=(\d{3})+(?!\d))/g, MK.num[0]) + (p[1] ? MK.num[1] + p[1] : ""))(Math.abs(v).toFixed(o.decimals ?? 0).split("."))}${o.suffix ?? ""}`.replace(/^/, v < 0 ? "−" : "");
+  const pct = (v) => `${Math.round(v * 100)}%`;
+  const lumHex = (c) => { const m = String(c).match(/^#([\da-f]{3}|[\da-f]{6})$/i); if (!m) return 0.3; const h = m[1].length === 3 ? [...m[1]].map((x) => x + x).join("") : m[1]; const [r, g2, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255); return 0.2126 * r + 0.7152 * g2 + 0.0722 * b; };
+  const arcPath = (cx, cy, r0, r1, a0, a1) => {
+    // An annular sector from angle a0 to a1 (radians, 0 = up, clockwise).
+    const P = (r, a) => [cx + r * Math.sin(a), cy - r * Math.cos(a)], large = a1 - a0 > Math.PI ? 1 : 0;
+    const [x0, y0] = P(r1, a0), [x1, y1] = P(r1, a1), [x2, y2] = P(r0, a1), [x3, y3] = P(r0, a0);
+    return `M${x0} ${y0}A${r1} ${r1} 0 ${large} 1 ${x1} ${y1}L${x2} ${y2}A${r0} ${r0} 0 ${large} 0 ${x3} ${y3}Z`;
+  };
+  // donut: { x, y (centre), r, thick, data: [{ label, value, color }], at, step, dur, gap (degrees), center: "text" or { value,
+  // label, prefix, suffix, decimals }, legend: right/below/false, active: [[t, index]] (pull a slice out; others dim), size }.
+  draw.donut = (o, t, g) => {
+    const t0 = o.show?.[0] ?? 0, at = o.at ?? t0 + 0.3, step = o.step ?? 0.22, dur = o.dur ?? 0.7, data = o.data, pal = PAL();
+    const cx = val(o.x ?? W / 2, t), cy = val(o.y ?? H / 2, t), r = o.r ?? Math.min(W, H) * 0.24, th = o.thick ?? r * 0.34, gap = ((o.gap ?? 1.6) * Math.PI) / 180;
+    const total = data.reduce((a, d) => a + d.value, 0) || 1, size = o.size ?? 26 * K, ink = o.color ?? C.ink, soft = o.soft ?? C.soft, grp = (o.__grp ??= id("mkdn"));
+    const act = o.active !== undefined ? val(o.active, t) : null, hasAct = typeof act === "number" && act >= 0;
+    let a = 0;
+    data.forEach((d, i) => {
+      const span = (d.value / total) * Math.PI * 2, p = E.outCubic(clamp((t - at - i * step) / dur)), col = d.color ?? pal[i % pal.length];
+      if (p > 0) {
+        const mid = a + span / 2, pop = hasAct && act === i ? r * 0.07 : 0, dx = pop * Math.sin(mid), dy = -pop * Math.cos(mid);
+        el("path", { d: arcPath(cx + dx, cy + dy, r - th, r, a + gap / 2, a + gap / 2 + Math.max(0, span - gap) * p), fill: col, opacity: hasAct && act !== i ? 0.35 : 1 }, g);
+      }
+      a += span;
+    });
+    // The centre: a number that counts up with the first sweep, or a short text.
+    if (o.center !== undefined) {
+      const Cc = typeof o.center === "object" ? o.center : { text: String(o.center) }, p = E.outCubic(clamp((t - at) / (dur + step * data.length)));
+      const big = Cc.value !== undefined ? fmtOf(Cc)(Cc.value * p) : String(val(Cc.text ?? "", t));
+      // The number is sized to fit inside the hole (measured at its final value, so it does not change size while counting).
+      const fin = Cc.value !== undefined ? fmtOf(Cc)(Cc.value) : big, fs = (o.__cfs ??= Cc.size ?? Math.min(r * 0.36, (r * 0.36 * (r - th) * 1.55) / Math.max(1, textW(g, fin, { "font-size": r * 0.36, "font-weight": 800 }))));
+      tnode({ x: cx, y: cy - (Cc.label ? size * 0.35 : 0), "font-size": fs, "font-weight": 800, fill: ink, "text-anchor": "middle", "dominant-baseline": "central", "data-grp": grp }, big, g);
+      if (Cc.label) tnode({ x: cx, y: cy + r * 0.24, "font-size": size * 0.8, "font-weight": 600, fill: soft, "text-anchor": "middle", "dominant-baseline": "central", "data-grp": grp }, String(Cc.label), g);
+    }
+    // Legend: a dot, the label and the share, each appearing with its slice.
+    if (o.legend !== false) {
+      const below = o.legend === "below", lx = below ? cx - r : cx + r + size * 2, ly = below ? cy + r + size * 1.6 : cy - ((data.length - 1) * size * 1.6) / 2;
+      data.forEach((d, i) => {
+        const p = clamp((t - at - i * step) / 0.3); if (p <= 0) return;
+        const col = d.color ?? pal[i % pal.length], yy = ly + i * size * 1.6, op = (hasAct && act !== i ? 0.4 : 1) * p;
+        const lg = el("g", { opacity: op.toFixed(3) }, g);
+        el("circle", { cx: lx + size * 0.4, cy: yy, r: size * 0.36, fill: col }, lg);
+        tnode({ x: lx + size * 1.2, y: yy, "font-size": size, "font-weight": 700, fill: ink, "dominant-baseline": "central", "data-grp": grp }, d.label, lg);
+        tnode({ x: lx + size * 1.2 + textW(g, d.label, { "font-size": size, "font-weight": 700 }) + size * 0.5, y: yy, "font-size": size, "font-weight": 800, fill: col, "dominant-baseline": "central", "data-grp": grp }, o.values ? fmtOf(o)(d.value) : pct(d.value / total), lg);
+      });
+    }
+  };
+  // gauge: { x, y (centre of the dial), r, min, max, value: v or [[t, v], …], thick, sweep (degrees, default 240), bands: [{ to,
+  // color }], label, prefix, suffix, decimals, ticks, at, dur, size }. The needle swings in from min at `at` and follows the value.
+  draw.gauge = (o, t, g) => {
+    const t0 = o.show?.[0] ?? 0, at = o.at ?? t0 + 0.3, dur = o.dur ?? 1.1, min = o.min ?? 0, max = o.max ?? 100;
+    const cx = val(o.x ?? W / 2, t), cy = val(o.y ?? H / 2, t), r = o.r ?? Math.min(W, H) * 0.26, th = o.thick ?? r * 0.16, sw = ((o.sweep ?? 240) * Math.PI) / 180, a0 = -sw / 2;
+    const size = o.size ?? 26 * K, ink = o.color ?? C.ink, soft = o.soft ?? C.soft, grp = (o.__grp ??= id("mkga"));
+    // The needle overshoots a little as it swings in; the number rises without passing the value.
+    const target = Number(val(o.value ?? min, t)), q = clamp((t - at) / dur), v = min + (target - min) * clamp(E.outBack(q), -0.1, 1.08), shownV = min + (target - min) * E.outCubic(q);
+    const f = (x) => clamp((x - min) / (max - min || 1), -0.02, 1.02), ang = (x) => a0 + f(x) * sw;
+    const bands = o.bands ?? [{ to: max, color: o.accent ?? C.accent ?? C.teal }];
+    el("path", { d: arcPath(cx, cy, r - th, r, a0, a0 + sw), fill: o.track ?? soft, opacity: 0.16 }, g);
+    let from = min;
+    for (const b of bands) { const lo = Math.max(from, min), hi = Math.min(b.to, v); if (hi > lo) el("path", { d: arcPath(cx, cy, r - th, r, ang(lo), ang(hi)), fill: b.color }, g); from = b.to; }
+    const cur = bands.find((b) => shownV <= b.to) ?? bands[bands.length - 1];
+    if (o.ticks !== false) {
+      const n = o.ticks ?? 5;
+      for (let i = 0; i <= n; i++) {
+        const x = min + ((max - min) * i) / n, A = ang(x), [sx, sy] = [Math.sin(A), -Math.cos(A)];
+        tnode({ x: cx + sx * (r + size * 0.95), y: cy + sy * (r + size * 0.95), "font-size": size * 0.62, "font-weight": 600, fill: soft, "text-anchor": "middle", "dominant-baseline": "central", "data-grp": grp }, fmtOf({ ...o, prefix: "", suffix: "" })(x), g);
+      }
+    }
+    // The needle and its hub.
+    const A = ang(v), nx = Math.sin(A), ny = -Math.cos(A), L = r - th * 1.4, wN = th * 0.32;
+    el("path", { d: `M${cx + ny * wN} ${cy - nx * wN}L${cx + nx * L} ${cy + ny * L}L${cx - ny * wN} ${cy + nx * wN}Z`, fill: ink }, g);
+    el("circle", { cx, cy, r: th * 0.55, fill: ink }, g);
+    el("circle", { cx, cy, r: th * 0.22, fill: o.hub ?? C.paper ?? "#fff" }, g);
+    tnode({ x: cx, y: cy + r * 0.42, "font-size": o.valueSize ?? r * 0.3, "font-weight": 800, fill: cur.color, "text-anchor": "middle", "dominant-baseline": "central", "data-grp": grp, "font-variant-numeric": "tabular-nums" }, fmtOf(o)(clamp(shownV, min, max)), g);
+    if (o.label) tnode({ x: cx, y: cy + r * 0.42 + (o.valueSize ?? r * 0.3) * 0.75, "font-size": size * 0.8, "font-weight": 600, fill: soft, "text-anchor": "middle", "dominant-baseline": "central", "data-grp": grp }, String(val(o.label, t)), g);
+  };
+  // funnel: { x, y, w, h, data: [{ label, value, color }], at, step (or times: one per stage), dur, gap, drop (show the share kept from the step before),
+  // prefix, suffix, decimals, size }. Each stage is a band whose width is its value, opening out from the centre.
+  draw.funnel = (o, t, g) => {
+    const t0 = o.show?.[0] ?? 0, at = o.at ?? t0 + 0.3, step = o.step ?? 0.35, dur = o.dur ?? 0.7, data = o.data, n = data.length, pal = PAL();
+    const x = o.x ?? W * 0.2, y = o.y ?? H * 0.18, w = o.w ?? W * 0.6, h = o.h ?? H * 0.68, gap = o.gap ?? 0.1, band = h / n, bh = band * (1 - gap);
+    const size = o.size ?? Math.min(28 * K, bh * 0.36), top = Math.max(...data.map((d) => d.value)) || 1, cx = x + w / 2, grp = (o.__grp ??= id("mkfu")), fmt = fmtOf(o);
+    data.forEach((d, i) => {
+      const p = E.outCubic(clamp((t - (o.times?.[i] ?? at + i * step)) / dur)); if (p <= 0) return;
+      const minW = o.minWidth ?? 0.3, wid = (v) => w * (minW + (1 - minW) * (v / top)) * p;
+      const ww = wid(d.value), nw = wid(data[i + 1]?.value ?? d.value * 0.85), by = y + i * band, col = d.color ?? pal[i % pal.length];
+      const tw = Math.max(ww, nw), bw = Math.min(ww, Math.max(nw, ww * 0.6));
+      el("path", { d: `M${cx - tw / 2} ${by}H${cx + tw / 2}L${cx + bw / 2} ${by + bh}H${cx - bw / 2}Z`, fill: col }, g);
+      const op = clamp((p - 0.4) / 0.6).toFixed(3), mid = by + bh / 2;
+      // The value inside the band (dark or white, whichever reads on its color), the label to the left, the share kept to the right.
+      tnode({ x: cx, y: mid, "font-size": size, "font-weight": 800, fill: o.labelColor ?? (lumHex(col) > 0.6 ? C.ink : "#fff"), "text-anchor": "middle", "dominant-baseline": "central", "data-grp": grp, opacity: op }, fmt(d.value * p), g);
+      tnode({ x: x - size * 0.3, y: mid, "font-size": size, "font-weight": 700, fill: o.color ?? C.ink, "text-anchor": "end", "dominant-baseline": "central", "data-grp": grp, opacity: op }, d.label, g);
+      if (i > 0 && o.drop !== false) tnode({ x: x + w + size * 0.3, y: mid, "font-size": size * 0.8, "font-weight": 700, fill: o.soft ?? C.soft, "dominant-baseline": "central", "data-grp": grp, opacity: op }, `↓ ${pct(d.value / (data[i - 1].value || 1))}`, g);
+    });
+  };
+  // slope: { x, y, w, h, left: "2015", right: "2025", data: [{ label, from, to, color }], min, max, at, step, dur, highlight:
+  // [labels] or [[t, [labels]]], prefix, suffix, decimals, size }. Two columns of values joined by lines that draw left to right.
+  draw.slope = (o, t, g) => {
+    const t0 = o.show?.[0] ?? 0, at = o.at ?? t0 + 0.4, step = o.step ?? 0.18, dur = o.dur ?? 0.8, data = o.data, pal = PAL();
+    const x = o.x ?? W * 0.28, y = o.y ?? H * 0.2, w = o.w ?? W * 0.44, h = o.h ?? H * 0.66, size = o.size ?? 24 * K, ink = o.color ?? C.ink, soft = o.soft ?? C.soft, fmt = fmtOf(o), grp = (o.__grp ??= id("mksl"));
+    const all = data.flatMap((d) => [d.from, d.to]), lo = o.min ?? Math.min(...all), hi = o.max ?? Math.max(...all), Y = (v) => y + h - ((v - lo) / (hi - lo || 1)) * h;
+    const hl = o.highlight !== undefined ? val(o.highlight, t) : null, hlSet = Array.isArray(hl) && hl.length ? new Set(hl) : null;
+    // Label positions: each end's labels are pushed apart so none overlap (a few relaxation passes).
+    const spread = (ys) => { const idx = ys.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]), out = ys.slice(), m = size * 1.15; for (let k = 0; k < 30; k++) for (let j = 1; j < idx.length; j++) { const a = idx[j - 1][1], b = idx[j][1], d = out[b] - out[a]; if (d < m) { out[a] -= (m - d) / 2; out[b] += (m - d) / 2; } } return out; };
+    const L = (o.__lab ??= { l: spread(data.map((d) => Y(d.from))), r: spread(data.map((d) => Y(d.to))) });
+    for (const [cx, text] of [[x, o.left], [x + w, o.right]]) {
+      el("line", { x1: cx, y1: y - size * 0.4, x2: cx, y2: y + h + size * 0.4, stroke: soft, "stroke-opacity": 0.35, "stroke-width": 2 }, g);
+      if (text !== undefined) tnode({ x: cx, y: y - size * 1.4, "font-size": size, "font-weight": 800, fill: soft, "text-anchor": "middle", "data-grp": grp }, String(text), g);
+    }
+    data.forEach((d, i) => {
+      const p = E.inOutCubic(clamp((t - at - i * step) / dur)); if (p <= 0) return;
+      const on = !hlSet || hlSet.has(d.label), col = on ? (d.color ?? pal[i % pal.length]) : soft, op = on ? 1 : 0.45, y0 = Y(d.from), y1 = Y(d.to);
+      const lg = el("g", { opacity: op }, g);
+      el("line", { x1: x, y1: y0, x2: lerp(x, x + w, p), y2: lerp(y0, y1, p), stroke: col, "stroke-width": on && hlSet ? 5 : 3.5, "stroke-linecap": "round" }, lg);
+      el("circle", { cx: x, cy: y0, r: 6, fill: col }, lg);
+      if (p >= 1) el("circle", { cx: x + w, cy: y1, r: 6, fill: col }, lg);
+      tnode({ x: x - size * 0.7, y: L.l[i], "font-size": size, "font-weight": 700, fill: on ? ink : soft, "text-anchor": "end", "dominant-baseline": "central", "data-grp": grp }, `${d.label}  ${fmt(d.from)}`, lg);
+      const q = clamp((t - at - i * step - dur * 0.85) / 0.3);
+      if (q > 0) tnode({ x: x + w + size * 0.7, y: L.r[i], "font-size": size, "font-weight": 800, fill: col, "dominant-baseline": "central", "data-grp": grp, opacity: q.toFixed(3) }, `${fmt(d.to)}  ${d.label}`, lg);
+    });
+  };
+
   // ── Scene check ───────────────────────────────────────────────────────────────────────────
   for (const o of window.MK_SCENE) {
     if (o.type === "flow") {
@@ -349,6 +472,12 @@
       if (!Array.isArray(o.lines) || !o.lines.length) throw new Error('terminal: give lines: [{ cmd: "npm install", out: ["…"] }, …]');
       for (const e of o.lines) if (e.cmd === undefined && !e.out && !e.spin) throw new Error("terminal: each line needs cmd, out or spin");
     }
+    if (["donut", "funnel", "slope"].includes(o.type)) {
+      if (!Array.isArray(o.data) || !o.data.length) throw new Error(`${o.type}: give data: [{ label, ${o.type === "slope" ? "from, to" : "value"} }, …]`);
+      for (const d of o.data) if (o.type === "slope" ? !(Number.isFinite(d.from) && Number.isFinite(d.to)) : !(Number.isFinite(d.value) && d.value >= 0)) throw new Error(`${o.type}: "${d.label}" needs ${o.type === "slope" ? "numeric from and to" : "a value of 0 or more"}`);
+    }
+    if (o.type === "funnel" && o.times && o.times.length !== o.data.length) throw new Error(`funnel: times has ${o.times.length} entries for ${o.data.length} stages`);
+    if (o.type === "gauge" && o.bands) for (let i = 1; i < o.bands.length; i++) if (!(o.bands[i].to > o.bands[i - 1].to)) throw new Error("gauge: bands must be in rising order of `to`");
     if (o.type === "race") {
       if (!o.series?.length) throw new Error("race: give series: [{ label, values: [...] }, …]");
       const n = o.keys?.length ?? o.series[0].values?.length;
