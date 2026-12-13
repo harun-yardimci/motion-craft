@@ -275,7 +275,7 @@
   function poseParams(o, t) {
     const keys = isKeys(o.pose) ? o.pose : [[o.show?.[0] ?? 0, o.pose ?? "idle"]], talk = talkAt(o, t);
     let i = 0; while (i + 1 < keys.length && t >= keys[i + 1][0]) i++;
-    const one = (j) => { const name = keys[j][1], q = Math.max(0, t - keys[j][0]), P = { ...POSES[name], hop: 0, land: 0 }, m = POSE_MOTION[name]?.(q, talk) ?? {}; for (const k in m) P[k] = (P[k] ?? 0) + m[k]; return P; };
+    const one = (j) => { const name = keys[j][1], q = Math.max(0, t - keys[j][0]), P = { ...(POSES[name] ?? POSES.idle), hop: 0, land: 0 }, m = POSE_MOTION[name]?.(q, talk) ?? {}; for (const k in m) P[k] = (P[k] ?? 0) + m[k]; return P; };
     const cur = one(i), k = i > 0 ? E.springSoft(clamp((t - keys[i][0]) / (o.blend ?? 0.42))) : 1, prev = i > 0 ? one(i - 1) : cur, P = {};
     for (const key in cur) P[key] = lerp(prev[key] ?? 0, cur[key], k);
     // The pose's own hop belongs to that pose only: the previous pose's hop fades out quickly instead of blending.
@@ -304,7 +304,7 @@
     // Hop speed bends the sprout the other way (it lags behind the body).
     const hopPrev = (() => { const tp = t - 1 / 30, j = Math.max(0, keys.findLastIndex?.((x) => tp >= x[0]) ?? 0), name = keys[j][1]; return POSE_MOTION[name]?.(Math.max(0, tp - keys[j][0]), 0)?.hop ?? 0; })();
     P.leaf = 6 * Math.sin(t * 2.1 + 0.7) + clamp((P.hop - hopPrev) * 0.9, -26, 26) - (P.sy - 1) * 90;
-    P.color = o.color ?? C.teal; P.accent = o.accent ?? "#6CC26A";
+    P.talk = talk; P.color = o.color ?? C.teal; P.accent = o.accent ?? "#6CC26A";
     return P;
   }
   draw.mascot = (o, t, g) => {
@@ -561,8 +561,9 @@
   // ── Scene check ───────────────────────────────────────────────────────────────────────────
   for (const o of window.MK_SCENE) {
     if (o.type === "mascot") {
-      if (!MASCOTS[o.kind ?? "sprout"]) throw new Error(`unknown mascot kind: "${o.kind}" (available: ${Object.keys(MASCOTS).join(", ")})`);
-      for (const [, name] of isKeys(o.pose) ? o.pose : [[0, o.pose ?? "idle"]]) if (!POSES[name]) throw new Error(`unknown mascot pose: "${name}" (available: ${Object.keys(POSES).join(", ")})`);
+      if (o.kind === "pictures" && !o.poses) throw new Error("mascot: kind \"pictures\" needs poses: { name: \"picture.png\", … }");
+      if (!o.poses && !MASCOTS[o.kind ?? "sprout"]) throw new Error(`unknown mascot kind: "${o.kind}" (available: ${Object.keys(MASCOTS).join(", ")})`);
+      for (const [, name] of isKeys(o.pose) ? o.pose : [[0, o.pose ?? (o.poses ? Object.keys(o.poses)[0] : "idle")]]) if (!(o.poses ?? POSES)[name]) throw new Error(`unknown mascot pose: "${name}" (available: ${Object.keys(o.poses ?? POSES).join(", ")})`);
       if (o.talk !== undefined && o.talk !== true && o.talk !== false && !isKeys(o.talk)) throw new Error("mascot: talk is true or a list of [start, end] ranges");
     }
     if (o.type === "compare" && !o.before && !o.after) throw new Error("compare: give before: { label, value, lines } and after: { … }");

@@ -235,3 +235,49 @@ test("cta: a comment is typed and sent; without one the close draws as before", 
   assert.equal(new Set(Object.values(s)).size, 3, "waiting, typing, sent");
   assert.notEqual((await sig(c({}), [2.9]))["2.9"], s["2.9"]);
 });
+
+// ── Illustrated shorts (2.9) ──
+// Signatures as a list in the order of the asked moments.
+const sigs = async (scene, frames) => { const r = await sig(scene, frames); return r && frames.map((f) => r[f]); };
+const stage = readFileSync(fileURLToPath(new URL("../engine/stage.js", import.meta.url)), "utf8"), IMG = (n) => `img/${n}`;
+
+test("catalog: storybook, cutout, their moves and shades are the ones the engine draws", () => {
+  for (const n of ["storybook", "cutout"]) { assert.ok(catalog["elements (type)"].includes(n), n); assert.match(stage, new RegExp(`draw\\.${n} = `)); }
+  const list = (name) => JSON.parse(stage.match(new RegExp(`${name} = (\\[[^\\]]+\\])`))[1]);
+  assert.deepEqual(catalog["cut-out move (cutout.move)"], list("MOVES")); assert.deepEqual(catalog["storybook shade (storybook.shade)"], list("SHADES"));
+});
+
+test("mascot with poses: each pose shows its own picture, and it nods only while the voice speaks", { timeout: 120000 }, async (t) => {
+  const base = { type: "mascot", poses: { a: IMG("owl-curious.svg"), b: IMG("owl-happy.svg") }, x: 640, y: 680, size: 400, show: [0, 1e9], breathe: false };
+  const quiet = await sigs([{ ...base }], [1.1, 2.2]); if (!quiet) return t.skip("Chrome not available");
+  const talking = await sigs([{ ...base, talk: true }], [1.1, 2.2]);
+  assert.notDeepEqual(talking[0], quiet[0], "nods in a word"); assert.deepEqual(talking[1], quiet[1], "still in a pause");
+  assert.deepEqual(await sigs([{ ...base, pose: "a" }], [2.2]), [quiet[1]], "the first pose is the default");
+  assert.notDeepEqual((await sigs([{ ...base, pose: [[0, "b"]] }], [2.2]))[0], quiet[1], "another pose is another picture");
+  await assert.rejects(sig([{ ...base, pose: "c" }], [1]), /unknown mascot pose: "c" \(available: a, b\)/);
+  await assert.rejects(sig([{ ...base, poses: {} }], [1]), /poses is empty/);
+  await assert.rejects(sig([{ ...base, poses: { a: "img/none.png" } }], [1]), /image file not found/);
+  await assert.rejects(sig([{ type: "mascot", kind: "pictures", show: [0, 1e9] }], [1]), /needs poses/);
+});
+
+test("cutout: off stage before its drop, at rest after it, pulled copies arrive; bad moves and places fail", { timeout: 120000 }, async (t) => {
+  const c = (extra) => [{ type: "cutout", src: IMG("magnet.svg"), x: 640, y: 600, size: 300, breathe: false, show: [0, 1e9], ...extra }];
+  const still = await sigs(c({}), [0.5, 3]); if (!still) return t.skip("Chrome not available");
+  const drop = await sigs(c({ move: [[1, "drop"]] }), [0.5, 1.2, 3]);
+  assert.notDeepEqual(drop[0], still[0], "not there yet"); assert.notDeepEqual(drop[1], still[1], "falling"); assert.deepEqual(drop[2], still[1], "rests where it stands");
+  const pull = await sigs(c({ pull: { src: IMG("paper-clip.svg"), at: 1, to: [[0.4, 0.1]] } }), [0.5, 3]);
+  assert.deepEqual(pull[0], still[0], "nothing before its time"); assert.notDeepEqual(pull[1], still[1], "a clip is on it");
+  await assert.rejects(sig(c({ move: "jump" }), [1]), /cutout: unknown move "jump"/);
+  await assert.rejects(sig(c({ pull: { src: IMG("paper-clip.svg"), to: [[1]] } }), [1]), /pull\.to is a list/);
+  await assert.rejects(sig(c({ src: undefined }), [1]), /missing src/);
+});
+
+test("storybook: one picture outside a crossfade, two inside; pages must be in order and have a picture", { timeout: 120000 }, async (t) => {
+  const s = (pages, extra) => [{ type: "storybook", pages, show: [0, 1e9], ...extra }], sun = { src: IMG("sun.jpg") }, sky = (at) => ({ src: IMG("venus-clouds.jpg"), at });
+  const two = await sigs(s([sun, sky(2)]), [1, 2.2, 3.5]); if (!two) return t.skip("Chrome not available");
+  assert.equal(new Set(two).size, 3);
+  await assert.rejects(sig(s([sun, { src: IMG("sun.jpg") }]), [1]), /page 2 has no at/);
+  await assert.rejects(sig(s([sun, sky(3), sky(2)]), [1]), /page 3 starts at 2 s, not after page 2/);
+  await assert.rejects(sig(s([]), [1]), /give pages/); await assert.rejects(sig(s([{ at: 0 }]), [1]), /missing page 1 src/);
+  await assert.rejects(sig(s([sun], { shade: "left" }), [1]), /unknown shade "left"/);
+});

@@ -42,6 +42,8 @@ sheet inbox-doormat 0.6,5.2,12.6,17.4
 sheet prime-gates 2.5,5.6,12,16.5
 sheet venus-xray 2,7.9,11.6,14.5
 sheet log-marks 2,4.3,6.5,13.5
+sheet owl-magnet 1.2,3,5.8,10.6
+sheet venus-storybook 1.5,3.8,5.8,8.9
 
 # The made-up product page used by screen-tour.mjs (kept in git; uncomment to rebuild from assets/src/site.html).
 # node --input-type=module -e "import { launchBrowser } from '$ROOT/skills/motion-craft/scripts/engine/tools.mjs'; import { pathToFileURL } from 'node:url'; const b = await launchBrowser(), p = await b.newPage({ viewport: { width: 1440, height: 900 } }); await p.goto(pathToFileURL('$A/src/site.html').href); await p.screenshot({ path: '$EX/img/site.png', fullPage: true }); await b.close();"

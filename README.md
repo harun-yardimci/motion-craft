@@ -22,6 +22,8 @@
 | *"Solve 2x + 3 = 11 step by step."* | A typeset equation that turns into the next line as the voice explains each step, checked on a number line |
 | *"Give a tour of this landing page screenshot."* | A camera that zooms into the headline, moves to the next region, scrolls down and outlines what the voice is talking about |
 | *"A little character explains it, in a vertical reel."* | A code-drawn mascot that changes pose on each sentence, talks with the voice and types what it says in a speech bubble |
+| *"Use my own character. Here are its poses."* | Your pictures, one per pose: it hops from pose to pose, nods while the voice speaks and can have a speech bubble |
+| *"One picture per sentence, like a storybook."* | Full-screen pictures that crossfade under a slow camera, the words on a soft shade, a credit on each |
 | *"Before and after, then a timeline, then a top 3."* | A divider that sweeps across to reveal the after; steps that arrive on their words; a countdown |
 | *"End the app promo on a download button."* | The app screen in a phone, feature chips flying in, then the icon, name and a pulsing button |
 | *"How does DNS work? Draw it."* | Boxes and arrows that draw themselves, a question that travels from server to server and the answer coming back |
@@ -398,6 +400,18 @@ The app's own screenshot in a phone (`screen` with `chrome: "phone"`, `angle` an
 
 `marks` puts a colored band behind a single phrase in a `terminal` or a `code` window. Source: [`log-marks.mjs`](skills/motion-craft/examples/log-marks.mjs).
 
+> *"Let our owl explain what a magnet pulls."*
+
+![Four frames of a vertical short: a paper-cut owl looks at a red horseshoe magnet, throws up its wings as paper clips fly to the two poles, points at the magnet while the text says they are steel, and a gold ring lies still in front](assets/owl-magnet.jpg)
+
+`mascot` with `poses` is your own character, one cut-out picture per pose. `cutout` is an object that acts: it drops in, is shaken, and pulls copies of a second picture to itself. Source: [`owl-magnet.mjs`](skills/motion-craft/examples/owl-magnet.mjs).
+
+> *"One picture per sentence, like a storybook."*
+
+![Four frames of a vertical short: the Sun, the clouds of Venus, a closer look at the clouds, and the radar map of the ground, each full screen with one sentence on a soft shade](assets/venus-storybook.jpg)
+
+`storybook` crossfades full-screen pictures under a slow camera, each with its own credit. Source: [`venus-storybook.mjs`](skills/motion-craft/examples/venus-storybook.mjs).
+
 ### 11. One scene, any style
 
 > *"Same video, but neon."*
@@ -418,7 +432,7 @@ Everything the agent can reach for. `node scripts/motion.mjs --list` prints the 
 | **Video clips** | `video`: a screen recording or any clip playing in a box, a browser or a phone frame, started on its sentence, with or without its own sound |
 | **Screenshots** | `screen`: a camera that zooms into regions, moves between them and scrolls over an app or web page (or any large picture: a painting, a map), in a browser or phone frame or none, with region highlight and an angled view |
 | **Call-outs** | `pin` (pointer locked to a point in a photo), `focus` (lift a region as a card), `spotlight`, `glass` label, `lower` third, `chip` (also a feature chip that flies in) |
-| **Story** | `mascot` (a code-drawn character, `sprout`, `ghost` or `cube`, with poses, blinking, a mouth that follows the voice and a typing speech bubble), `compare` (before and after with a sliding divider), `timeline` (steps that arrive with the narration), `cta` (app icon, name and a pulsing button, or a comment typed and sent) |
+| **Story** | `storybook` (a picture per sentence), `cutout` (an object that drops, shakes, bounces and pulls things to itself), `mascot` (a code-drawn character, `sprout`, `ghost` or `cube`, or your own pictures, with poses, blinking, a mouth that follows the voice and a typing speech bubble), `compare` (before and after with a sliding divider), `timeline` (steps that arrive with the narration), `cta` (app icon, name and a pulsing button, or a comment typed and sent) |
 | **Explainers** | `flow` (boxes, arrows that draw themselves, travelling packets), `code` (syntax colors, typing, versions that morph token by token), `terminal` (commands, spinners, output), both with `marks` (a colored band behind one phrase), `explode` (a screenshot lifted into labelled layers), `stream` (files, emails or coins that move between places, with counts that match), `gates` (a crowd tested gate by gate), `xray` (the inside behind the outside) |
 | **Text** | `text`, `kinetic` (word, letter or line; fits a box; follows the voice), `swap` (a word that morphs, rolls or fades into the next), `caption` (six word-level looks), `write` (handwriting with a pen), `counter` |
 | **Mathematics** | `formula` (LaTeX, step-by-step derivations), `plane` with tangents, areas and riding points, `numberline` with jumps, `point`, `segment`, `angle`, `vector`, `table` |
@@ -596,10 +610,10 @@ skills/motion-craft/
   scripts/
     motion.mjs             the CLI
     sync.mjs               copy the engine into another project and check the copy
-    engine/                runtime.js, elements.js, explain.js and fx.js (drawing, in the browser), core.mjs (capture and encode),
+    engine/                runtime.js, elements.js, explain.js, stage.js and fx.js (drawing, in the browser), core.mjs (capture and encode),
                            timing.mjs, audio.mjs, themes.mjs, preview.js
     test/                  unit tests and visual regression
-  examples/                thirty-five scenes with their images and a music loop
+  examples/                thirty-seven scenes with their images and a music loop
 assets/                    images in this README, all rendered by the engine (sh assets/build.sh)
 docs/                      Codex and Gemini CLI setup
 .claude-plugin/ .codex-plugin/ .agents/ gemini-extension.json   plugin manifests

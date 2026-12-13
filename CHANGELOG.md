@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.9.0 (13 December 2026)
+Three ways to tell a short with pictures: a picture per sentence, an object that acts, and a character made of your own drawings. All optional; existing scenes draw the same (the recorded SVG signatures of the older examples are unchanged).
+- **`storybook`:** one full picture per sentence, crossfading under a slow camera, with a shade that keeps the words readable and a credit per page. Photographs, paintings or your own illustrations. Example: `venus-storybook.mjs`.
+- **`cutout`:** a picture with a transparent background that stands on the ground and acts: `drop`, `shake`, `bounce`, `turn`, or `still`. `pull` makes copies of a second picture fly in and stick to it, at places you name. Example: `owl-magnet.mjs`.
+- **`mascot` with `poses`:** your own character, one cut-out picture per pose. It hops and squashes when the pose changes, breathes, nods while the voice speaks, and uses the same speech bubble as the drawn kinds. Example: `owl-magnet.mjs`.
+- **SVG pictures:** any picture field now also takes an `.svg` file.
+
 ## 2.8.0 (13 December 2026)
 A crowd tested gate by gate, an x-ray of two pictures, marked phrases and a comment call. All optional; existing scenes draw the same (the recorded SVG signatures of the older examples are unchanged).
 - **`gates`:** things fall through a row of tests; the ones that fail turn red and pile up at the sides, the rest land in a tray. Give each item and the gate that stops it, or only the totals (the crowd drawn is then a sample, the numbers stay yours). Example: `prime-gates.mjs`.

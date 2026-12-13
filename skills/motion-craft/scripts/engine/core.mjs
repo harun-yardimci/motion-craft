@@ -13,7 +13,7 @@ import { texOf, texToSvg } from "./formula.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 // Package folder: some packages do not expose package.json, so node_modules is searched upward instead of using require.resolve.
 const pkg = (name) => { for (let d = here; ; d = dirname(d)) { const p = join(d, "node_modules", name); if (existsSync(p)) return p; if (dirname(d) === d) throw new Error(`package not installed: ${name}`); } };
-const mimeOf = (f) => ({ png: "image/png", webp: "image/webp" })[f.split(".").pop().toLowerCase()] ?? "image/jpeg";
+const mimeOf = (f) => ({ png: "image/png", webp: "image/webp", svg: "image/svg+xml" })[f.split(".").pop().toLowerCase()] ?? "image/jpeg";
 const LATIN = "U+0000-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212", LATIN_EXT = "U+0100-0130,U+0132-0151,U+0154-024F,U+1E00-1E9F";
 
 /**
@@ -113,6 +113,13 @@ for (const o of scene) if (o.type === "explode") for (const L of o.layers ?? [])
 for (const o of scene) if (o.type === "stream" && o.item?.src) { const file = asset(o, o.item.src, "stream item.src"); images[file] ??= `data:${mimeOf(file)};base64,${readFileSync(file).toString("base64")}`; o.item.img = file; }
 // xray: the outside and the inside picture.
 for (const o of scene) if (o.type === "xray") for (const [src, key] of [[o.src, "outImg"], [o.inside, "inImg"]]) { if (!src) continue; const file = asset(o, src, "xray picture"); images[file] ??= `data:${mimeOf(file)};base64,${readFileSync(file).toString("base64")}`; o[key] = file; }
+// storybook pages, the cut-out and what it pulls, and the pictures of a mascot's poses.
+const embed = (o, src, what) => { const file = asset(o, src, what); images[file] ??= `data:${mimeOf(file)};base64,${readFileSync(file).toString("base64")}`; return file; };
+for (const o of scene) {
+  if (o.type === "storybook") { if (!Array.isArray(o.pages) || !o.pages.length) bad("storybook: give pages: [{ src, at }, …]"); o.pageImgs = o.pages.map((p, i) => embed(o, p?.src, `page ${i + 1} src`)); }
+  if (o.type === "cutout") { o.cutImg = embed(o, o.src, "src"); if (o.pull) o.pullImg = embed(o, o.pull.src, "pull.src"); }
+  if (o.type === "mascot" && o.poses) { if (!Object.keys(o.poses).length) bad("mascot: poses is empty (give { name: \"picture.png\", … })"); o.kind = "pictures"; o.poseImgs = Object.fromEntries(Object.entries(o.poses).map(([k, src]) => [k, embed(o, src, `pose "${k}" picture`)])); }
+}
 // The depth map file (depth: { src }) is embedded too.
 for (const o of scene) if (o.depth?.src) { const file = asset(o, o.depth.src, "depth.src"); images[file] ??= `data:${mimeOf(file)};base64,${readFileSync(file).toString("base64")}`; o.depth.img = file; }
 // An image used as a drawing tool (pen: { src }) is embedded too.
@@ -191,7 +198,7 @@ ${extraFonts.join("\n")}
 html,body{margin:0;background:#F7F1E3} svg{display:block;font-family:${theme?.fonts?.body ? theme.fonts.body + "," : ""}MK,"SF Pro Rounded",system-ui,sans-serif}
 </style></head><body><svg id="stage" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"></svg>
 <script>window.MK_SCENE = ${js(scene)}; window.MK_CAMERA = ${js(extras.camera ?? null)}; window.MK_SKETCH = ${js(extras.sketch ?? false)}; window.MK_BG = ${js(bg)}; window.MK_THEME = ${js(theme)}; window.MK_LOOK = ${js(look)}; window.MK_TRANS = ${js(extras.transitions ?? [])}; window.MK_LANG = ${js(lang)}; window.MK_BEATS = ${js(beats)}; window.MK_WORDS = ${js(timing.words ?? [])}; window.MK_STYLE = ${STYLE}; window.MK_COMPAT = ${js(compat)}; window.MK_SIZE = ${js([W, H])}; window.MK_ICONS = ${js(icons)}; window.MK_FORMULAS = ${js(formulas)}; window.MK_VIDEOS = ${js(videos)}; window.MK_IMAGES = ${js(images)};</script>
-<script>${readFileSync(join(here, "runtime.js"), "utf8")}</script><script>${readFileSync(join(here, "elements.js"), "utf8")}</script><script>${readFileSync(join(here, "explain.js"), "utf8")}</script><script>${readFileSync(join(here, "fx.js"), "utf8")}</script></body></html>`;
+<script>${readFileSync(join(here, "runtime.js"), "utf8")}</script><script>${readFileSync(join(here, "elements.js"), "utf8")}</script><script>${readFileSync(join(here, "explain.js"), "utf8")}</script><script>${readFileSync(join(here, "stage.js"), "utf8")}</script><script>${readFileSync(join(here, "fx.js"), "utf8")}</script></body></html>`;
 
 // Preview: the same page, written to a file with a timeline and audio added below it; it opens in the browser, nothing is captured.
 if (mode === "preview") {
@@ -225,7 +232,7 @@ await page.evaluate(async () => {
   for (const [k, v] of Object.entries(window.MK_VIDEOS ?? {})) window.__mkVid[k] = await Promise.all(v.frames.map(async (src) => { const i = new Image(); i.src = src; await i.decode(); return i; }));
   await Promise.all(Object.entries(window.MK_IMAGES).map(async ([k, href]) => { const i = new Image(); i.src = href; await i.decode(); dims[k] = [i.naturalWidth, i.naturalHeight]; }));
   for (const o of window.MK_SCENE) { if (o.img) o.size = dims[o.img]; if (o.pen?.img) o.pen.natural = dims[o.pen.img]; if (o.outImg) o.outDim = dims[o.outImg]; if (o.inImg) o.inDim = dims[o.inImg]; }
-  for (const o of window.MK_SCENE) if (o.img || o.outImg) { window.renderAt(((o.show?.[0] ?? 0) + Math.min(o.show?.[1] ?? 1e9, (o.show?.[0] ?? 0) + 2)) / 2); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); }
+  for (const o of window.MK_SCENE) if (o.img || o.outImg || o.cutImg || o.pageImgs || o.poseImgs) { window.renderAt(((o.show?.[0] ?? 0) + Math.min(o.show?.[1] ?? 1e9, (o.show?.[0] ?? 0) + 2)) / 2); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); }
   await new Promise((r) => setTimeout(r, 600));
 });
 return page;

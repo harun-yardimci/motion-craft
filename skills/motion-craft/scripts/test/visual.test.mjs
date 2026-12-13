@@ -31,6 +31,7 @@ const CASES = [
   ["inbox-doormat", [0.6, 1.4, 1.9, 5.2, 7.7, 9.9, 12.6, 17.4], { style: 2, compat: 1.3, draft: true }],
   ["prime-gates", [0.6, 2.5, 5.6, 8.3, 10, 12, 15.5, 16.5], { style: 2, compat: 1.3, draft: true }],
   ["venus-xray", [2, 7.9, 10.5, 11.6, 12.8, 14.5], { style: 2, compat: 1.3, draft: true }],
+  ["owl-magnet", [0.5, 1.2, 2.6, 3.2, 5.8, 6.9, 8.6, 10.6], { style: 2, compat: 1.3, draft: true }], ["venus-storybook", [1, 2, 3.8, 5.8, 6.4, 8.9], { style: 2, compat: 1.3, draft: true }],
   ["log-marks", [2, 4.3, 6.5, 11, 13.5], { style: 2, compat: 1.3, draft: true }],
   ["screen-recording", [1.5, 4.2, 6.2, 8.4, 10, 11.5], { style: 2, compat: 1.3 }],
   ["screen-tour", [0.3, 1.6, 2.5, 4.6, 6, 8.5, 10, 12.4, 14.6, 19.2], { style: 2, compat: 1.3 }],

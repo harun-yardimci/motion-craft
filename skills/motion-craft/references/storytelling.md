@@ -27,6 +27,7 @@ Fill in these lines first; if one stays empty, the script is not ready.
    | compare, improve | `compare`, `slope` |
    | shrink at each step | `funnel` |
    | test, filter, sort out | `gates`: the ones that fail drop out, the rest land in the tray |
+   | attract, stick, hold on | `cutout` with `pull`: small things fly to it and stay when it is shaken |
    | look inside | `xray` (two real pictures), `explode`, a `screen` shot that zooms in |
    | fail, recover (in a log or a file) | `terminal` or `code` with `marks`: red on the failure, green on the rescue |
 

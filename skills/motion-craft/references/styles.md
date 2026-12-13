@@ -75,7 +75,17 @@ A code-drawn mascot tells the story, usually vertical, for kids, onboarding or a
 - **Theme:** `pastel` or `calm`.
 - **Pattern:** one pose per sentence; the bubble holds the sentence being spoken; at most one badge or number beside the character at a time.
 - **Not yet:** three mascot kinds (`sprout`, `ghost`, `cube`); no lip shapes per sound (the mouth opens per syllable); no walking or turning to the side; the character does not hold objects.
-- Example: `examples/mascot.mjs`.
+- **Your own character:** `mascot` with `poses` takes one cut-out picture per pose instead of the drawn kinds.
+- Examples: `examples/mascot.mjs`, `examples/owl-magnet.mjs`.
+
+## 10. Illustrated shorts
+One short fact in three or four sentences, vertical, told with pictures you already have (photographs, paintings, your own illustrations). Pick one of three looks per video and keep it to the end; vary it between videos:
+- **A picture per sentence:** `storybook` full screen, white `kinetic` text on the shaded side. For places, history, scenes.
+- **One object that acts:** `cutout` on a plain ground with a `spot`, dark text above. For "what does this thing do": let `move` and `pull` show it.
+- **A character who tells it:** `mascot` with `poses` beside the object, one pose per sentence. For a series with a fixed host.
+- **Pace:** the text must be readable without sound: about 2 s for a short sentence, 3 to 4 s for a long one, and hold the last one. Slow the voice or cut words, do not speed the text up.
+- **Honesty:** a painting or an illustration of a real event is a depiction: never present it as a photograph of it, and credit it.
+- Examples: `examples/venus-storybook.mjs`, `examples/owl-magnet.mjs`.
 
 ## Choosing
 - Has real photos and a voice → 1 (or 2 if vertical).
