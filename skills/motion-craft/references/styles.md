@@ -1,6 +1,6 @@
 # Styles
 
-Nine kinds of video the engine is used for, ordered by how well it covers them today. Each recipe says which elements carry the style and where the engine stops. When a request needs something from a "not yet" line, say so instead of faking it.
+Nine kinds of video the engine is used for, ordered by how well it covers them today. Each recipe says which elements carry the style and where the engine stops. When a request needs something from a "not yet" line, say so instead of faking it. What to show and in which order, when the subject is abstract, is in [storytelling](storytelling.md).
 
 ## 1. Photo documentary and science explainer
 The home style. Landscape or vertical, narration-led.
@@ -12,10 +12,11 @@ The home style. Landscape or vertical, narration-led.
 
 ## 2. Vertical short with captions
 `size = [1080, 1920]`, 15 to 60 seconds, word-level captions.
-- **Carry it with:** `caption` with `look: "box"`, `"pop"`, `"karaoke"`, `"build"` or `"follow"` (spoken words white, the current word in the accent, the next ones grey, left-aligned: the documentary-short look); `kinetic` with `sync: true` and `maxHeight` for the hook line; `disc` or `frame` for the subject; `kit.safe` for every position; music with `kit.beat.snap` for cuts.
+- **Carry it with:** `caption` with `look: "box"`, `"pop"`, `"karaoke"`, `"build"` or `"follow"` (spoken words white, the current word in the accent, the next ones grey, left-aligned: the documentary-short look) or `"select"` (words build up, key words get a selection box: for graphics on a plain background); `kinetic` with `sync: true` and `maxHeight` for the hook line; `disc` or `frame` for the subject; `kit.safe` for every position; music with `kit.beat.snap` for cuts.
 - **Needs:** word times (from the TTS, or `--words subs.srt`).
 - **Pattern:** hook headline in the first second, subject in the middle band, captions just above the bottom 22% (about y 1430 on 1920), credit raised with `creditY` out of the bottom 22%.
 - **Not yet:** captions cannot be edited chunk by chunk (chunking is automatic: `maxWords`, `maxChars`); no emoji or sticker layer.
+- **No photos, an abstract subject:** one metaphor and a few objects that stay for the whole video; `stream` for things that move between places. See [storytelling](storytelling.md) and `examples/inbox-doormat.mjs`.
 - Example: `examples/short-video.mjs`.
 
 ## 3. Kinetic typography and beat-cut intros
@@ -73,7 +74,7 @@ A code-drawn mascot tells the story, usually vertical, for kids, onboarding or a
 - **Carry it with:** `mascot` (`pose` per sentence, `talk: true` so the mouth follows the voice, `say` with `bubble: { sync: true }` so the bubble types what is spoken), plain shapes for a backdrop (`rect` with a gradient, `path` hills, clouds), `chip` for one number, `burst` and `particles` for the payoff.
 - **Theme:** `pastel` or `calm`.
 - **Pattern:** one pose per sentence; the bubble holds the sentence being spoken; at most one badge or number beside the character at a time.
-- **Not yet:** one mascot kind (`sprout`); no lip shapes per sound (the mouth opens per syllable); no walking or turning to the side; the character does not hold objects.
+- **Not yet:** three mascot kinds (`sprout`, `ghost`, `cube`); no lip shapes per sound (the mouth opens per syllable); no walking or turning to the side; the character does not hold objects.
 - Example: `examples/mascot.mjs`.
 
 ## Choosing

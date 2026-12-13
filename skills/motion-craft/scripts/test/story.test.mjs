@@ -164,3 +164,32 @@ test("explode: the layers lift apart and stack back; a bad region fails", { time
   assert.equal(s["4.7"], s["5.5"]);
   await assert.rejects(sig([{ type: "explode", layers: [{ region: [0, 0, 2, 1] }], show: [0, 1e9] }], [1]), /explode: region \[0,0,2,1\] must be four numbers from 0 to 1/);
 });
+
+test("select captions: words appear as they are spoken, said words dim, a key word gets its box", { timeout: 120000 }, async (t) => {
+  const cap = (extra, frames) => sig([{ type: "caption", look: "select", ...extra, show: [0, 1e9] }], frames);
+  const s = await cap({}, [1.3, 1.9]); if (!s) return t.skip("Chrome not available");
+  assert.notEqual(s["1.3"], s["1.9"], "the second word has appeared");
+  const dimmed = await cap({ past: "#123456" }, [1.3, 1.9]);
+  assert.equal(dimmed["1.3"], s["1.3"], "nothing has been said and passed yet");
+  assert.notEqual(dimmed["1.9"], s["1.9"], "the first word takes the past color");
+  const boxed = await cap({ keys: ["there"] }, [1.3, 1.9]);
+  assert.equal(boxed["1.3"], s["1.3"], "no box before the key word");
+  assert.notEqual(boxed["1.9"], s["1.9"], "the key word is boxed");
+});
+
+test("stream: things travel and settle, come back to where they were; bad moves fail", { timeout: 120000 }, async (t) => {
+  const places = () => [{ id: "a", x: 300, y: 360, start: 5 }, { id: "b", x: 900, y: 360, layout: "pile" }];
+  const st = (moves, extra = {}) => [{ type: "stream", places: places(), moves, show: [0, 1e9], ...extra }];
+  const there = { at: 1, from: "a", to: "b", dur: 1 };
+  const s = await sig(st([there, { at: 3, from: "b", to: "a", dur: 1 }]), [0.5, 1.5, 2.5, 2.8, 4.5]); if (!s) return t.skip("Chrome not available");
+  assert.notEqual(s["0.5"], s["1.5"], "in the air");
+  assert.notEqual(s["0.5"], s["2.5"], "moved");
+  assert.equal(s["2.5"], s["2.8"], "settled");
+  assert.equal(s["0.5"], s["4.5"], "back exactly as it started");
+  const copied = await sig(st([{ ...there, copy: true }]), [2.5]);
+  assert.notEqual(copied["2.5"], s["2.5"], "a copy leaves the originals");
+  for (const item of ["card", "mail", "coin", "dot"]) assert.notEqual((await sig(st([], { item }), [0.5]))["0.5"], s["0.5"], item);
+  await assert.rejects(sig(st([{ ...there, n: 9 }]), [1]), /stream: the move at 1\.00 takes 9 from "a", which holds 5/);
+  await assert.rejects(sig(st([{ ...there, to: "c" }]), [1]), /stream: a move refers to an unknown place "c"/);
+  await assert.rejects(sig(st([], { item: "fish" }), [1]), /stream: unknown item "fish"/);
+});

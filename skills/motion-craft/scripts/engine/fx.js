@@ -457,10 +457,10 @@
     });
     if (fx === "type" && o.cursor !== false && lastShown && (t - at) % 0.9 < 0.55) el("rect", { x: lastShown.x + lastShown.w + size * 0.08, y: lastShown.y - size * 0.5, width: size * 0.09, height: size, fill: accent }, g);
   };
-  // Caption looks: if the caption element is given look: "pop" | "box" | "karaoke" | "build" | "follow", words are placed one by one
+  // Caption looks: if the caption element is given look: "pop" | "box" | "karaoke" | "build" | "follow" | "select", words are placed one by one
   // (multiple lines, outline, active word highlight). Without look, the old single-line caption is drawn.
   const capOld = draw.caption;
-  // Short words a line should not end on (follow look): articles, prepositions, conjunctions (English and Turkish).
+  // Short words a line should not end on (follow and select looks): articles, prepositions, conjunctions (English and Turkish).
   const SOFT = /^(a|an|the|of|for|to|in|on|at|by|with|from|and|or|but|as|into|that|ve|ile|bir|bu|şu|o|için|gibi|da|de)$/i;
   function chunksOf(o, Wd) {
     if (o.__chunks) return o.__chunks;
@@ -475,7 +475,7 @@
         const chars = grp.reduce((a, i) => a + Wd[i][0].length + 1, 0) - 1, n = Math.max(Math.ceil(chars / maxC), Math.ceil(grp.length / max));
         if (n <= 1) { out.push(grp); continue; }
         const per = grp.length / n; let start = 0;
-        for (let k = 1; k <= n; k++) { let end = k === n ? grp.length : Math.round(per * k); const comma = grp.slice(start, end + 1).findIndex((i, j) => j > 0 && start + j < grp.length - 1 && /[,;:]$/.test(Wd[i][0]) && Math.abs(start + j + 1 - per * k) <= 1); if (comma > 0 && k < n) end = start + comma + 1; if (o.look === "follow" && k < n) { while (end - 1 > start + 1 && SOFT.test(Wd[grp[end - 1]][0])) end--; } if (end > start) { out.push(grp.slice(start, end)); start = end; } }
+        for (let k = 1; k <= n; k++) { let end = k === n ? grp.length : Math.round(per * k); const comma = grp.slice(start, end + 1).findIndex((i, j) => j > 0 && start + j < grp.length - 1 && /[,;:]$/.test(Wd[i][0]) && Math.abs(start + j + 1 - per * k) <= 1); if (comma > 0 && k < n) end = start + comma + 1; if ((o.look === "follow" || o.look === "select") && k < n) { while (end - 1 > start + 1 && SOFT.test(Wd[grp[end - 1]][0])) end--; } if (end > start) { out.push(grp.slice(start, end)); start = end; } }
       }
       return (o.__chunks = out);
     }
@@ -495,22 +495,41 @@
     if (ci < 0) return;
     // follow: words already spoken in color, the word being spoken in accent, the words still to come in rest (a light grey),
     // left-aligned, a soft shadow instead of an outline, punctuation kept, chunks of up to two lines.
-    const F = o.look === "follow", align = o.align ?? (F ? "start" : "middle"), anchor = align === "left" ? "start" : align === "right" ? "end" : align;
-    const chunk = chunks[ci], size = o.size ?? Math.round(W * 0.06), x = o.x ?? (anchor === "start" ? W * 0.08 : anchor === "end" ? W * 0.92 : W / 2), y = o.y ?? H * 0.72, lh = size * 1.22, accent = o.accent ?? C.accent ?? C.red, color = o.color ?? "#FFFFFF", grp = `c${uid++}`;
+    // select: words appear as they are spoken and stay, dimmed (past), while the current one is in color; the words in keys get a
+    // selection box with two handles that is dragged open from its top left corner. For a plain background (no outline).
+    const F = o.look === "follow", S = o.look === "select", align = o.align ?? (F ? "start" : "middle"), anchor = align === "left" ? "start" : align === "right" ? "end" : align;
+    const chunk = chunks[ci], size = o.size ?? Math.round(W * 0.06), x = o.x ?? (anchor === "start" ? W * 0.08 : anchor === "end" ? W * 0.92 : W / 2), y = o.y ?? H * 0.72, lh = size * 1.22, accent = o.accent ?? C.accent ?? C.red, color = o.color ?? (S ? C.ink : "#FFFFFF"), grp = `c${uid++}`;
     const rest = o.rest ?? (F ? "#B9BBC2" : null);
-    const base = { "font-size": size, "font-weight": o.weight ?? 900, "font-family": o.font ?? (F ? null : DISPLAY()), "dominant-baseline": "central" };
-    const text = chunk.map((i) => up(Wd[i][0].replace(o.keepPunct ?? F ? /$^/ : /[.,;:!?…]+$/u, ""), o)).join(" ");
-    const sw = o.outline ?? (o.plate || o.look === "box" || F ? 0 : size * 0.14);
-    const L = layout({}, g, text, base, o.maxWidth ?? W * 0.82, false, sw * 0.9 + (o.look === "box" ? size * 0.12 : 0)), words = L.lines.flatMap((ln, li) => ln.words.map((w) => ({ ...w, li, lw: ln.w })));
+    const base = { "font-size": size, "font-weight": o.weight ?? (S ? 800 : 900), "font-family": o.font ?? (F || S ? null : DISPLAY()), "dominant-baseline": "central" };
+    const text = chunk.map((i) => up(Wd[i][0].replace(o.keepPunct ?? (F || S) ? /$^/ : /[.,;:!?…]+$/u, ""), o)).join(" ");
+    const sw = o.outline ?? (o.plate || o.look === "box" || F || S ? 0 : size * 0.14);
+    const L = layout({}, g, text, base, o.maxWidth ?? W * 0.82, false, sw * 0.9 + (o.look === "box" ? size * 0.12 : S ? size * 0.1 : 0)), words = L.lines.flatMap((ln, li) => ln.words.map((w) => ({ ...w, li, lw: ln.w })));
     const t0 = Wd[chunk[0]][1] - 0.12, pe = E.outBack(clamp((t - t0) / 0.18)), y0 = y - ((L.lines.length - 1) * lh) / 2;
-    const inner = el("g", { transform: about(x, y, 0.9 + 0.1 * pe) }, g);
-    if (F && o.shadow !== false) { const fid = `mkcs${uid++}`, f = el("filter", { id: fid, x: "-10%", y: "-40%", width: "120%", height: "180%" }, el("defs", {}, g)); el("feDropShadow", { dx: 0, dy: size * 0.06, stdDeviation: size * 0.09, "flood-color": "#000000", "flood-opacity": 0.6 }, f); inner.setAttribute("filter", `url(#${fid})`); }
+    const inner = el("g", { transform: S ? null : about(x, y, 0.9 + 0.1 * pe) }, g);
+    if (F ? o.shadow !== false : S && o.shadow) { const fid = `mkcs${uid++}`, f = el("filter", { id: fid, x: "-10%", y: "-40%", width: "120%", height: "180%" }, el("defs", {}, g)); el("feDropShadow", { dx: 0, dy: size * 0.06, stdDeviation: size * 0.09, "flood-color": "#000000", "flood-opacity": 0.6 }, f); inner.setAttribute("filter", `url(#${fid})`); }
     if (o.plate) { const bw = Math.max(...L.lines.map((l) => l.w)) + size * 1.1, bh = L.lines.length * lh + size * 0.5; el("rect", { x: lineX(x, bw - size * 1.1, anchor) - size * 0.55, y: y0 - lh / 2 - size * 0.25, width: bw, height: bh, rx: size * 0.3, fill: TH.glass ?? "#0A1122", "fill-opacity": 0.72 }, inner); }
     const pos = words.map((w) => ({ x: lineX(x, w.lw, anchor) + w.x, y: y0 + w.li * lh, w: w.w }));
     const starts = chunk.map((i) => Wd[i][1] - 0.05); let ai = -1; starts.forEach((s, i) => { if (t >= s) ai = i; });
     if (o.look === "box" && ai >= 0 && pos.length) {
       const bi = Math.min(ai, pos.length - 1), q = E.outCubic(clamp((t - starts[ai]) / 0.14)), a = pos[Math.max(0, bi - 1)], b = pos[bi], same = bi > 0 && a.y === b.y, bx = same ? a.x + (b.x - a.x) * q : b.x, bw = same ? a.w + (b.w - a.w) * q : b.w, pad = size * 0.16;
       el("rect", { x: bx - pad, y: b.y - size * 0.56, width: bw + 2 * pad, height: size * 1.12, rx: size * 0.2, fill: accent }, inner);
+    }
+    if (S) {
+      const keys = (o.keys ?? []).map((k) => plain(k)).filter(Boolean);
+      words.forEach((w, i) => {
+        if (i > ai) return;
+        const q = E.outCubic(clamp((t - starts[i]) / 0.16)), p = pos[i], key = keys.length > 0 && isKey(w.s, keys);
+        if (key) {
+          const b = E.inOutCubic(clamp((t - starts[i] - 0.08) / 0.28)), px = size * 0.13, bw = (p.w + 2 * px) * b, bh = size * 1.16 * b, bx = p.x - px, by = p.y - size * 0.58, r = size * 0.085;
+          if (b > 0) {
+            el("rect", { x: bx, y: by, width: bw, height: bh, fill: accent, "fill-opacity": 0.2, stroke: accent, "stroke-width": size * 0.035 }, inner);
+            for (const [hx, hy] of [[bx, by], [bx + bw, by + bh]]) el("circle", { cx: hx, cy: hy, r, fill: accent, stroke: C.bg, "stroke-width": size * 0.03 }, inner);
+          }
+        }
+        const n = tnode({ ...base, x: p.x, y: p.y, fill: i === ai || key ? color : o.past ?? C.soft, opacity: q < 1 ? q.toFixed(3) : null, "data-grp": grp }, w.s, inner);
+        if (q < 1) n.style.filter = `blur(${(size * 0.1 * (1 - q)).toFixed(2)}px)`;
+      });
+      return;
     }
     words.forEach((w, i) => {
       const said = i <= ai, act = i === ai, since = act ? t - starts[i] : 1;

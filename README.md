@@ -373,6 +373,12 @@ The app's own screenshot in a phone (`screen` with `chrome: "phone"`, `angle` an
 
 `swap` changes a word in place (`morph`, `slot` or `fade`) while the line around it eases to the new width, and the mascot has two more kinds, `ghost` and `cube`. Sources: [`word-swap.mjs`](skills/motion-craft/examples/word-swap.mjs), [`mascot-kinds.mjs`](skills/motion-craft/examples/mascot-kinds.mjs).
 
+> *"Explain inbox zero with a metaphor, as a short."*
+
+![Four frames of a vertical short: 48 envelopes piled in a red inbox, the inbox drawn as a doormat with the word WELCOME under the pile, the envelopes flying to the archive while the counts change, and a clear green mat with 6 to answer and 42 archived](assets/inbox-doormat.jpg)
+
+`stream` moves things between places and every number is what lies there at that moment; the captions build up word by word and put a selection box on the key words (`look: "select"`). The plan behind it (one metaphor, the proof first, objects that come back) is in the [storytelling guide](skills/motion-craft/references/storytelling.md). Source: [`inbox-doormat.mjs`](skills/motion-craft/examples/inbox-doormat.mjs).
+
 ### 11. One scene, any style
 
 > *"Same video, but neon."*
@@ -394,8 +400,8 @@ Everything the agent can reach for. `node scripts/motion.mjs --list` prints the 
 | **Screenshots** | `screen`: a camera that zooms into regions, moves between them and scrolls over an app or web page (or any large picture: a painting, a map), in a browser or phone frame or none, with region highlight and an angled view |
 | **Call-outs** | `pin` (pointer locked to a point in a photo), `focus` (lift a region as a card), `spotlight`, `glass` label, `lower` third, `chip` (also a feature chip that flies in) |
 | **Story** | `mascot` (a code-drawn character, `sprout`, `ghost` or `cube`, with poses, blinking, a mouth that follows the voice and a typing speech bubble), `compare` (before and after with a sliding divider), `timeline` (steps that arrive with the narration), `cta` (app icon, name and a pulsing button) |
-| **Explainers** | `flow` (boxes, arrows that draw themselves, travelling packets), `code` (syntax colors, typing, versions that morph token by token), `terminal` (commands, spinners, output), `explode` (a screenshot lifted into labelled layers) |
-| **Text** | `text`, `kinetic` (word, letter or line; fits a box; follows the voice), `swap` (a word that morphs, rolls or fades into the next), `caption` (four word-level looks), `write` (handwriting with a pen), `counter` |
+| **Explainers** | `flow` (boxes, arrows that draw themselves, travelling packets), `code` (syntax colors, typing, versions that morph token by token), `terminal` (commands, spinners, output), `explode` (a screenshot lifted into labelled layers), `stream` (files, emails or coins that move between places, with counts that match) |
+| **Text** | `text`, `kinetic` (word, letter or line; fits a box; follows the voice), `swap` (a word that morphs, rolls or fades into the next), `caption` (six word-level looks), `write` (handwriting with a pen), `counter` |
 | **Mathematics** | `formula` (LaTeX, step-by-step derivations), `plane` with tangents, areas and riding points, `numberline` with jumps, `point`, `segment`, `angle`, `vector`, `table` |
 | **Charts and diagrams** | `bars`, `race` (bar chart race), `donut`, `gauge`, `funnel`, `slope`, `plane` (curves, points), `numberline`, `grid`, `arc`, `route` |
 | **Prices** | `price` (rolling digits, green or red with the change, a small line of the day), `ticker` (a scrolling tape) |
@@ -430,7 +436,7 @@ What the toolbox does **not** have yet is written down too, per style, in [style
 | **Preview** | `--preview` | Timing against the voice, pacing, transitions in motion. Plays in the browser with narration and music; the timeline shows sentences, transitions, beats and effects; arrow keys step by frame or by sentence; `G` shows the safe area |
 | **Lint** | `--lint` | Text off the canvas, overlapping text, text hidden under a focus card, empty stretches over three seconds. Exit code 1 on issues |
 | **Contact sheet** | `--frames 3,8,13` | Composition, crops, legibility: what lint cannot see. One frame per scene and one in the middle of each transition; looked at again after every fix |
-| **Regression** | `npm test` | For the engine itself: the SVG of 225 moments across the thirty-one example scenes is compared with a record, so a change cannot silently alter existing videos |
+| **Regression** | `npm test` | For the engine itself: the SVG of 233 moments across the thirty-two example scenes is compared with a record, so a change cannot silently alter existing videos |
 
 Lint output looks like this:
 
@@ -558,7 +564,7 @@ node scripts/motion.mjs --help                                   # every option
 
 The engine is also a library: `import { run, timingOf } from "./scripts/engine/index.mjs"`.
 
-**Tests.** `cd skills/motion-craft/scripts && npm test` runs the unit tests and a visual regression test that compares a hash of the SVG at 173 moments across the examples with `test/golden.json`. The record depends on the machine's fonts; after an intentional drawing change run `MK_GOLDEN=write npm test`.
+**Tests.** `cd skills/motion-craft/scripts && npm test` runs the unit tests and a visual regression test that compares a hash of the SVG at 233 moments across the examples with `test/golden.json`. The record depends on the machine's fonts; after an intentional drawing change run `MK_GOLDEN=write npm test`.
 
 ---
 
@@ -567,14 +573,14 @@ The engine is also a library: `import { run, timingOf } from "./scripts/engine/i
 ```text
 skills/motion-craft/
   SKILL.md                 workflow, commands, hard rules
-  references/              scene reference, motion and style, audio, mathematics, styles, delivery
+  references/              scene reference, storytelling, motion and style, audio, mathematics, styles, delivery
   scripts/
     motion.mjs             the CLI
     sync.mjs               copy the engine into another project and check the copy
     engine/                runtime.js, elements.js, explain.js and fx.js (drawing, in the browser), core.mjs (capture and encode),
                            timing.mjs, audio.mjs, themes.mjs, preview.js
     test/                  unit tests and visual regression
-  examples/                twenty-one scenes with their images and a music loop
+  examples/                thirty-two scenes with their images and a music loop
 assets/                    images in this README, all rendered by the engine (sh assets/build.sh)
 docs/                      Codex and Gemini CLI setup
 .claude-plugin/ .codex-plugin/ .agents/ gemini-extension.json   plugin manifests

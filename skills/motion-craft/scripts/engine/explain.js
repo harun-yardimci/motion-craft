@@ -1,7 +1,7 @@
 // Explainer elements (2.6): how-it-works diagrams and developer content. Loaded after elements.js (whose helpers it uses) and
 // before fx.js (whose scene check must already see these types). A scene that uses none of them draws exactly as before.
 (() => {
-  const MK = window.MK, { el, val, C, W, H, draw, mix } = MK, { id, shadow, textW, arrive, tnode, clamp, lerp, K, DISPLAY, E } = MK.story;
+  const MK = window.MK, { el, val, C, W, H, draw, mix } = MK, { id, shadow, textW, arrive, tnode, clamp, lerp, rnd, K, DISPLAY, E } = MK.story;
 
   // ── Flow diagram ──────────────────────────────────────────────────────────────────────────
   // flow: boxes joined by lines that draw themselves, with packets that travel along them. { nodes: [{ id, label, sub, icon, x, y,
@@ -554,6 +554,80 @@
     }
   };
 
+  // ── Stream: things that move between places, with counts tied to them ──────────────────────
+  // stream: { places: [{ id, x, y (centre), w, h, label, labelAt: top/bottom, layout: grid/pile/stack/in, start,
+  // color, box, count }], moves: [{ at, from,
+  // to, n, dur, copy }], item: file/card/mail/coin/dot or { src }, itemSize, each, itemColor, arc, size, prefix, suffix, decimals }.
+  // Every place's number is the things lying in it at that moment (× each), so the number on screen always matches the picture.
+  const STREAM_ITEMS = ["file", "card", "mail", "coin", "dot"], STREAM_LAYOUTS = ["grid", "pile", "stack", "in"], ITEM_H = { file: 1.28, card: 0.64, mail: 0.7, coin: 1, dot: 1 };
+  // The route of every thing, worked out once: the legs it travels, and the slot it takes in each place (last in, first out).
+  function streamPlan(o) {
+    const at = {}, cap = {}, items = [], P = {};
+    for (const p of o.places) { P[p.id] = p; at[p.id] = []; for (let i = 0; i < (p.start ?? 0); i++) { const it = { home: p.id, slot: i, legs: [] }; items.push(it); at[p.id].push(it); } cap[p.id] = at[p.id].length; }
+    (o.moves ?? []).map((m, i) => ({ ...m, i })).sort((a, b) => a.at - b.at || a.i - b.i).forEach((m) => {
+      const src = at[m.from], n = m.n ?? src.length, dur = m.dur ?? 1.2, fly = Math.min(m.fly ?? Math.min(0.7, dur * 0.55), dur), here = src.length;
+      if (n > here) throw new Error(`stream: the move at ${(+m.at).toFixed(2)} takes ${n} from "${m.from}", which holds ${here}`);
+      const group = m.copy ? src.slice(here - n).reverse() : src.splice(here - n, n).reverse();
+      group.forEach((g0, i) => {
+        const slot = here - 1 - i, ready = g0.legs.length ? g0.legs[g0.legs.length - 1].t1 : -1e9, t0 = Math.max(m.at + (n > 1 ? ((dur - fly) * i) / (n - 1) : 0), ready);
+        const it = m.copy ? { legs: [], born: t0 } : g0; if (m.copy) items.push(it);
+        it.legs.push({ t0, t1: t0 + fly, a: m.from, as: slot, b: m.to, bs: at[m.to].length }); at[m.to].push(it);
+      });
+      cap[m.to] = Math.max(cap[m.to], at[m.to].length);
+    });
+    return { P, cap, items };
+  }
+  draw.stream = (o, t, g) => {
+    const { P, cap, items } = (o.__stream ??= streamPlan(o)), kind = typeof o.item === "string" ? o.item : "file", img = o.item?.img ? window.MK_IMAGES[o.item.img] : null;
+    const iw = o.itemSize ?? 46 * K, ih = iw * (img ? o.item.ratio ?? 1 : ITEM_H[kind]), size = o.size ?? 26 * K, ink = o.color ?? C.ink, soft = o.soft ?? C.soft, accent = o.accent ?? C.accent ?? C.teal, fmt = fmtOf(o);
+    const pw = (p) => p.w ?? 320 * K, ph = (p) => p.h ?? 200 * K;
+    // Where slot i of a place is: [x, y, angle].
+    const spot = (name, i) => {
+      const p = P[name], x = val(p.x, t), y = val(p.y, t), w = pw(p) - iw * 0.5, h = ph(p) - iw * 0.5, n = Math.max(1, cap[name]), lay = p.layout ?? "grid", s = p.__i;
+      if (lay === "in") return [x, y, 0];
+      if (lay === "stack") return [x + (rnd(i, 3 + s) - 0.5) * iw * 0.12, y + h / 2 - ih / 2 - i * Math.min(ih * 0.2, Math.max(0, h - ih) / n), (rnd(i, 5 + s) - 0.5) * 5];
+      if (lay === "pile") { const u = rnd(i, 7 + s) + rnd(i, 11 + s) - 1; return [x + (u * Math.max(0, w - iw)) / 2, y + h / 2 - ih / 2 - (i / n) * Math.max(0, h - ih) * (1 - 0.65 * Math.abs(u)), (rnd(i, 13 + s) - 0.5) * 50]; }
+      const cols = Math.min(n, p.cols ?? Math.max(1, Math.floor((w + iw * 0.18) / (iw * 1.18)))), rows = Math.ceil(n / cols), dx = cols > 1 ? Math.min(iw * 1.18, (w - iw) / (cols - 1)) : 0, dy = rows > 1 ? Math.min(ih * 1.22, Math.max(0, h - ih) / (rows - 1)) : 0;
+      return [x + ((i % cols) - (cols - 1) / 2) * dx, y + (Math.floor(i / cols) - (rows - 1) / 2) * dy, 0];
+    };
+    const thing = (x, y, rot, k, op) => {
+      const G = el("g", { transform: `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${rot.toFixed(2)}) scale(${k.toFixed(4)})`, opacity: op < 1 ? op.toFixed(3) : null }, g), l = -iw / 2, u = -ih / 2, fill = o.itemColor ?? (kind === "coin" ? C.yellow : kind === "dot" ? accent : mix(C.paper ?? "#FFFFFF", "#FFFFFF", 0.82)), line = mix(fill, "#1B2233", 0.45), lw = Math.max(1, iw * 0.035);
+      if (img) return el("image", { href: img, x: l, y: u, width: iw, height: ih, preserveAspectRatio: "xMidYMid slice" }, G);
+      if (kind === "dot") return el("circle", { r: iw / 2, fill }, G);
+      if (kind === "coin") { el("circle", { r: iw / 2, fill, stroke: line, "stroke-width": lw }, G); return el("circle", { r: iw * 0.34, fill: "none", stroke: line, "stroke-width": lw }, G); }
+      if (kind === "file") {
+        const c = iw * 0.28; el("path", { d: `M${l},${u} H${-l - c} L${-l},${u + c} V${-u} H${l} Z`, fill, stroke: line, "stroke-width": lw, "stroke-linejoin": "round" }, G);
+        return el("path", { d: `M${-l - c},${u} V${u + c} H${-l} ${[0.48, 0.64, 0.8].map((q) => `M${l * 0.64},${u + ih * q} H${-l * 0.6}`).join(" ")}`, fill: "none", stroke: line, "stroke-width": lw }, G);
+      }
+      el("rect", { x: l, y: u, width: iw, height: ih, rx: iw * 0.08, fill, stroke: line, "stroke-width": lw }, G);
+      el("path", { d: kind === "mail" ? `M${l},${u + ih * 0.08} L0,${ih * 0.12} L${-l},${u + ih * 0.08}` : `M${l * 0.7},${-ih * 0.14} H${iw * 0.1} M${l * 0.7},${ih * 0.16} H${iw * 0.32}`, fill: "none", stroke: line, "stroke-width": lw, "stroke-linejoin": "round" }, G);
+    };
+    const rest = {}, air = []; for (const name in P) rest[name] = [];
+    for (const it of items) {
+      let leg = null; for (const L of it.legs) if (t >= L.t0) leg = L;
+      if (!leg) { if (it.born === undefined) rest[it.home].push(it.slot); } else if (t >= leg.t1) rest[leg.b].push(leg.bs); else air.push(leg);
+    }
+    for (const name in P) {
+      const p = P[name], x = val(p.x, t), y = val(p.y, t), w = pw(p), h = ph(p), col = p.color !== undefined ? val(p.color, t) : null, n = rest[name].length;
+      if (p.box !== false) el("rect", { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: size * 0.6, fill: col ?? C.paper ?? "#FFFFFF", "fill-opacity": col ? 0.1 : 0.45, stroke: col ?? C.grid, "stroke-width": Math.max(2, size * 0.07) }, g);
+      const label = p.label !== undefined ? String(val(p.label, t)) : "", big = size * 1.75, by = p.labelAt === "bottom" ? y + h / 2 + big * 0.95 : y - h / 2 - size * 0.55, grp = (p.__grp ??= id("mksm")); let tx = x - w / 2;
+      if (p.count !== false) {
+        const at = { "font-size": big, "font-weight": 800, "font-family": o.font };
+        tnode({ ...at, x: tx, y: by, fill: col ?? (n ? ink : soft), style: "font-feature-settings:'tnum'", "data-grp": grp }, fmt(n * (o.each ?? 1)), g);
+        tx += (p.__cw ??= textW(g, fmt(cap[name] * (o.each ?? 1)), at)) + size * 0.45;
+      }
+      if (label) tnode({ x: tx, y: by, "font-size": size, "font-weight": 700, fill: p.count === false ? ink : soft, "data-grp": grp }, label, g);
+      if ((p.layout ?? "grid") !== "in") for (const i of rest[name].sort((a, b) => a - b)) { const [sx, sy, r] = spot(name, i); thing(sx, sy, r, 1, 1); }
+    }
+    // In the air: a lifted curve, a turn on the way, and (into or out of an "in" place) growing or shrinking at the mouth.
+    for (const L of air.sort((a, b) => a.t0 - b.t0)) {
+      const u = (t - L.t0) / (L.t1 - L.t0), q = E.inOutCubic(clamp(u)), a = spot(L.a, L.as), b = spot(L.b, L.bs), d = Math.hypot(b[0] - a[0], b[1] - a[1]), j = L.as * 3 + L.bs, s = Math.sin(Math.PI * q);
+      const c = [(a[0] + b[0]) / 2 + (rnd(j, 21) - 0.5) * d * 0.35, (a[1] + b[1]) / 2 - d * (o.arc ?? 0.22)], [x, y] = qb(a, c, b, q);
+      const m = Math.min(P[L.a].layout === "in" ? clamp(q / 0.25) : 1, P[L.b].layout === "in" ? clamp((1 - q) / 0.25) : 1);
+      thing(x, y, lerp(a[2], b[2], q) + s * (rnd(j, 23) - 0.5) * 70, (1 + 0.12 * s) * (0.25 + 0.75 * m), clamp(m * 2));
+    }
+  };
+
   // ── Scene check ───────────────────────────────────────────────────────────────────────────
   for (const o of window.MK_SCENE) {
     if (o.type === "flow") {
@@ -569,6 +643,25 @@
     if (o.type === "explode") {
       if (!Array.isArray(o.layers) || !o.layers.length) throw new Error("explode: give layers: [{ region: [x, y, w, h], label }, …]");
       for (const L of o.layers) if (L.region && !(L.region.length === 4 && L.region.every((v) => v >= 0 && v <= 1))) throw new Error(`explode: region ${JSON.stringify(L.region)} must be four numbers from 0 to 1`);
+    }
+    if (o.type === "stream") {
+      if (!Array.isArray(o.places) || !o.places.length) throw new Error("stream: give places: [{ id, x, y, w, h, start }, …]");
+      const ids = new Set();
+      o.places.forEach((p, i) => {
+        p.id ??= `p${i}`; p.__i = i * 17; if (ids.has(p.id)) throw new Error(`stream: two places are called "${p.id}"`); ids.add(p.id);
+        if (p.x === undefined || p.y === undefined) throw new Error(`stream: place "${p.id}" needs x and y`);
+        if (p.layout && !STREAM_LAYOUTS.includes(p.layout)) throw new Error(`stream: unknown layout "${p.layout}" (${STREAM_LAYOUTS.join(", ")})`);
+        if (p.labelAt && !["top", "bottom"].includes(p.labelAt)) throw new Error(`stream: place "${p.id}": labelAt is "top" or "bottom"`);
+        if (p.start !== undefined && !(Number.isInteger(p.start) && p.start >= 0)) throw new Error(`stream: place "${p.id}": start must be a whole number`);
+      });
+      for (const m of o.moves ?? []) {
+        for (const end of [m.from, m.to]) if (!ids.has(end)) throw new Error(`stream: a move refers to an unknown place "${end}"`);
+        if (!Number.isFinite(m.at)) throw new Error("stream: each move needs at");
+        if (m.n !== undefined && !(Number.isInteger(m.n) && m.n > 0)) throw new Error("stream: a move's n must be a whole number above 0");
+      }
+      if (typeof o.item === "string" && !STREAM_ITEMS.includes(o.item)) throw new Error(`stream: unknown item "${o.item}" (${STREAM_ITEMS.join(", ")})`);
+      const total = (o.__stream = streamPlan(o)).items.length;
+      if (total > 300) throw new Error(`stream: ${total} things is too many to draw (300 at most); let each one stand for more with each: 10`);
     }
     if (o.type === "swap") {
       if (o.text === undefined) throw new Error('swap: give text: [[t, "fast"], [t2, "simple"], …]');

@@ -38,6 +38,7 @@ sheet electricity-mix 3,6.5,12.5,18
 sheet exploded-screen 1,3.2,8,14.5
 sheet word-swap 1.5,2.05,2.2,5
 sheet mascot-kinds 0.6,2.4,3.9,5.8
+sheet inbox-doormat 0.6,5.2,12.6,17.4
 
 # The made-up product page used by screen-tour.mjs (kept in git; uncomment to rebuild from assets/src/site.html).
 # node --input-type=module -e "import { launchBrowser } from '$ROOT/skills/motion-craft/scripts/engine/tools.mjs'; import { pathToFileURL } from 'node:url'; const b = await launchBrowser(), p = await b.newPage({ viewport: { width: 1440, height: 900 } }); await p.goto(pathToFileURL('$A/src/site.html').href); await p.screenshot({ path: '$EX/img/site.png', fullPage: true }); await b.close();"
