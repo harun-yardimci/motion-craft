@@ -193,3 +193,45 @@ test("stream: things travel and settle, come back to where they were; bad moves 
   await assert.rejects(sig(st([{ ...there, to: "c" }]), [1]), /stream: a move refers to an unknown place "c"/);
   await assert.rejects(sig(st([], { item: "fish" }), [1]), /stream: unknown item "fish"/);
 });
+
+test("gates: the crowd is sorted exactly, the result holds still; impossible numbers fail", { timeout: 120000 }, async (t) => {
+  const g = (extra) => [{ type: "gates", show: [0, 1e9], ...extra }], items = [{ text: "a" }, { text: "b", out: 0 }, { text: "c", out: 1 }], two = [{ label: "one", at: 1.5 }, { label: "two", at: 3 }];
+  const s = await sig(g({ items, gates: two }), [1.2, 2, 4.6, 4.7]); if (!s) return t.skip("Chrome not available");
+  assert.notEqual(s["1.2"], s["2"], "the first gate sorts");
+  assert.equal(s["4.6"], s["4.7"], "settled");
+  const other = await sig(g({ items: [{ text: "a" }, { text: "b" }, { text: "c", out: 1 }], gates: two }), [4.6]);
+  assert.notEqual(other["4.6"], s["4.6"], "one more gets through");
+  await assert.rejects(sig(g({ total: 10, gates: [{ label: "x", left: 4 }, { label: "y", left: 6 }] }), [1]), /gates: gate 2 \("y"\) needs left: a whole number from 0 to 4/);
+  await assert.rejects(sig(g({ gates: [{ label: "x", left: 4 }] }), [1]), /gates: give total/);
+  await assert.rejects(sig(g({ items: [{ text: "a", out: 2 }], gates: two }), [1]), /out must be the index of a gate \(0 to 1\)/);
+  await assert.rejects(sig(g({ items, gates: [{ at: 3 }, { at: 2 }] }), [1]), /gates: gate 2 must come after gate 1/);
+});
+
+test("xray: the inside appears at its time and goes at close; a missing picture or unknown fx fails", { timeout: 120000 }, async (t) => {
+  const x = (extra) => [{ type: "xray", src: "img/venus-clouds.jpg", inside: "img/venus-radar.jpg", x: 300, y: 60, w: 600, h: 600, at: 1, dur: 1, show: [0, 1e9], ...extra }];
+  const s = await sig(x({ close: 3 }), [0.6, 1.5, 2.5, 4.5]); if (!s) return t.skip("Chrome not available");
+  assert.notEqual(s["0.6"], s["1.5"], "scanning");
+  assert.notEqual(s["1.5"], s["2.5"], "open");
+  assert.equal(s["0.6"], s["4.5"], "closed again, exactly as before");
+  for (const fx of ["lens", "fade"]) assert.notEqual((await sig(x({ fx }), [1.5]))["1.5"], s["1.5"], fx);
+  await assert.rejects(sig(x({ fx: "melt" }), [1]), /xray: unknown fx "melt"/);
+  await assert.rejects(sig(x({ inside: undefined }), [1]), /xray: give src/);
+});
+
+test("marks: a phrase is marked at its time and only then; an unknown phrase fails", { timeout: 120000 }, async (t) => {
+  const code = (marks) => [{ type: "code", code: "let a = 1;\nlet b = 2;", show: [0, 1e9], marks }], term = (marks) => [{ type: "terminal", lines: [{ at: 0.2, out: ["all good", "one refused"] }], cursor: false, show: [0, 1e9], marks }];
+  for (const [make, text] of [[code, "b = 2"], [term, "refused"]]) {
+    const plain = await sig(make(undefined), [1, 2.5]); if (!plain) return t.skip("Chrome not available");
+    const m = await sig(make([{ text, at: 1.5, color: "red" }]), [1, 2.5]);
+    assert.equal(m["1"], plain["1"], "nothing before its time");
+    assert.notEqual(m["2.5"], plain["2.5"], "marked");
+    await assert.rejects(sig(make([{ text: "nowhere" }]), [1]), /marks: no line contains "nowhere"/);
+  }
+});
+
+test("cta: a comment is typed and sent; without one the close draws as before", { timeout: 120000 }, async (t) => {
+  const c = (extra) => [{ type: "cta", brand: "Which one?", at: 0.2, show: [0, 1e9], ...extra }];
+  const s = await sig(c({ comment: "97", commentAt: 1.5 }), [1.3, 1.65, 2.9]); if (!s) return t.skip("Chrome not available");
+  assert.equal(new Set(Object.values(s)).size, 3, "waiting, typing, sent");
+  assert.notEqual((await sig(c({}), [2.9]))["2.9"], s["2.9"]);
+});

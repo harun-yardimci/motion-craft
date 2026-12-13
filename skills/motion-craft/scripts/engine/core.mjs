@@ -111,6 +111,8 @@ for (const o of scene) if (["photo", "frame", "disc", "screen"].includes(o.type)
 for (const o of scene) if (o.type === "explode") for (const L of o.layers ?? []) { const src = L.src ?? o.src; if (!src) continue; const file = asset(o, src, "explode layer src"); images[file] ??= `data:${mimeOf(file)};base64,${readFileSync(file).toString("base64")}`; L.img = file; }
 // stream: a picture used as the travelling item is embedded too.
 for (const o of scene) if (o.type === "stream" && o.item?.src) { const file = asset(o, o.item.src, "stream item.src"); images[file] ??= `data:${mimeOf(file)};base64,${readFileSync(file).toString("base64")}`; o.item.img = file; }
+// xray: the outside and the inside picture.
+for (const o of scene) if (o.type === "xray") for (const [src, key] of [[o.src, "outImg"], [o.inside, "inImg"]]) { if (!src) continue; const file = asset(o, src, "xray picture"); images[file] ??= `data:${mimeOf(file)};base64,${readFileSync(file).toString("base64")}`; o[key] = file; }
 // The depth map file (depth: { src }) is embedded too.
 for (const o of scene) if (o.depth?.src) { const file = asset(o, o.depth.src, "depth.src"); images[file] ??= `data:${mimeOf(file)};base64,${readFileSync(file).toString("base64")}`; o.depth.img = file; }
 // An image used as a drawing tool (pen: { src }) is embedded too.
@@ -222,8 +224,8 @@ await page.evaluate(async () => {
   window.__mkVid = {};
   for (const [k, v] of Object.entries(window.MK_VIDEOS ?? {})) window.__mkVid[k] = await Promise.all(v.frames.map(async (src) => { const i = new Image(); i.src = src; await i.decode(); return i; }));
   await Promise.all(Object.entries(window.MK_IMAGES).map(async ([k, href]) => { const i = new Image(); i.src = href; await i.decode(); dims[k] = [i.naturalWidth, i.naturalHeight]; }));
-  for (const o of window.MK_SCENE) { if (o.img) o.size = dims[o.img]; if (o.pen?.img) o.pen.natural = dims[o.pen.img]; }
-  for (const o of window.MK_SCENE) if (o.img) { window.renderAt(((o.show?.[0] ?? 0) + Math.min(o.show?.[1] ?? 1e9, (o.show?.[0] ?? 0) + 2)) / 2); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); }
+  for (const o of window.MK_SCENE) { if (o.img) o.size = dims[o.img]; if (o.pen?.img) o.pen.natural = dims[o.pen.img]; if (o.outImg) o.outDim = dims[o.outImg]; if (o.inImg) o.inDim = dims[o.inImg]; }
+  for (const o of window.MK_SCENE) if (o.img || o.outImg) { window.renderAt(((o.show?.[0] ?? 0) + Math.min(o.show?.[1] ?? 1e9, (o.show?.[0] ?? 0) + 2)) / 2); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); }
   await new Promise((r) => setTimeout(r, 600));
 });
 return page;

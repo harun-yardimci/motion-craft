@@ -212,6 +212,20 @@
     for (let i = 0, j = 0; i < n && j < m;) { if (a[i].text === b[j].text) { pa[i] = j; pb[j] = i; i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; }
     return { pa, pb };
   }
+  // marks (code and terminal): a colored band behind one phrase of a line. [{ text, at, color: red/green/yellow/blue or a CSS color,
+  // line (1-based; default every line that has it), out (when it leaves) }]. Opens from the left.
+  const MARK_COLORS = { red: "#FF5C5C", green: "#3DCB83", yellow: "#FFC23D", blue: "#4DA3FF" };
+  function bandsOn(list, text, ln, t, since, px, cy, cw, size, parent, k = 1) {
+    for (const m of list ?? []) {
+      if (m.line !== undefined && m.line !== ln + 1) continue;
+      const q = E.inOutCubic(clamp((t - Math.max(m.at ?? since, since)) / 0.3)), op = (m.out !== undefined ? 1 - clamp((t - m.out) / 0.25) : 1) * k; if (q <= 0 || op <= 0) continue;
+      for (let i = text.indexOf(m.text); i >= 0; i = text.indexOf(m.text, i + m.text.length)) {
+        const c = MARK_COLORS[m.color ?? "yellow"] ?? m.color, w = (m.text.length * cw + size * 0.2) * q, x = px + i * cw - size * 0.1;
+        el("rect", { x, y: cy - size * 0.68, width: w, height: size * 1.36, rx: size * 0.14, fill: c, "fill-opacity": (0.3 * op).toFixed(3) }, parent);
+        el("rect", { x, y: cy + size * 0.56, width: w, height: size * 0.12, fill: c, "fill-opacity": op.toFixed(3) }, parent);
+      }
+    }
+  }
   // The title bar of a code or terminal window: three dots and a centred title.
   function chromeBar(box, x, y, w, bar, size, P, title, font) {
     const r = size * 0.6;
@@ -251,6 +265,8 @@
     const cps = o.typing === true ? 40 : o.typing, typed = cps && k === 0 ? Math.max(0, (t - vers[0][0]) * cps) : Infinity;
     const g2 = el("g", { "font-size": size, "font-family": font, "font-weight": 500, style: MONO_STYLE }, inner);
     const src0 = String(vers[k][1]).replace(/\t/g, "  ").split("\n"), off = src0.reduce((a, l, i) => (a.push((a[i - 1] ?? 0) + (i ? src0[i - 1].length + 1 : 0)), a), []);
+    // Marked phrases belong to a version: they wait until it has settled (or, while typing, until their line is written).
+    if (o.marks) src0.forEach((l, i) => { if (p >= 1 && typed >= off[i] + l.length) bandsOn(o.marks, l, i, t, k > 0 ? vers[k][0] + dur : typed < Infinity ? vers[0][0] + (off[i] + l.length) / cps : t0, tx, ty + i * lh + lh / 2, cw, size, g2); });
     if (gut) {
       // While typing, a line number appears with its line.
       const nl = typed < Infinity ? off.filter((o2) => o2 <= typed).length : Math.max(Q.lines[k], k > 0 && p < 1 ? Q.lines[k - 1] : 0);
@@ -324,6 +340,7 @@
     let cursor = null;
     shown.forEach((r, i) => {
       const op = E.outCubic(clamp((t - r.t) / 0.12));
+      if (o.marks && y0 + i * lh + size * 0.6 >= top) { const said = r.kind === "spin" ? r.done : r.text, from = r.kind === "out" ? r.t + 0.1 : r.t1; if (t >= from) bandsOn(o.marks, said, i, t, from, x0 + (r.kind === "cmd" ? prompt.length * cw : 0), y0 + i * lh, cw, size, inner); }
       if (r.kind === "cmd") { const n = Math.min(r.text.length, Math.floor((t - r.t) * r.cps)), cx = line(i, [[prompt, P.prompt], [r.text.slice(0, n), P.plain]]); if (t < r.t1 + 0.3) cursor = [cx, i]; }
       else if (r.kind === "spin") { const doneNow = t >= r.t1; line(i, doneNow ? [[r.done, P.ok]] : [[SPIN[Math.floor((t - r.t) * 12) % SPIN.length] + " ", P.prompt], [r.text, P.out]]); }
       else { const s0 = String(r.text).trim(), c = r.color ?? (/^(✓|✔|done|success|pass\b)/i.test(s0) ? P.ok : /^(✗|✖|error|err!|fail)/i.test(s0) ? P.err : /^(warn|⚠)/i.test(s0) ? P.warn : P.out); line(i, [[r.text, c, op]]); }
@@ -628,6 +645,125 @@
     }
   };
 
+  // ── Gates: a crowd that is tested, gate by gate ───────────────────────────────────────────
+  // gates: things fall through a row of tests; the ones that fail turn red and drop to the sides, the rest land in the tray.
+  // { x, y (top left), w, h, total, label, gates: [{ label, left, at }] (left = how many are still in after this gate), or
+  // items: [{ text, out }] (out = index of the gate that stops it; none = passes) instead of total and left, passLabel, things (most
+  // things drawn, default 80), itemSize, at, step, spread, size, color, good, bad, fill, prefix, suffix }.
+  function gatesPlan(o) {
+    const n = o.gates.length, own = o.items?.length, N = own || o.total, D = own ? N : Math.min(N, o.things ?? 80);
+    const left = own ? o.gates.map((_, i) => o.items.filter((x) => x.out === undefined || x.out > i).length) : o.gates.map((q) => q.left);
+    // With totals only, the things drawn are a sample: each gate stops the same share of them as of the real number.
+    const order = Array.from({ length: D }, (_, j) => j).sort((a, b) => rnd(a, 31) - rnd(b, 31)), keep = left.map((v) => (v ? Math.max(1, Math.round((D * v) / N)) : 0)), rank = []; order.forEach((j, r) => { rank[j] = r; });
+    const T = Array.from({ length: D }, (_, j) => { const out = own ? o.items[j].out ?? n : keep.findIndex((k) => rank[j] >= k); return { j, text: own ? o.items[j].text : undefined, out: out < 0 ? n : out, spots: [] }; });
+    const at = o.at ?? (o.show?.[0] ?? 0) + 0.3, step = o.step ?? 1.3, times = []; o.gates.forEach((q, i) => times.push(q.at ?? (i ? times[i - 1] + step : at + 1.3)));
+    // Rank at every stage, in order, and the place in the heap (left or right) for the ones that fall out.
+    const sizes = []; for (let i = 0; i <= n; i++) { const inn = T.filter((q) => q.out >= i); inn.forEach((q, r) => { q.spots[i] = r; }); sizes.push(inn.length); }
+    return { n, N, D, T, left, times, at, sizes, spread: o.spread ?? 0.6, heap: [0, 0] };
+  }
+  draw.gates = (o, t, g) => {
+    const Q = (o.__gates ??= gatesPlan(o)), { n, N, D, T, left, times, sizes, spread } = Q, size = o.size ?? 24 * K, x = o.x ?? W * 0.08, y = o.y ?? H * 0.14, w = o.w ?? W * 0.84, h = o.h ?? H * 0.72;
+    const ink = o.color ?? C.ink, soft = o.soft ?? C.soft, good = o.good ?? C.green, bad = o.bad ?? C.red, fill = o.fill ?? C.paper ?? "#FFFFFF", fmt = fmtOf(o), grp = (o.__grp ??= id("mkgt"));
+    const cx = x + w / 2, iw = w * 0.7, sw = (w - iw) / 2, head = size * 2.6, foot = size * 2.6, gap = (h - head - foot) / (n + 1.9), first = gap * 1.9, floor = y + h, lineY = (i) => y + head + first + gap * i;   // the first space is taller: the whole crowd waits there
+    // The size of one thing: as large as asked, or smaller so the whole crowd fits above the first gate.
+    if (!Q.s) { let s = o.itemSize ?? 42 * K; const room = first - size * 1.1; while (s > 4 && Math.floor(iw / (s * 1.14)) * Math.floor(Math.max(0, room) / (s * 1.14)) < D) s *= 0.96; Q.s = s; }
+    const s = Q.s, p1 = s * 1.14, cols = Math.max(1, Math.floor(iw / p1)), hc = Math.max(1, Math.floor((sw * 0.92) / (s * 1.02)));
+    const spot = (i, r) => { const m = sizes[i], rows = Math.ceil(m / cols), row = Math.floor(r / cols), inRow = row === rows - 1 ? m - row * cols : cols, base = i < n ? lineY(i) - size * 0.85 : floor - size * 0.5; return [cx + ((r % cols) - (inRow - 1) / 2) * p1, base - s / 2 - (rows - 1 - row) * p1]; };
+    if (!Q.heaped) {
+      // Heap places are given in the order the things fall, on the side they are nearer to.
+      const outs = T.filter((q) => q.out < n).sort((a, b) => a.out - b.out || a.j - b.j), c = [0, 0];
+      for (const q of outs) { const side = spot(q.out, q.spots[q.out])[0] < cx ? 0 : 1; q.side = side; q.slot = c[side]++; }
+      const rows = Math.ceil(Math.max(...c) / hc) || 1; Q.hy = Math.min(s * 0.86, (h - head - s) / rows); Q.heaped = true;
+    }
+    const heap = (q) => [(q.side ? x + w - sw * 0.5 : x + sw * 0.5) + ((q.slot % hc) - (hc - 1) / 2) * s * 1.02 + (rnd(q.j, 41) - 0.5) * s * 0.2, floor - s / 2 - Math.floor(q.slot / hc) * Q.hy];
+    const lag = (q, i) => (sizes[i] > 1 ? (q.spots[i] / (sizes[i] - 1)) * spread : 0), FLY = 0.55;
+    const come = (q) => Q.at + lag(q, 0), leave = (q, i) => times[i] + lag(q, i);
+    // Lines and tray first, the things on them, the labels on top.
+    const enter = E.outCubic(clamp((t - (o.show?.[0] ?? 0)) / 0.5)), through = left.map((v, i) => { const ok = T.filter((q) => q.out > i); return ok.length ? Math.round((v * ok.filter((q) => t >= leave(q, i) + FLY * 0.5).length) / ok.length) : 0; });
+    const tray = lineY(n - 1) + size * 1.1, done = t >= times[n - 1] + spread + FLY;
+    el("rect", { x: cx - iw / 2, y: tray, width: iw, height: floor - tray, rx: size * 0.5, fill: good, "fill-opacity": 0.1, stroke: through[n - 1] || done ? good : soft, "stroke-opacity": through[n - 1] || done ? 1 : 0.4, "stroke-width": Math.max(2, size * 0.08), opacity: enter.toFixed(3) }, g);
+    for (let i = 0; i < n; i++) { const on = t >= times[i] - 0.1 && t < times[i] + spread + FLY; el("line", { x1: cx - (iw / 2) * enter, x2: cx + (iw / 2) * enter, y1: lineY(i), y2: lineY(i), stroke: on ? ink : soft, "stroke-opacity": on ? 1 : 0.45, "stroke-width": size * (on ? 0.14 : 0.09), "stroke-linecap": "round" }, g); }
+    const thing = (q, px, py, rot, state, op) => {
+      const G = el("g", { transform: `translate(${px.toFixed(2)} ${py.toFixed(2)}) rotate(${rot.toFixed(2)})`, opacity: op < 1 ? op.toFixed(3) : null }, g), c = state === "bad" ? bad : state === "good" ? good : soft;
+      el("rect", { x: -s / 2, y: -s / 2, width: s, height: s, rx: s * 0.2, fill: state ? mix(c, fill, 0.68) : fill, stroke: c, "stroke-width": Math.max(1.5, s * 0.05), "stroke-opacity": state ? 1 : 0.7 }, G);
+      if (q.text !== undefined) tnode({ x: 0, y: s * 0.03, "font-size": s * (String(q.text).length > 2 ? 0.4 : 0.5), "font-weight": 800, fill: ink, "text-anchor": "middle", "dominant-baseline": "central", "data-grp": grp }, String(q.text), G);
+    };
+    const crowd = []; for (const q of T) if (t >= come(q)) { let i = 0; while (i < n && t >= leave(q, i)) { if (q.out === i) break; i++; } crowd.push([q, i]); }
+    for (const [q, i] of crowd) {
+      const to = spot(i, q.spots[i]);
+      if (i < n && q.out === i && t >= leave(q, i)) {   // stopped: a small hop, out to the side, down onto the heap
+        const u = clamp((t - leave(q, i)) / 0.8), b = heap(q), lift = Math.sin(Math.PI * Math.min(1, u * 2)) * s * 0.5;
+        thing(q, lerp(to[0], b[0], E.outCubic(u)), lerp(to[1], b[1], u * u) - lift, (rnd(q.j, 43) - 0.5) * 60 * E.outCubic(u), "bad", u < 1 ? 1 : 0.75);
+      } else {
+        const u = clamp((t - (i ? leave(q, i - 1) : come(q))) / FLY), a = i ? spot(i - 1, q.spots[i - 1]) : [to[0], Math.min(to[1], y + head + s * 0.6)];
+        thing(q, lerp(a[0], to[0], E.inOutCubic(u)), lerp(a[1], to[1], E.inCubic(u)), 0, i === n ? "good" : null, i ? 1 : clamp(u * 3));
+      }
+    }
+    // Header: how many there are.
+    const inN = Math.round((N * crowd.length) / D), bigA = { "font-size": size * 1.9, "font-weight": 800 }, word = (cxx, yy, num, label, col, op = 1) => {
+      const gapW = size * 0.45, nw = textW(g, fmt(num), bigA), lw = label ? textW(g, label, { "font-size": size, "font-weight": 700 }) + gapW : 0, x0 = cxx - (nw + lw) / 2;
+      tnode({ ...bigA, x: x0, y: yy, fill: col, "data-grp": grp, opacity: op < 1 ? op.toFixed(3) : null }, fmt(num), g);
+      if (label) tnode({ x: x0 + nw + gapW, y: yy, "font-size": size, "font-weight": 700, fill: soft, "data-grp": grp, opacity: op < 1 ? op.toFixed(3) : null }, label, g);
+    };
+    word(cx, y + size * 1.7, inN, o.label !== undefined ? String(val(o.label, t)) : "", ink, enter);
+    word(cx, tray + size * 2.05, through[n - 1], o.passLabel !== undefined ? String(val(o.passLabel, t)) : "", through[n - 1] ? good : soft, enter);
+    // Each gate's plate: its name, and how many got through once it has been used.
+    o.gates.forEach((q, i) => {
+      const yy = lineY(i), used = t >= times[i], txt = String(val(q.label ?? `${i + 1}`, t)), A = { "font-size": size, "font-weight": 700 }, tw = textW(g, txt, A), nw = textW(g, fmt(left[i]), { ...A, "font-weight": 800 }) + size * 0.6, pw = tw + size * 1.4 + nw;
+      const pg = el("g", { opacity: enter.toFixed(3) }, g), on = used && t < times[i] + spread + FLY;
+      el("rect", { x: cx - pw / 2, y: yy - size * 0.8, width: pw, height: size * 1.6, rx: size * 0.8, fill: mix(fill, C.bg, 0.2), stroke: on ? ink : soft, "stroke-width": size * 0.07 }, pg);
+      tnode({ ...A, x: cx - pw / 2 + size * 0.7, y: yy, fill: ink, "dominant-baseline": "central", "data-grp": grp }, txt, pg);
+      tnode({ ...A, "font-weight": 800, x: cx + pw / 2 - size * 0.7, y: yy, fill: used ? good : soft, "text-anchor": "end", "dominant-baseline": "central", "data-grp": grp }, used ? fmt(through[i]) : "–", pg);
+    });
+  };
+
+  // ── X-ray: the inside behind the outside ──────────────────────────────────────────────────
+  // xray: two pictures of the same thing in the same place; the second shows through the first. { src (outside), inside, x, y (top
+  // left), w, h, rx, crop, insideCrop: [u, v, w, h] (the part of each picture to show, so the two line up), fx: scan/lens/fade, dir,
+  // at, dur, close, ghost (how much of the outside stays visible, 0–1), lens: [u, v] or [[t, [u, v]], …], r, marks: [{ u, v, text,
+  // at, side, lx, ly }], size, accent, credit }.
+  const XRAY_FX = ["scan", "lens", "fade"], DIRS = ["down", "up", "right", "left"];
+  draw.xray = (o, t, g) => {
+    const t0 = o.show?.[0] ?? 0, fx = o.fx ?? "scan", at = o.at ?? t0 + 1, dur = o.dur ?? (fx === "lens" ? 0.5 : 1.6), x = val(o.x ?? 0, t), y = val(o.y ?? 0, t), w = val(o.w ?? W, t), h = val(o.h ?? H, t), accent = o.accent ?? C.accent ?? C.teal, size = o.size ?? 24 * K, ghost = o.ghost ?? 0;
+    const p = E.inOutSine(clamp((t - at) / dur)) * (1 - (o.close !== undefined ? E.inOutSine(clamp((t - o.close) / dur)) : 0)), defs = el("defs", {}, g);
+    const bid = id("mkxb"); el("rect", { x, y, width: w, height: h, rx: o.rx ?? 0 }, el("clipPath", { id: bid }, defs));
+    const box = el("g", { "clip-path": `url(#${bid})` }, g);
+    // A picture whose crop region is centred in the box and covers it, without stretching.
+    const pic = (file, dim, crop, parent, op = 1) => {
+      const [u, v, cw, ch] = crop ?? [0, 0, 1, 1], [nw, nh] = dim ?? [w, h], k = Math.max(w / (cw * nw), h / (ch * nh));
+      el("image", { href: window.MK_IMAGES[file], x: x + w / 2 - (u + cw / 2) * nw * k, y: y + h / 2 - (v + ch / 2) * nh * k, width: nw * k, height: nh * k, preserveAspectRatio: "none", opacity: op < 1 ? op.toFixed(3) : null }, parent);
+    };
+    pic(o.outImg, o.outDim, o.crop, box);
+    const L = fx === "lens" ? (isKeysOf(o.lens) ? val(o.lens, t) : o.lens ?? [0.5, 0.5]) : null, R = (o.r ?? Math.min(w, h) * 0.24) * (fx === "lens" ? p : 1), lx = L ? x + L[0] * w : 0, ly = L ? y + L[1] * h : 0, dir = o.dir ?? "down";
+    if (p > 0.001) {
+      let parent = box;
+      if (fx !== "fade") {
+        const cid = id("mkxr"), cp = el("clipPath", { id: cid }, defs);
+        if (fx === "lens") el("circle", { cx: lx, cy: ly, r: R }, cp);
+        else el("rect", dir === "down" ? { x, y, width: w, height: h * p } : dir === "up" ? { x, y: y + h * (1 - p), width: w, height: h * p } : dir === "right" ? { x, y, width: w * p, height: h } : { x: x + w * (1 - p), y, width: w * p, height: h }, cp);
+        parent = el("g", { "clip-path": `url(#${cid})` }, box);
+      }
+      pic(o.inImg, o.inDim, o.insideCrop, parent, fx === "fade" ? p : 1);
+      if (ghost > 0) pic(o.outImg, o.outDim, o.crop, parent, ghost * (fx === "fade" ? p : 1));
+      if (fx === "scan" && p < 0.999) {   // the scanning line, with a glow that trails behind it
+        const hz = dir === "down" || dir === "up", pos = hz ? (dir === "down" ? y + h * p : y + h * (1 - p)) : dir === "right" ? x + w * p : x + w * (1 - p), back = dir === "down" || dir === "right" ? -1 : 1, band = (hz ? h : w) * 0.12, gid = id("mkxg"), gr = el("linearGradient", { id: gid, ...(hz ? { x1: 0, x2: 0, y1: back < 0 ? 1 : 0, y2: back < 0 ? 0 : 1 } : { y1: 0, y2: 0, x1: back < 0 ? 1 : 0, x2: back < 0 ? 0 : 1 }) }, defs);
+        el("stop", { offset: 0, "stop-color": accent, "stop-opacity": 0.45 }, gr); el("stop", { offset: 1, "stop-color": accent, "stop-opacity": 0 }, gr);
+        el("rect", hz ? { x, y: back < 0 ? pos - band : pos, width: w, height: band, fill: `url(#${gid})` } : { x: back < 0 ? pos - band : pos, y, width: band, height: h, fill: `url(#${gid})` }, box);
+        el("line", hz ? { x1: x, x2: x + w, y1: pos, y2: pos, stroke: accent, "stroke-width": 4 * K } : { x1: pos, x2: pos, y1: y, y2: y + h, stroke: accent, "stroke-width": 4 * K }, box);
+      }
+      if (fx === "lens") { el("circle", { cx: lx, cy: ly, r: R, fill: "none", stroke: "#FFFFFF", "stroke-width": 7 * K, filter: shadow(g, 6 * K, 10 * K, 0.4) }, g); el("circle", { cx: lx, cy: ly, r: Math.max(0, R - 5 * K), fill: "none", stroke: accent, "stroke-width": 2.5 * K }, g); }
+    }
+    // Call-outs on the inside: a dot, a line and a label beside the picture.
+    for (const m of o.marks ?? []) {
+      const q = E.outCubic(clamp((t - (m.at ?? at + dur)) / 0.45)) * (o.close !== undefined ? 1 - clamp((t - o.close) / 0.3) : 1); if (q <= 0) continue;
+      const mx = x + m.u * w, my = y + m.v * h, left = (m.side ?? (m.u < 0.5 ? "left" : "right")) === "left", ex = m.lx ?? (left ? x - size : x + w + size), ey = m.ly ?? my, grp = (m.__grp ??= id("mkxm"));
+      el("line", { x1: mx, y1: my, x2: lerp(mx, ex, q), y2: lerp(my, ey, q), stroke: accent, "stroke-width": 3 * K, "stroke-linecap": "round" }, g);
+      el("circle", { cx: mx, cy: my, r: 7 * K * q, fill: accent, stroke: "#FFFFFF", "stroke-width": 2.5 * K }, g);
+      tnode({ x: ex + (left ? -1 : 1) * size * 0.4, y: ey, "font-size": size, "font-weight": 700, fill: o.color ?? C.ink, "text-anchor": left ? "end" : "start", "dominant-baseline": "central", opacity: clamp((q - 0.5) * 2).toFixed(3), "data-grp": grp }, m.text, g);
+    }
+    if (o.credit) tnode({ x: W - 20, y: o.creditY ?? H - 16, "font-size": o.creditSize ?? 15, "font-weight": 500, fill: o.creditColor ?? C.ink, "fill-opacity": 0.85, "text-anchor": "end" }, o.credit, g);
+  };
+
   // ── Scene check ───────────────────────────────────────────────────────────────────────────
   for (const o of window.MK_SCENE) {
     if (o.type === "flow") {
@@ -643,6 +779,28 @@
     if (o.type === "explode") {
       if (!Array.isArray(o.layers) || !o.layers.length) throw new Error("explode: give layers: [{ region: [x, y, w, h], label }, …]");
       for (const L of o.layers) if (L.region && !(L.region.length === 4 && L.region.every((v) => v >= 0 && v <= 1))) throw new Error(`explode: region ${JSON.stringify(L.region)} must be four numbers from 0 to 1`);
+    }
+    if (o.type === "gates") {
+      if (!Array.isArray(o.gates) || !o.gates.length) throw new Error("gates: give gates: [{ label, left }, …]");
+      if (o.items) {
+        if (o.items.length > 160) throw new Error(`gates: ${o.items.length} items is too many to draw (160 at most); give total and left instead`);
+        for (const q of o.items) if (q.out !== undefined && !(Number.isInteger(q.out) && q.out >= 0 && q.out < o.gates.length)) throw new Error(`gates: item "${q.text}": out must be the index of a gate (0 to ${o.gates.length - 1})`);
+      } else {
+        if (!(Number.isInteger(o.total) && o.total > 0)) throw new Error("gates: give total (a whole number above 0), or items");
+        if (o.things !== undefined && !(Number.isInteger(o.things) && o.things > 0 && o.things <= 160)) throw new Error("gates: things must be a whole number from 1 to 160");
+        let prev = o.total; o.gates.forEach((q, i) => { if (!(Number.isInteger(q.left) && q.left >= 0 && q.left <= prev)) throw new Error(`gates: gate ${i + 1} ("${q.label}") needs left: a whole number from 0 to ${prev}`); prev = q.left; });
+      }
+      const tm = gatesPlan(o).times; for (let i = 1; i < tm.length; i++) if (!(tm[i] > tm[i - 1])) throw new Error(`gates: gate ${i + 1} must come after gate ${i}`);
+    }
+    if (o.type === "xray") {
+      if (!o.inside) throw new Error("xray: give src (the outside) and inside (two picture files)");
+      if (o.fx && !XRAY_FX.includes(o.fx)) throw new Error(`xray: unknown fx "${o.fx}" (${XRAY_FX.join(", ")})`);
+      if (o.dir && !DIRS.includes(o.dir)) throw new Error(`xray: unknown dir "${o.dir}" (${DIRS.join(", ")})`);
+      for (const c of [o.crop, o.insideCrop]) if (c && !(c.length === 4 && c.every((v) => v >= 0 && v <= 1) && c[2] > 0 && c[3] > 0)) throw new Error(`xray: crop ${JSON.stringify(c)} must be [u, v, w, h] from 0 to 1`);
+    }
+    if ((o.type === "code" || o.type === "terminal") && o.marks) {
+      const lines = o.type === "code" ? (isKeysOf(o.code) ? o.code.map((v) => v[1]) : [o.code]).flatMap((s) => String(s).replace(/\t/g, "  ").split("\n")) : termRows(o).map((r) => r.done ?? r.text);
+      for (const m of o.marks) if (!m.text || !lines.some((l) => l.includes(m.text))) throw new Error(`${o.type}: marks: no line contains "${m.text}"`);
     }
     if (o.type === "stream") {
       if (!Array.isArray(o.places) || !o.places.length) throw new Error("stream: give places: [{ id, x, y, w, h, start }, …]");

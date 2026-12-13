@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.8.0 (13 December 2026)
+A crowd tested gate by gate, an x-ray of two pictures, marked phrases and a comment call. All optional; existing scenes draw the same (the recorded SVG signatures of the older examples are unchanged).
+- **`gates`:** things fall through a row of tests; the ones that fail turn red and pile up at the sides, the rest land in a tray. Give each item and the gate that stops it, or only the totals (the crowd drawn is then a sample, the numbers stay yours). Example: `prime-gates.mjs`.
+- **`xray`:** two pictures of the same thing in the same place, the second shown through the first with a scanning line, a travelling lens or a fade; `crop` lines them up, `marks` label what is inside. Example: `venus-xray.mjs`.
+- **`marks` in `code` and `terminal`:** a colored band behind one phrase (red for the failure, green for the rescue), opening when the voice names it. Example: `log-marks.mjs`.
+- **`cta` with `comment`:** a comment field in which a word is typed and sent, for a close that asks for replies. Example: the end of `prime-gates.mjs`.
+
 ## 2.7.0 (13 December 2026)
 A storytelling guide, a caption look and things that move between places. All optional; existing scenes draw the same (the recorded SVG signatures of the older examples are unchanged).
 - **Storytelling guide** (`references/storytelling.md`): how to plan a short about an abstract subject: one metaphor, the proof in the first seconds, objects that come back, a color for "problem" and one for "solved", a beat sheet and checks for the contact sheet.

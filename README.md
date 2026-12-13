@@ -27,6 +27,9 @@
 | *"How does DNS work? Draw it."* | Boxes and arrows that draw themselves, a question that travels from server to server and the answer coming back |
 | *"Show the refactor, then the terminal."* | Code typed in and morphing into its next version token by token; commands typed at a prompt with their output |
 | *"Pull this app screen apart and name the parts."* | The screenshot tilts and lifts into layers, each one labelled as the voice names it |
+| *"Put the 99 candidates through four tests."* | A crowd that falls through gates: the ones that fail pile up at the sides, the rest land in a tray, every count exact |
+| *"Show what is inside it."* | Two pictures of the same thing lined up, the inside revealed by a scanning line or a travelling lens |
+| *"End by asking for a comment."* | A comment field in which the word is typed and sent |
 | *"Walk through these app screens."* | A finger taps, a card grows into the next screen, a sheet rises, tabs change |
 | *"The second cut is late and the title is too long."* | The same video, fixed and re-rendered in seconds |
 
@@ -379,6 +382,22 @@ The app's own screenshot in a phone (`screen` with `chrome: "phone"`, `angle` an
 
 `stream` moves things between places and every number is what lies there at that moment; the captions build up word by word and put a selection box on the key words (`look: "select"`). The plan behind it (one metaphor, the proof first, objects that come back) is in the [storytelling guide](skills/motion-craft/references/storytelling.md). Source: [`inbox-doormat.mjs`](skills/motion-craft/examples/inbox-doormat.mjs).
 
+> *"Show which numbers from 2 to 100 are prime by testing them all, and end by asking for a comment."*
+
+![Four frames of a vertical short: ninety-nine numbered tiles waiting above four gates, the even numbers turning red and dropping to the sides, 25 primes in a green tray between two piles, and a comment field in which 97 has been typed and sent](assets/prime-gates.jpg)
+
+`gates` drops a crowd through a row of tests; the ones that fail pile up at the sides and every count is exact. `cta` can end with a word typed into a comment field and sent. Source: [`prime-gates.mjs`](skills/motion-craft/examples/prime-gates.mjs).
+
+> *"Show what is under the clouds of Venus."*
+
+![Four frames: Venus covered in clouds, a glowing line scanning down to reveal the radar map of the ground, two regions labelled on the map, and a round lens looking through the clouds](assets/venus-xray.jpg)
+
+`xray` lines up two pictures of the same thing and shows the second through the first, with a scanning line, a travelling lens or a fade. Source: [`venus-xray.mjs`](skills/motion-craft/examples/venus-xray.mjs).
+
+![Four frames: a server log in a terminal, "connection refused" marked red, "switched to db-copy" marked green, and a settings file with two marked lines](assets/log-marks.jpg)
+
+`marks` puts a colored band behind a single phrase in a `terminal` or a `code` window. Source: [`log-marks.mjs`](skills/motion-craft/examples/log-marks.mjs).
+
 ### 11. One scene, any style
 
 > *"Same video, but neon."*
@@ -399,8 +418,8 @@ Everything the agent can reach for. `node scripts/motion.mjs --list` prints the 
 | **Video clips** | `video`: a screen recording or any clip playing in a box, a browser or a phone frame, started on its sentence, with or without its own sound |
 | **Screenshots** | `screen`: a camera that zooms into regions, moves between them and scrolls over an app or web page (or any large picture: a painting, a map), in a browser or phone frame or none, with region highlight and an angled view |
 | **Call-outs** | `pin` (pointer locked to a point in a photo), `focus` (lift a region as a card), `spotlight`, `glass` label, `lower` third, `chip` (also a feature chip that flies in) |
-| **Story** | `mascot` (a code-drawn character, `sprout`, `ghost` or `cube`, with poses, blinking, a mouth that follows the voice and a typing speech bubble), `compare` (before and after with a sliding divider), `timeline` (steps that arrive with the narration), `cta` (app icon, name and a pulsing button) |
-| **Explainers** | `flow` (boxes, arrows that draw themselves, travelling packets), `code` (syntax colors, typing, versions that morph token by token), `terminal` (commands, spinners, output), `explode` (a screenshot lifted into labelled layers), `stream` (files, emails or coins that move between places, with counts that match) |
+| **Story** | `mascot` (a code-drawn character, `sprout`, `ghost` or `cube`, with poses, blinking, a mouth that follows the voice and a typing speech bubble), `compare` (before and after with a sliding divider), `timeline` (steps that arrive with the narration), `cta` (app icon, name and a pulsing button, or a comment typed and sent) |
+| **Explainers** | `flow` (boxes, arrows that draw themselves, travelling packets), `code` (syntax colors, typing, versions that morph token by token), `terminal` (commands, spinners, output), both with `marks` (a colored band behind one phrase), `explode` (a screenshot lifted into labelled layers), `stream` (files, emails or coins that move between places, with counts that match), `gates` (a crowd tested gate by gate), `xray` (the inside behind the outside) |
 | **Text** | `text`, `kinetic` (word, letter or line; fits a box; follows the voice), `swap` (a word that morphs, rolls or fades into the next), `caption` (six word-level looks), `write` (handwriting with a pen), `counter` |
 | **Mathematics** | `formula` (LaTeX, step-by-step derivations), `plane` with tangents, areas and riding points, `numberline` with jumps, `point`, `segment`, `angle`, `vector`, `table` |
 | **Charts and diagrams** | `bars`, `race` (bar chart race), `donut`, `gauge`, `funnel`, `slope`, `plane` (curves, points), `numberline`, `grid`, `arc`, `route` |
@@ -436,7 +455,7 @@ What the toolbox does **not** have yet is written down too, per style, in [style
 | **Preview** | `--preview` | Timing against the voice, pacing, transitions in motion. Plays in the browser with narration and music; the timeline shows sentences, transitions, beats and effects; arrow keys step by frame or by sentence; `G` shows the safe area |
 | **Lint** | `--lint` | Text off the canvas, overlapping text, text hidden under a focus card, empty stretches over three seconds. Exit code 1 on issues |
 | **Contact sheet** | `--frames 3,8,13` | Composition, crops, legibility: what lint cannot see. One frame per scene and one in the middle of each transition; looked at again after every fix |
-| **Regression** | `npm test` | For the engine itself: the SVG of 233 moments across the thirty-two example scenes is compared with a record, so a change cannot silently alter existing videos |
+| **Regression** | `npm test` | For the engine itself: the SVG of 252 moments across the thirty-five example scenes is compared with a record, so a change cannot silently alter existing videos |
 
 Lint output looks like this:
 
@@ -564,7 +583,7 @@ node scripts/motion.mjs --help                                   # every option
 
 The engine is also a library: `import { run, timingOf } from "./scripts/engine/index.mjs"`.
 
-**Tests.** `cd skills/motion-craft/scripts && npm test` runs the unit tests and a visual regression test that compares a hash of the SVG at 233 moments across the examples with `test/golden.json`. The record depends on the machine's fonts; after an intentional drawing change run `MK_GOLDEN=write npm test`.
+**Tests.** `cd skills/motion-craft/scripts && npm test` runs the unit tests and a visual regression test that compares a hash of the SVG at 252 moments across the examples with `test/golden.json`. The record depends on the machine's fonts; after an intentional drawing change run `MK_GOLDEN=write npm test`.
 
 ---
 
@@ -580,7 +599,7 @@ skills/motion-craft/
     engine/                runtime.js, elements.js, explain.js and fx.js (drawing, in the browser), core.mjs (capture and encode),
                            timing.mjs, audio.mjs, themes.mjs, preview.js
     test/                  unit tests and visual regression
-  examples/                thirty-two scenes with their images and a music loop
+  examples/                thirty-five scenes with their images and a music loop
 assets/                    images in this README, all rendered by the engine (sh assets/build.sh)
 docs/                      Codex and Gemini CLI setup
 .claude-plugin/ .codex-plugin/ .agents/ gemini-extension.json   plugin manifests

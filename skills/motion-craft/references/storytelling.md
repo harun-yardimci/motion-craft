@@ -26,7 +26,9 @@ Fill in these lines first; if one stays empty, the script is not ready.
    | ask, answer, fail over | `flow` with packets and `active` |
    | compare, improve | `compare`, `slope` |
    | shrink at each step | `funnel` |
-   | look inside | `explode`, a `screen` shot that zooms in |
+   | test, filter, sort out | `gates`: the ones that fail drop out, the rest land in the tray |
+   | look inside | `xray` (two real pictures), `explode`, a `screen` shot that zooms in |
+   | fail, recover (in a log or a file) | `terminal` or `code` with `marks`: red on the failure, green on the rescue |
 
 4. **Objects come back.** Keep the same object, in the same place and color, each time it is mentioned; it should change state, not be redrawn in a new style. One long-lived element with keyframes is better than five scenes that each introduce something.
 5. **Color is a word.** A quiet base, one color for "works" and one for "problem", used for nothing else. Change the color at the moment the state changes. Do not rely on color alone: the label, count or picture changes too.

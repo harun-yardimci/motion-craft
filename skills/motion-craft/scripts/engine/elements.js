@@ -466,7 +466,7 @@
     const x = val(o.x ?? W / 2, t), y = val(o.y ?? H / 2, t), at = o.at ?? o.show?.[0] ?? 0, k = W < H ? 1.5 : 1, grp = id("mkqa");
     const isz = o.src ? (o.iconSize ?? 170 * k) : 0, bs = o.brandSize ?? 64 * k, us = o.buttonSize ?? 34 * k, ss = o.subSize ?? 24 * k, gap = o.gap ?? 34 * k;
     const accent = o.accent ?? C.accent ?? C.teal, ink = o.color ?? C.ink, bh = us * 2.3;
-    const parts = [isz ? isz + gap : 0, o.brand ? bs * 1.1 + gap * 0.8 : 0, o.button ? bh + gap * 0.7 : 0, o.sub ? ss * 1.2 : 0];
+    const parts = [isz ? isz + gap : 0, o.brand ? bs * 1.1 + gap * 0.8 : 0, o.button ? bh + gap * 0.7 : 0, o.comment ? us * 2.6 + gap * 0.7 : 0, o.sub ? ss * 1.2 : 0];
     let yy = y - parts.reduce((a, b) => a + b, 0) / 2;
     if (isz) {
       const ki = arrive(t, at, 0.75), cy = yy + isz / 2;
@@ -499,6 +499,29 @@
         tnode({ ...attrs, x, y: cy, fill: o.buttonColor ?? "#FFFFFF", "text-anchor": "middle", "dominant-baseline": "central", "data-grp": grp }, o.button, bg);
       }
       yy += bh + gap * 0.7;
+    }
+    // comment: a comment field in which a word is typed and sent. { comment, placeholder, commentAt, cps, commentWidth }.
+    if (o.comment) {
+      const ch = us * 2.6, cy = yy + ch / 2, kc = arrive(t, at + 0.3, 0.6), word = String(o.comment), t1 = o.commentAt ?? at + 1, cps = o.cps ?? 9, t2 = t1 + word.length / cps, sent = t2 + 0.45;
+      if (kc > 0.01) {
+        const cw = o.commentWidth ?? Math.min(W * 0.78, us * 17), x0 = x - cw / 2, cg = el("g", { transform: `translate(${x} ${cy}) scale(${(0.8 + 0.2 * kc).toFixed(4)}) translate(${-x} ${-cy})`, opacity: clamp(kc * 2).toFixed(3) }, g), fx0 = x0 + ch * 1.15, fw = cw - ch * 1.15, field = o.fieldColor ?? mix(C.bg, ink, 0.1), bx = x0 + cw - ch / 2, r = ch * 0.38;
+        // The person (a plain silhouette), the field, the text and its cursor.
+        const pid = id("mkqp"); el("circle", { cx: x0 + ch / 2, cy, r: ch * 0.46 }, el("clipPath", { id: pid }, el("defs", {}, cg)));
+        el("circle", { cx: x0 + ch / 2, cy, r: ch * 0.46, fill: field }, cg);
+        const pg = el("g", { "clip-path": `url(#${pid})`, fill: mix(C.bg, ink, 0.5) }, cg); el("circle", { cx: x0 + ch / 2, cy: cy - ch * 0.1, r: ch * 0.15 }, pg); el("ellipse", { cx: x0 + ch / 2, cy: cy + ch * 0.36, rx: ch * 0.28, ry: ch * 0.24 }, pg);
+        el("rect", { x: fx0, y: cy - ch / 2, width: fw, height: ch, rx: ch / 2, fill: field, stroke: t >= t1 ? accent : mix(C.bg, ink, 0.25), "stroke-width": 3 * k }, cg);
+        const n = Math.floor(clamp((t - t1) * cps, 0, word.length)), txt = { x: fx0 + ch * 0.42, y: cy, "font-size": us, "dominant-baseline": "central", "data-grp": grp };
+        if (n > 0) tnode({ ...txt, "font-weight": 800, fill: ink }, word.slice(0, n), cg); else if (o.placeholder !== false) tnode({ ...txt, "font-weight": 500, fill: C.soft }, o.placeholder ?? "Add a comment…", cg);
+        if (t >= t1 - 0.3 && t < sent && (n < word.length ? n > 0 || (t * 2.2) % 1 < 0.5 : (t * 2.2) % 1 < 0.5)) el("rect", { x: txt.x + (n ? textW(cg, word.slice(0, n), { "font-size": us, "font-weight": 800 }) : 0) + us * 0.08, y: cy - us * 0.6, width: us * 0.08, height: us * 1.2, fill: accent }, cg);
+        // Send: lights up with the first letter, is pressed, and its arrow becomes a check mark.
+        const ready = clamp((t - t1) / 0.2), press = 1 - 0.22 * Math.sin(Math.PI * clamp((t - sent) / 0.28)), q = clamp((t - sent - 0.12) / 0.6), ok = E.outBack(clamp((t - sent - 0.16) / 0.35));
+        if (q > 0 && q < 1) el("circle", { cx: bx, cy, r: r * (1 + 1.3 * E.outCubic(q)), fill: "none", stroke: accent, "stroke-width": 6 * k * (1 - q), opacity: (1 - q).toFixed(3) }, cg);
+        const bg = el("g", { transform: `translate(${bx} ${cy}) scale(${press.toFixed(4)})` }, cg), ic = { fill: "none", stroke: o.buttonColor ?? "#FFFFFF", "stroke-width": r * 0.2, "stroke-linecap": "round", "stroke-linejoin": "round" };
+        el("circle", { r, fill: mix(mix(C.bg, ink, 0.3), accent, ready) }, bg);
+        if (t < sent + 0.16) el("path", { ...ic, d: `M0,${r * 0.42} V${-r * 0.42} M${-r * 0.36},${-r * 0.06} L0,${-r * 0.42} L${r * 0.36},${-r * 0.06}` }, bg);
+        else el("path", { ...ic, d: `M${-r * 0.4},${r * 0.02} L${-r * 0.1},${r * 0.32} L${r * 0.42},${-r * 0.3}`, transform: `scale(${ok.toFixed(4)})` }, bg);
+      }
+      yy += ch + gap * 0.7;
     }
     if (o.sub) { const ks = clamp((t - at - 0.65) / 0.4); if (ks > 0) tnode({ x, y: yy + ss * 0.6, "font-size": ss, "font-weight": 600, fill: ink, opacity: (0.75 * ks).toFixed(3), "text-anchor": "middle", "dominant-baseline": "central", "data-grp": grp }, o.sub, g); }
   };

@@ -16,7 +16,7 @@ The home style. Landscape or vertical, narration-led.
 - **Needs:** word times (from the TTS, or `--words subs.srt`).
 - **Pattern:** hook headline in the first second, subject in the middle band, captions just above the bottom 22% (about y 1430 on 1920), credit raised with `creditY` out of the bottom 22%.
 - **Not yet:** captions cannot be edited chunk by chunk (chunking is automatic: `maxWords`, `maxChars`); no emoji or sticker layer.
-- **No photos, an abstract subject:** one metaphor and a few objects that stay for the whole video; `stream` for things that move between places. See [storytelling](storytelling.md) and `examples/inbox-doormat.mjs`.
+- **No photos, an abstract subject:** one metaphor and a few objects that stay for the whole video; `stream` for things that move between places, `gates` for a crowd that is tested. Close with a `cta` whose `comment` is typed and sent when you want replies. See [storytelling](storytelling.md) and `examples/inbox-doormat.mjs` and `examples/prime-gates.mjs`.
 - Example: `examples/short-video.mjs`.
 
 ## 3. Kinetic typography and beat-cut intros
