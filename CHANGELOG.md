@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.7.0 (13 December 2026)
 A storytelling guide, a caption look and things that move between places. All optional; existing scenes draw the same (the recorded SVG signatures of the older examples are unchanged).
 - **Storytelling guide** (`references/storytelling.md`): how to plan a short about an abstract subject: one metaphor, the proof in the first seconds, objects that come back, a color for "problem" and one for "solved", a beat sheet and checks for the contact sheet.
 - **Caption look `select`:** words appear as they are spoken and dim once said; the words in `keys` get a selection box with two handles that is dragged open. New caption field `past` (the color of words already said).
