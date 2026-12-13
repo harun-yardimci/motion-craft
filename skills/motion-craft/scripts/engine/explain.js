@@ -759,7 +759,9 @@
       const mx = x + m.u * w, my = y + m.v * h, left = (m.side ?? (m.u < 0.5 ? "left" : "right")) === "left", ex = m.lx ?? (left ? x - size : x + w + size), ey = m.ly ?? my, grp = (m.__grp ??= id("mkxm"));
       el("line", { x1: mx, y1: my, x2: lerp(mx, ex, q), y2: lerp(my, ey, q), stroke: accent, "stroke-width": 3 * K, "stroke-linecap": "round" }, g);
       el("circle", { cx: mx, cy: my, r: 7 * K * q, fill: accent, stroke: "#FFFFFF", "stroke-width": 2.5 * K }, g);
-      tnode({ x: ex + (left ? -1 : 1) * size * 0.4, y: ey, "font-size": size, "font-weight": 700, fill: o.color ?? C.ink, "text-anchor": left ? "end" : "start", "dominant-baseline": "central", opacity: clamp((q - 0.5) * 2).toFixed(3), "data-grp": grp }, m.text, g);
+      // A label wider than the space beside the picture shrinks to fit (font widths differ between systems).
+      const tx = ex + (left ? -1 : 1) * size * 0.4, room = (left ? tx : W - tx) - 20; let fs = size; while (fs > size * 0.4 && textW(g, m.text, { "font-size": fs, "font-weight": 700 }) > room) fs *= 0.96;
+      tnode({ x: tx, y: ey, "font-size": fs, "font-weight": 700, fill: o.color ?? C.ink, "text-anchor": left ? "end" : "start", "dominant-baseline": "central", opacity: clamp((q - 0.5) * 2).toFixed(3), "data-grp": grp }, m.text, g);
     }
     if (o.credit) tnode({ x: W - 20, y: o.creditY ?? H - 16, "font-size": o.creditSize ?? 15, "font-weight": 500, fill: o.creditColor ?? C.ink, "fill-opacity": 0.85, "text-anchor": "end" }, o.credit, g);
   };
