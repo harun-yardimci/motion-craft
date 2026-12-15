@@ -15,13 +15,13 @@ The home style. Landscape or vertical, narration-led.
 - **Carry it with:** `caption` with `look: "box"`, `"pop"`, `"karaoke"`, `"build"` or `"follow"` (spoken words white, the current word in the accent, the next ones grey, left-aligned: the documentary-short look) or `"select"` (words build up, key words get a selection box: for graphics on a plain background); `kinetic` with `sync: true` and `maxHeight` for the hook line; `disc` or `frame` for the subject; `kit.safe` for every position; music with `kit.beat.snap` for cuts.
 - **Needs:** word times (from the TTS, or `--words subs.srt`).
 - **Pattern:** hook headline in the first second, subject in the middle band, captions just above the bottom 22% (about y 1430 on 1920), credit raised with `creditY` out of the bottom 22%.
-- **Not yet:** captions cannot be edited chunk by chunk (chunking is automatic: `maxWords`, `maxChars`); no emoji or sticker layer.
+- **Not yet:** captions cannot be edited chunk by chunk (chunking is automatic: `maxWords`, `maxChars`); no emoji layer. For a sticker look, `kinetic` with `plate` writes the hook onto paper stickers, and `mark` with `kind: "arrow"` points at the subject (`examples/paper-note.mjs`).
 - **No photos, an abstract subject:** one metaphor and a few objects that stay for the whole video; `stream` for things that move between places, `gates` for a crowd that is tested. Close with a `cta` whose `comment` is typed and sent when you want replies. See [storytelling](storytelling.md) and `examples/inbox-doormat.mjs` and `examples/prime-gates.mjs`.
 - Example: `examples/short-video.mjs`.
 
 ## 3. Kinetic typography and beat-cut intros
 Text is the picture. Works without narration (`--duration`), usually with music.
-- **Carry it with:** `kinetic` (`by: word/char/line`, `fx: rise/pop/blur/reveal/type/track`, `keys`, `marker`), `mark` for hand-drawn underlines and circles, `path` with `tween` for a shape that turns into another, `burst`, `particles`, transitions `punch`, `whip`, `flash`, `glitch`, `sfx: true`.
+- **Carry it with:** `kinetic` (`by: word/char/line`, `fx: rise/pop/blur/reveal/type/track`, `keys`, `marker`), `mark` for hand-drawn underlines, circles and doodle arrows, `plate` on `kinetic` for paper stickers behind the lines, `path` with `tween` for a shape that turns into another, `burst`, `particles`, transitions `punch`, `whip`, `flash`, `glitch`, `sfx: true`.
 - **Theme:** `poster`, `neon`, `newspaper`.
 - **Pattern:** one idea per screen, three to seven words; cut on `kit.beat.snap`; with a voice, `sync: true` so words land when spoken.
 - **Not yet:** letters are split by code point, not grapheme (combining marks and some emoji split badly with `by: "char"`); no text on a path.
