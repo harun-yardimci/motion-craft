@@ -405,6 +405,37 @@
     blur: (k) => ({ blur: 14 * Math.max(0, k) }), slide: (k, s) => ({ dx: 0.9 * s * k }), reveal: (k, s) => ({ dy: 1.15 * s * k, op: 1, clip: true }),
     type: () => ({ op: 1 }), track: (k, s, i, n) => ({ dx: (i - (n - 1) / 2) * 0.35 * s * k }),
   };
+  // Paper plates behind a kinetic headline (2.10): one sticker of paper per line, with a torn, cloud or round edge. It pops in with
+  // the line's first piece and, with `grow` (default), widens as the pieces arrive, so typed text is written onto it.
+  // plate: true | { fill, edge: "torn"|"cloud"|"round", pad, padY, rough, tilt (degrees, or one per line), grow, shadow, opacity, seed }
+  // Lightness (0–1) of any CSS color form ("#fff", "white", "rgb(…)"), as the browser resolves it; null if it cannot.
+  const cssLum = (c, g) => { const p = el("rect", { fill: c }, g), m = String(getComputedStyle(p).fill).match(/^rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)/); p.remove(); return m ? (0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]) / 255 : null; };
+  function plates(o, PL, L, units, T0, t, size, lh, g) {
+    const edge = PL.edge ?? "torn", fill = PL.fill ?? "#FFFFFF", px = PL.pad ?? size * 0.36, py = PL.padY ?? size * 0.24, amp = PL.rough ?? size * 0.09, step = size * (edge === "cloud" ? 0.34 : 0.15);
+    if (!["torn", "cloud", "round"].includes(edge)) throw new Error(`unknown plate edge: "${edge}" (available: torn, cloud, round)`);
+    let filter = null;
+    if (PL.shadow !== false) { const id = `mkps${uid++}`, f = el("filter", { id, x: "-10%", y: "-30%", width: "120%", height: "170%" }, el("defs", {}, g)); el("feDropShadow", { dx: 0, dy: size * 0.05, stdDeviation: size * 0.07, "flood-color": "#000", "flood-opacity": 0.3 }, f); filter = `url(#${id})`; }
+    L.lines.forEach((_, li) => {
+      const idx = units.map((u, i) => (u.li === li ? i : -1)).filter((i) => i >= 0); if (!idx.length) return;
+      const shown = idx.filter((i) => t >= T0(i)); if (!shown.length) return;
+      const pop = E.outBack(clamp((t - T0(idx[0])) / 0.22)), all = PL.grow === false ? idx : shown, ly = units[idx[0]].y;
+      const x0 = Math.min(...idx.map((i) => units[i].x)) - px, x1 = Math.max(...all.map((i) => units[i].x + units[i].w)) + px, y0 = ly - size * 0.5 - py, y1 = ly + size * 0.5 + py;
+      const sd = PL.seed ?? Math.round(val(o.x, t)) + li * 97, jit = (k, s) => rnd(sd + k, s) * amp, tilt = Array.isArray(PL.tilt) ? PL.tilt[li] ?? 0 : PL.tilt ?? 0;
+      let d;
+      if (edge === "round") d = `M${x0 + size * 0.25},${y0} H${x1 - size * 0.25} Q${x1},${y0} ${x1},${y0 + size * 0.25} V${y1 - size * 0.25} Q${x1},${y1} ${x1 - size * 0.25},${y1} H${x0 + size * 0.25} Q${x0},${y1} ${x0},${y1 - size * 0.25} V${y0 + size * 0.25} Q${x0},${y0} ${x0 + size * 0.25},${y0} Z`;
+      else {
+        // Points every `step` along the edge, counted from the left so the edge already drawn stays put while the plate widens.
+        const c = size * 0.14, n = Math.max(1, Math.floor((x1 - x0 - 2 * c) / step)), xs = Array.from({ length: n + 1 }, (_, k) => x0 + c + ((x1 - x0 - 2 * c) * k) / n);
+        const nv = Math.max(1, Math.round((y1 - y0 - 2 * c) / step)), ys = Array.from({ length: nv + 1 }, (_, k) => y0 + c + ((y1 - y0 - 2 * c) * k) / nv);
+        const bump = (k, s) => (edge === "cloud" ? 0 : jit(k, s));
+        // Each point carries its edge's outward normal; cloud bows every segment outwards into a scallop.
+        const P = [...xs.map((xx, k) => [xx, y0 - bump(k, 1), 0, -1]), ...ys.map((yy, k) => [x1 + bump(k, 2), yy, 1, 0]), ...xs.slice().reverse().map((xx, k) => [xx, y1 + bump(xs.length - 1 - k, 3), 0, 1]), ...ys.slice().reverse().map((yy, k) => [x0 - bump(ys.length - 1 - k, 4), yy, -1, 0])];
+        d = edge === "cloud" ? `M${P[0][0]},${P[0][1]} ` + P.map((q, k) => { const r = P[(k + 1) % P.length], h = amp * (1.1 + 0.6 * rnd(sd + k, 7)); return `Q${(q[0] + r[0]) / 2 + (q[2] + r[2]) * h},${(q[1] + r[1]) / 2 + (q[3] + r[3]) * h} ${r[0]},${r[1]}`; }).join(" ") + " Z" : P.map((q, k) => `${k ? "L" : "M"}${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(" ") + " Z";
+      }
+      const cx = x0, cy = (y0 + y1) / 2, s = 0.6 + 0.4 * pop;
+      el("path", { d, fill, "fill-opacity": PL.opacity ?? 1, filter, opacity: clamp(pop * 2), transform: `rotate(${tilt} ${(x0 + x1) / 2} ${cy}) ${about(cx, cy, s)}` }, g);
+    });
+  }
   // kinetic: a headline that arrives word by word / letter by letter / line by line. { text, x, y, size, by: "word"|"char"|"line",
   // fx: rise|drop|fade|pop|blur|slide|reveal|type|track, at, step, dur, ease, maxWidth, keys, accent, marker, upper }
   draw.kinetic = (o, t, g) => {
@@ -439,6 +470,8 @@
       L.lines.forEach((ln) => { if (by === "line") { const tt = o.__sync.times[wi] ?? last + step; syncT.push(tt); last = tt; wi += ln.words.length; } else for (const _ of ln.words) { const tt = o.__sync.times[wi++] ?? last + step; syncT.push(tt); last = tt; } });
     }
     const T0 = (i) => syncT?.[i] ?? at + i * step;
+    // Paper plate (2.10): a sticker of paper behind each line, drawn under the text and the highlighter.
+    const PL = o.plate ? (o.plate === true ? {} : o.plate) : null, pg = PL ? el("g", {}, g) : null;
     L.lines.forEach((ln, li) => {
       const lx = lineX(x, ln.w, o.anchor ?? "start"), ly = y0 + li * lh;
       if (by === "line") units.push({ s: ln.words.map((w) => w.s).join(" "), x: lx, w: ln.w, y: ly, li, key: false, word: ln.words });
@@ -446,13 +479,15 @@
       // Highlighter: a band behind the key word that opens from left to right.
       if (o.marker) for (const w of ln.words) if (isKey(w.s, keys)) { const i = units.findIndex((u) => u.li === li && u.x >= lx + w.x - 0.5), q = E.outCubic(clamp((t - T0(i) - 0.25) / 0.4)); if (q > 0) el("rect", { x: lx + w.x - size * 0.12, y: ly - size * 0.42, width: (w.w + size * 0.24) * q, height: size * 0.92, rx: size * 0.08, fill: o.markerColor ?? accent, "fill-opacity": o.markerOpacity ?? 0.9, transform: `rotate(-1.2 ${lx + w.x} ${ly})` }, g); }
     });
+    if (PL) plates(o, PL, L, units, T0, t, size, lh, pg);
+    const ink = o.color ?? (PL ? (cssLum(PL.fill ?? "#FFFFFF", g) ?? 1) > 0.5 ? "#151515" : "#FFFFFF" : C.ink);
     let lastShown = null;
     units.forEach((u, i) => {
       const p = clamp((t - T0(i)) / dur); if (p <= 0) return; lastShown = u;
       const k = 1 - e(p), d = fn(k, size, i, units.length), tx = u.x + (d.dx ?? 0), ty = u.y + (d.dy ?? 0);
       let parent = g;
       if (d.clip && p < 1) { const id = `mkx${uid++}`; el("rect", { x: u.x - size, y: u.y - lh * 0.55, width: u.w + 2 * size, height: lh * 1.1 }, el("clipPath", { id }, el("defs", {}, g))); parent = el("g", { "clip-path": `url(#${id})` }, g); }
-      const n = tnode({ ...base, x: tx, y: ty, fill: u.key && !o.marker ? accent : u.key && o.marker ? (o.markerText ?? "#111") : (o.color ?? C.ink), opacity: d.op ?? clamp(p * 3), "data-grp": grp, transform: d.sc !== undefined ? about(tx + u.w / 2, ty, d.sc) : null }, u.s, parent);
+      const n = tnode({ ...base, x: tx, y: ty, fill: u.key && !o.marker ? accent : u.key && o.marker ? (o.markerText ?? "#111") : ink, opacity: d.op ?? clamp(p * 3), "data-grp": grp, transform: d.sc !== undefined ? about(tx + u.w / 2, ty, d.sc) : null }, u.s, parent);
       if (d.blur > 0.05) n.style.filter = `blur(${d.blur.toFixed(2)}px)`;
     });
     if (fx === "type" && o.cursor !== false && lastShown && (t - at) % 0.9 < 0.55) el("rect", { x: lastShown.x + lastShown.w + size * 0.08, y: lastShown.y - size * 0.5, width: size * 0.09, height: size, fill: accent }, g);
@@ -618,8 +653,37 @@
     else el("circle", { cx: x, cy: y, r: val(o.r, t), fill: "#000", filter: `url(#${id}f)` }, m);
     el("rect", { x: -W, y: -H, width: 3 * W, height: 3 * H, fill: o.color ?? "#050914", "fill-opacity": val(o.dim ?? 0.7, t), mask: `url(#${id})` }, g);
   };
-  // mark: hand-drawn emphasis. kind: underline | circle | box | strike | highlight; the target's box { x, y, w, h }; at/dur or draw.
+  // Doodle arrow (2.10): mark kind "arrow", a hand-drawn arrow that is drawn from (x1, y1) to its tip at (x2, y2): the line bows to one
+  // side (`bend`, a share of its length; negative for the other side), may make a small loop on the way (`curl: true`), and the two
+  // strokes of the head follow once the line has arrived. { x1, y1, x2, y2, bend: 0.3, curl, head, width, color, at, dur, draw, seed, pen }
+  function doodleArrow(o, t, g) {
+    const x1 = val(o.x1, t), y1 = val(o.y1, t), x2 = val(o.x2, t), y2 = val(o.y2, t), dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len, uy = dy / len, nx = -uy, ny = ux, bend = o.bend ?? 0.3, sd = o.seed ?? Math.round(x1 + y2), col = o.color ?? C.accent ?? C.red;
+    const wd = o.width ?? Math.max(3, len * 0.035), r = len * 0.1, N = o.curl ? 60 : 20, side = Math.sign(bend || 1), ph0 = rnd(sd, 5) * 6.28, pts = [];
+    for (let i = 0; i <= N; i++) {
+      const s = i / N, a = o.curl ? 2 * Math.PI * clamp((s - 0.45) / 0.18) : 0;
+      // Bow: a sine across the line, plus a slow wobble of the hand. Curl: a circle swept while the line advances, which
+      // goes back on itself (its circumference is longer than the stretch it advances over), so it crosses itself once.
+      const off = bend * len * Math.sin(Math.PI * s) + side * r * (1 - Math.cos(a)) + wd * 0.35 * Math.sin(Math.PI * s * 3 + ph0) * Math.sin(Math.PI * s);
+      const along = s * len - r * Math.sin(a);
+      pts.push([x1 + ux * along + nx * off, y1 + uy * along + ny * off]);
+    }
+    const p = o.draw !== undefined ? clamp(val(o.draw, t)) : ez(o.ease, "outCubic")(clamp((t - (o.at ?? o.show?.[0] ?? 0)) / (o.dur ?? 0.7)));
+    const ps = clamp(p / 0.78), ph = clamp((p - 0.78) / 0.22), base = { fill: "none", stroke: col, "stroke-width": wd, "stroke-linecap": "round", "stroke-linejoin": "round" };
+    const n = el("path", { ...base, d: smooth(pts) }, g), Ln = n.getTotalLength();
+    o.__drawP = ps;
+    if (ps < 1) n.setAttribute("stroke-dasharray", `${Ln * ps} ${Ln + 10}`);
+    if (ph <= 0 || o.head === false) return;
+    // Head: two short strokes back from the tip, along the line's last direction, the second a little shorter (as a hand draws it).
+    const q = n.getPointAtLength(Math.max(0, Ln - Math.max(4, wd * 2))), ang = Math.atan2(y2 - q.y, x2 - q.x), hl = o.headSize ?? Math.max(wd * 4, len * 0.2);
+    [[0.5, 1], [-0.5, 0.82]].forEach(([da, k], i) => {
+      const e = clamp(ph * 2 - i), a = ang + Math.PI + da + (rnd(sd + 40 + i, 6) - 0.5) * 0.12; if (e <= 0) return;
+      el("path", { ...base, d: `M${x2},${y2} L${x2 + Math.cos(a) * hl * k * e},${y2 + Math.sin(a) * hl * k * e}` }, g);
+    });
+  }
+  // mark: hand-drawn emphasis. kind: underline | circle | box | strike | highlight | arrow; the target's box { x, y, w, h }; at/dur or draw.
   draw.mark = (o, t, g) => {
+    if (o.kind === "arrow") return doodleArrow(o, t, g);
     const { x, y, w, h } = o, kind = o.kind ?? "underline", sd = o.seed ?? Math.round(x + y), j = (i, a) => (rnd(sd + i, 3) - 0.5) * a, col = o.color ?? C.accent ?? C.red;
     const p = o.draw !== undefined ? val(o.draw, t) : ez(o.ease, "outCubic")(clamp((t - (o.at ?? o.show?.[0] ?? 0)) / (o.dur ?? 0.6)));
     let pts = [], wd = o.width ?? Math.max(4, h * 0.09), opac = 1, cap = "round";

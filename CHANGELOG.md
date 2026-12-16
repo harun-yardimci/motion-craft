@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.10.0 (15 December 2026)
+A sticker look for short hooks. All optional; existing scenes draw the same (the recorded SVG signatures of the older examples are unchanged).
+- **`plate` on `kinetic`:** a paper sticker behind each line of a headline, with a `torn`, `cloud` or `round` edge. It pops in with the line's first letter and widens as the letters are typed, so the text is written onto it; the text turns dark on a light plate. Fill, padding, roughness, tilt per line and shadow can be set.
+- **`mark` kind `arrow`:** a doodle arrow drawn like a pen stroke from one point to its tip: the line bows to one side, can loop once (`curl`), and the two strokes of the head follow. Works with `pen`.
+- Example: `paper-note.mjs` (a hook typed onto stickers over a photo, a white second line and an arrow that curls down to the subject).
+
 ## 2.9.0 (13 December 2026)
 Three ways to tell a short with pictures: a picture per sentence, an object that acts, and a character made of your own drawings. All optional; existing scenes draw the same (the recorded SVG signatures of the older examples are unchanged).
 - **`storybook`:** one full picture per sentence, crossfading under a slow camera, with a shade that keeps the words readable and a credit per page. Photographs, paintings or your own illustrations. Example: `venus-storybook.mjs`.

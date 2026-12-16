@@ -281,3 +281,22 @@ test("storybook: one picture outside a crossfade, two inside; pages must be in o
   await assert.rejects(sig(s([]), [1]), /give pages/); await assert.rejects(sig(s([{ at: 0 }]), [1]), /missing page 1 src/);
   await assert.rejects(sig(s([sun], { shade: "left" }), [1]), /unknown shade "left"/);
 });
+
+test("kinetic plate and doodle arrow: the plate widens with the typed letters, the head follows the line, unknown edges fail", { timeout: 120000 }, async (t) => {
+  const head = { type: "kinetic", text: "Here it is", x: 100, y: 200, size: 60, by: "char", fx: "type", step: 0.1, at: 0.5, cursor: false, show: [0, 1e9] };
+  const plated = await sig([{ ...head, plate: true }], [0.65, 0.85, 2]); if (!plated) return t.skip("Chrome not available");
+  assert.notEqual(plated["0.65"], plated["0.85"], "the plate widens as letters arrive");
+  // Without a plate the headline draws exactly as before (same digest as with plate: undefined).
+  assert.deepEqual(await sig([{ ...head }], [2]), await sig([{ ...head, plate: undefined }], [2]));
+  const fixed = await sig([{ ...head, plate: { grow: false } }], [0.65, 2]);
+  assert.notEqual(fixed["0.65"], plated["0.65"], "grow: false shows the whole plate with the first letter");
+  await assert.rejects(sig([{ ...head, plate: { edge: "zigzag" } }], [1]), /unknown plate edge: "zigzag"/);
+  const arrow = { type: "mark", kind: "arrow", x1: 100, y1: 100, x2: 400, y2: 300, at: 1, dur: 1, ease: "linear", show: [0, 1e9] };
+  const a = await sig([arrow], [1.5, 1.7, 1.9, 2.5]);
+  assert.notEqual(a["1.5"], a["1.7"], "the line is being drawn");
+  assert.notEqual(a["1.7"], a["1.9"], "the head follows once the line has arrived");
+  assert.notEqual(a["2.5"], (await sig([{ ...arrow, head: false }], [2.5]))["2.5"], "head: false leaves the head out");
+  assert.notEqual(a["2.5"], (await sig([{ ...arrow, curl: true }], [2.5]))["2.5"], "curl makes a loop");
+  assert.ok(catalog["hand-drawn marks (mark.kind)"].includes("arrow"));
+  assert.deepEqual(catalog["paper plate edge (kinetic.plate.edge)"], ["torn", "cloud", "round"]);
+});

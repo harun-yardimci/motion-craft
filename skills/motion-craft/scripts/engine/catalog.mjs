@@ -38,5 +38,6 @@ export const catalog = {
   "focus card entrance / exit": ["lift (default; focus only)", "or any entrance / exit name"],
   "focus card label (focus.labelAt)": ["bottom", "top", "tl", "tr", "bl", "br"],
   "particles (particles.kind)": ["dust", "snow", "rain", "embers", "confetti", "bokeh"],
-  "hand-drawn marks (mark.kind)": ["underline", "circle", "box", "strike", "highlight"],
+  "hand-drawn marks (mark.kind)": ["underline", "circle", "box", "strike", "highlight", "arrow"],
+  "paper plate edge (kinetic.plate.edge)": ["torn", "cloud", "round"],
 };
