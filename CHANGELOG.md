@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.11.0 (17 December 2026)
+Gravity as a picture. Optional; existing scenes draw the same (the recorded SVG signatures of the older examples are unchanged).
+- **`spacetime`:** the rubber-sheet picture of gravity, drawn in perspective as one grid that every mass bends into a well. Bodies sit on the sheet and stay still, orbit (Kepler speeds, around the centre or around another body) or are thrown under real gravity, so a slow stone falls in, a faster one misses and one at the right speed goes round. Bodies can dent the sheet themselves, drop onto it, grow, ignite, leave trails and orbit rings, carry velocity and gravity arrows and labels. A `cloud` of gas and dust collapses, spins up into a disk, feeds the centre and gathers into planets. The camera tilts, zooms and follows a body; `pace` slows the orbits while it is close; `ripples` send a shock ring across the sheet.
+- Example: `spacetime-solar.mjs` (how the Solar System formed and why planets do not fall into the Sun, on one sheet without cuts).
+
 ## 2.10.0 (15 December 2026)
 A sticker look for short hooks. All optional; existing scenes draw the same (the recorded SVG signatures of the older examples are unchanged).
 - **`plate` on `kinetic`:** a paper sticker behind each line of a headline, with a `torn`, `cloud` or `round` edge. It pops in with the line's first letter and widens as the letters are typed, so the text is written onto it; the text turns dark on a light plate. Fill, padding, roughness, tilt per line and shadow can be set.

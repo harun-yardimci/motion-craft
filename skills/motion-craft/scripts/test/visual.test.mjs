@@ -37,6 +37,7 @@ const CASES = [
   ["screen-tour", [0.3, 1.6, 2.5, 4.6, 6, 8.5, 10, 12.4, 14.6, 19.2], { style: 2, compat: 1.3 }],
   ["morph", [1, 1.7, 1.83, 2, 3.5, 4.7, 4.85, 6.7, 6.9, 9.85, 10.5, 12.3, 13.5, 15], { style: 2, compat: 1.3 }],
   ["paper-note", [0.5, 1.4, 3, 3.9, 4.6, 6.5], { style: 2, compat: 1.3 }],
+  ["spacetime-solar", [1.5, 5.5, 12.5, 16, 19, 22, 28, 32.5, 38.5], { style: 2, compat: 1.3, draft: true }],
 ];
 const saved = existsSync(golden) ? JSON.parse(readFileSync(golden, "utf8")) : {}, now = {};
 
