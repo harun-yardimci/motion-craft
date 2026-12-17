@@ -300,3 +300,27 @@ test("kinetic plate and doodle arrow: the plate widens with the typed letters, t
   assert.ok(catalog["hand-drawn marks (mark.kind)"].includes("arrow"));
   assert.deepEqual(catalog["paper plate edge (kinetic.plate.edge)"], ["torn", "cloud", "round"]);
 });
+
+test("spacetime: a dropped ball dents the sheet, a hidden body leaves no well, a throw stops at the centre; bad bodies fail", { timeout: 180000 }, async (t) => {
+  const sheet = (bodies, extra = {}) => [{ type: "spacetime", show: [0, 1e9], grid: { points: 60 }, bodies, ...extra }];
+  const ball = { id: "ball", pos: [0.4, 0.2], size: 0.08, mass: 0.6, width: 0.1, drop: 0.5, at: 1 };
+  const s = await sig(sheet([ball]), [0.5, 1.2, 3]); if (!s) return t.skip("Chrome not available");
+  const empty = await sig(sheet([]), [0.5, 3]);
+  assert.equal(s["0.5"], empty["0.5"], "before it appears the ball draws nothing and bends nothing");
+  assert.notEqual(s["1.2"], s["3"], "the ball falls and the well opens after it lands");
+  assert.deepEqual(await sig(sheet([{ ...ball, opacity: 0 }]), [0.5, 3]), empty, "opacity 0 hides the body and its well");
+  // Thrown too slowly, a stone falls in and is gone; the same throw at orbital speed is still there.
+  const stone = (speed) => sheet([{ id: "s", throw: { from: [-0.9, 0], speed, at: 0.2 }, size: 0.04 }], { masses: [{ x: 0, y: 0, mass: 1, width: 0.105 }] });
+  const slow = await sig(stone(0.2), [4]), right = await sig(stone(1), [4]), none = await sig(sheet([], { masses: [{ x: 0, y: 0, mass: 1, width: 0.105 }] }), [4]);
+  assert.equal(slow["4"], none["4"], "a slow stone has hit the centre and disappeared");
+  assert.notEqual(right["4"], none["4"], "a stone at orbital speed is still going round");
+  // The camera can follow a body; orbits keep a fixed angle at phaseAt.
+  const orbit = sheet([{ id: "p", orbit: { r: 0.5, phaseAt: [2, 90] }, size: 0.04 }]);
+  assert.equal((await sig(orbit, [2]))["2"], (await sig(sheet([{ id: "p", pos: [0, 0.5], size: 0.04 }]), [2]))["2"], "at phaseAt the orbiting body is exactly at its angle");
+  await assert.rejects(sig(sheet([{ id: "x", size: 0.1 }]), [1]), /needs exactly one of orbit/);
+  await assert.rejects(sig(sheet([{ orbit: { r: 0.5, around: "sun" } }]), [1]), /orbit around an unknown body "sun"/);
+  await assert.rejects(sig(sheet([{ pos: [0, 0], arrows: [{ kind: "spin" }] }]), [1]), /unknown arrow kind "spin"/);
+  await assert.rejects(sig(sheet([], { camera: [[0, { follow: "earth" }]] }), [1]), /camera follows an unknown body "earth"/);
+  assert.ok(catalog["elements (type)"].includes("spacetime"));
+  assert.deepEqual(catalog["spacetime arrow (spacetime.bodies.arrows.kind)"], ["velocity", "gravity"]);
+});

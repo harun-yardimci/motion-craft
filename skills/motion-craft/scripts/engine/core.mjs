@@ -117,6 +117,7 @@ for (const o of scene) if (o.type === "xray") for (const [src, key] of [[o.src, 
 const embed = (o, src, what) => { const file = asset(o, src, what); images[file] ??= `data:${mimeOf(file)};base64,${readFileSync(file).toString("base64")}`; return file; };
 for (const o of scene) {
   if (o.type === "storybook") { if (!Array.isArray(o.pages) || !o.pages.length) bad("storybook: give pages: [{ src, at }, …]"); o.pageImgs = o.pages.map((p, i) => embed(o, p?.src, `page ${i + 1} src`)); }
+  if (o.type === "spacetime") for (const [i, b] of (o.bodies ?? []).entries()) if (b?.src) b.img = embed(o, b.src, `body ${b.id ?? i + 1} src`);
   if (o.type === "cutout") { o.cutImg = embed(o, o.src, "src"); if (o.pull) o.pullImg = embed(o, o.pull.src, "pull.src"); }
   if (o.type === "mascot" && o.poses) { if (!Object.keys(o.poses).length) bad("mascot: poses is empty (give { name: \"picture.png\", … })"); o.kind = "pictures"; o.poseImgs = Object.fromEntries(Object.entries(o.poses).map(([k, src]) => [k, embed(o, src, `pose "${k}" picture`)])); }
 }
@@ -198,7 +199,7 @@ ${extraFonts.join("\n")}
 html,body{margin:0;background:#F7F1E3} svg{display:block;font-family:${theme?.fonts?.body ? theme.fonts.body + "," : ""}MK,"SF Pro Rounded",system-ui,sans-serif}
 </style></head><body><svg id="stage" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"></svg>
 <script>window.MK_SCENE = ${js(scene)}; window.MK_CAMERA = ${js(extras.camera ?? null)}; window.MK_SKETCH = ${js(extras.sketch ?? false)}; window.MK_BG = ${js(bg)}; window.MK_THEME = ${js(theme)}; window.MK_LOOK = ${js(look)}; window.MK_TRANS = ${js(extras.transitions ?? [])}; window.MK_LANG = ${js(lang)}; window.MK_BEATS = ${js(beats)}; window.MK_WORDS = ${js(timing.words ?? [])}; window.MK_STYLE = ${STYLE}; window.MK_COMPAT = ${js(compat)}; window.MK_SIZE = ${js([W, H])}; window.MK_ICONS = ${js(icons)}; window.MK_FORMULAS = ${js(formulas)}; window.MK_VIDEOS = ${js(videos)}; window.MK_IMAGES = ${js(images)};</script>
-<script>${readFileSync(join(here, "runtime.js"), "utf8")}</script><script>${readFileSync(join(here, "elements.js"), "utf8")}</script><script>${readFileSync(join(here, "explain.js"), "utf8")}</script><script>${readFileSync(join(here, "stage.js"), "utf8")}</script><script>${readFileSync(join(here, "fx.js"), "utf8")}</script></body></html>`;
+<script>${readFileSync(join(here, "runtime.js"), "utf8")}</script><script>${readFileSync(join(here, "elements.js"), "utf8")}</script><script>${readFileSync(join(here, "explain.js"), "utf8")}</script><script>${readFileSync(join(here, "space.js"), "utf8")}</script><script>${readFileSync(join(here, "stage.js"), "utf8")}</script><script>${readFileSync(join(here, "fx.js"), "utf8")}</script></body></html>`;
 
 // Preview: the same page, written to a file with a timeline and audio added below it; it opens in the browser, nothing is captured.
 if (mode === "preview") {
