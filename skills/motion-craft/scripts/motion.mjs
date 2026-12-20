@@ -15,6 +15,7 @@ import { pathToFileURL } from "node:url";
 import { run, srtOf, timingOf, wordsFromSubtitles } from "./engine/index.mjs";
 import { speak, wordsFromAudio } from "./engine/voice.mjs";
 import { catalog } from "./engine/catalog.mjs";
+import { stillness, stillLine } from "./engine/still.mjs";
 
 const USAGE = `usage: motion.mjs <scene.mjs> [mode] [options]
   mode (default: render the MP4)
@@ -22,6 +23,7 @@ const USAGE = `usage: motion.mjs <scene.mjs> [mode] [options]
     --lint               report overflowing, overlapping or covered text and empty stretches; exit 1 on issues
     --frames 1,5,9       write a contact sheet <out>/<name>-frames.png (and one JPEG per time)
     --timing             print when every sentence and word is spoken, then stop (to choose times and offsets)
+  motion.mjs --still video.mp4   check that a finished video keeps moving (also printed after every render); exit 1 if too still
   narration
     --text file          narration text (or narration.text in the scene)
     --audio file         voice-over recording (word times are found in it when --words is not given)
@@ -38,7 +40,7 @@ const USAGE = `usage: motion.mjs <scene.mjs> [mode] [options]
     --theme name         --look name        --style 1|2       --music file      --compat 1.1
   motion.mjs --list      every theme, look, motion, transition and sound name`;
 const VALUE = ["--text", "--audio", "--words", "--duration", "--frames", "--size", "--style", "--out", "--lang", "--max-mb", "--theme", "--look", "--fps", "--music", "--compat", "--workers", "--voice", "--rate"];
-const FLAG = ["--lint", "--list", "--preview", "--subtitles", "--no-open", "--help", "--timing"];
+const FLAG = ["--lint", "--list", "--preview", "--subtitles", "--no-open", "--help", "--timing", "--still"];
 // Earlier (Turkish) option names → current names.
 const ALIAS = { "--metin": "--text", "--ses": "--audio", "--kelimeler": "--words", "--sure": "--duration", "--kareler": "--frames", "--boyut": "--size", "--stil": "--style", "--cikti": "--out", "--dil": "--lang", "--enbuyuk-mb": "--max-mb",
   "--ses-uret": "--voice", "--tema": "--theme", "--gorunum": "--look", "--muzik": "--music", "--uyum": "--compat", "--is": "--workers", "--denetle": "--lint", "--liste": "--list", "--onizle": "--preview", "--altyazi": "--subtitles", "--acma": "--no-open" };
@@ -60,6 +62,8 @@ for (let i = 0; i < a.length; i++) {
 if (o["--help"] || a.includes("-h")) { console.log(USAGE); process.exit(0); }
 if (o["--list"]) { for (const [k, v] of Object.entries(catalog)) console.log(`${k}: ${v.join(", ")}`); process.exit(0); }
 if (rest.length !== 1) die(USAGE);
+// --still: the stillness check on a finished video (any MP4, not only one made here).
+if (o["--still"]) { const f = resolve(rest[0]); if (!existsSync(f)) die(`video not found: ${f}`); const s = stillness(f); console.log(stillLine(s)); if (s.tooStill) console.warn("TOO STILL: add motion in the still stretches (an object that keeps turning, a camera drift, a thing that acts)."); process.exit(s.tooStill ? 1 : 0); }
 if ([o["--lint"], o["--frames"], o["--preview"]].filter(Boolean).length > 1) die("--lint, --frames and --preview cannot be combined");
 const num = (k, def) => { if (o[k] === undefined) return def; const v = Number(o[k]); if (!Number.isFinite(v)) die(`${k} must be a number: "${o[k]}"`); return v; };
 const file = (k) => { if (o[k] === undefined) return undefined; const p = resolve(o[k]); if (!existsSync(p)) die(`${k}: file not found: ${p}`); return p; };
@@ -110,6 +114,8 @@ try {
   if (o["--subtitles"] && mode === "video") { mkdirSync(outDir, { recursive: true }); const p = join(outDir, `${name}.srt`); writeFileSync(p, srtOf(timing)); console.log(p); }
   const r = await run({ spec, specPath, name, timing, audio, lang, outDir, mode: legacy ? { lint: "denetle", frames: "kareler", preview: "onizle" }[mode] ?? mode : mode, frames,
     style, size, maxMB, theme: o["--theme"], look: o["--look"], fps, music: musicFile, compat: compat ?? spec.compat ?? 1.3, workers, tail });
+  // After a render: does the video keep moving? A warning only; the video is written either way.
+  if (r.out) { const s = stillness(r.out); console.log(stillLine(s)); if (s.tooStill) console.warn("WARNING: the video is too still; add motion in the still stretches (motion-and-style.md)."); }
   // The preview page opens in the default browser (--no-open: only write the file).
   if (r.preview && !o["--no-open"]) { const cmd = process.platform === "darwin" ? "open" : process.platform === "win32" ? "explorer" : "xdg-open"; execFile(cmd, [r.preview], () => {}); }
   process.exit(r.issues?.length ? 1 : 0);

@@ -18,6 +18,7 @@ The home style. Landscape or vertical, narration-led.
 - **Not yet:** captions cannot be edited chunk by chunk (chunking is automatic: `maxWords`, `maxChars`); no emoji layer. For a sticker look, `kinetic` with `plate` writes the hook onto paper stickers, and `mark` with `kind: "arrow"` points at the subject (`examples/paper-note.mjs`).
 - **No photos, an abstract subject:** one metaphor and a few objects that stay for the whole video; `stream` for things that move between places, `gates` for a crowd that is tested. Close with a `cta` whose `comment` is typed and sent when you want replies. See [storytelling](storytelling.md) and `examples/inbox-doormat.mjs` and `examples/prime-gates.mjs`.
 - **Physics that needs a picture of space (gravity, orbits, how stars and planets form):** one `spacetime` sheet for the whole video, no cuts; the camera tilts, zooms and follows instead. Few labels, one headline per sentence, a line on screen saying the scale and the sheet are illustrative. See `examples/spacetime-solar.mjs`.
+- **A list ("three odd ideas", "five things"):** one stage for the whole video (a shelf), one soft 3D `model` per item that comes in on an arc, does its one action when it is named and then joins the shelf, dimmed; the background color changes per item; at the end all of them light up. Say on screen that the objects are illustrative. See `examples/flight-shelf.mjs`.
 - Example: `examples/short-video.mjs`.
 
 ## 3. Kinetic typography and beat-cut intros

@@ -35,6 +35,18 @@ Disney's animation principles, the ones that carry over to explainer video, and 
 | Solid drawing | Flat things get depth and volume | `angle` on a `screen`, `depth` on a `photo`, card shadows (`--style 2`), the mascot's shading |
 | Appeal | The sum of the details | one theme, one entrance style per scene, a contact sheet looked at before rendering |
 
+## Motion that keeps going
+A short that stops moving loses its viewer, even when every sentence is right. These rules, gathered from motion-design guides, keep a list or explainer alive without clutter:
+- **Entrances decelerate** (`outExpo`, `outCubic`, 0.4–0.5 s), **exits accelerate** (`inCubic`, 0.25–0.35 s), moves on screen ease at both ends (`inOutSine`). Entrances take 30–50 % longer than exits.
+- **A group arrives 40–80 ms apart**, and the whole stagger stays under half a second.
+- **Rest at least 0.3 s** after each beat before the next motion starts. Do not move text the viewer is still reading.
+- **Nothing crosses more than a third of the screen in a straight line:** give it an arc (a middle point above the line, or `along`).
+- **One hero per frame.** Other objects stay, dimmed (`fade` on a `model`, lower opacity on a picture).
+- **One stage for the whole video.** A shelf, a sheet, a desk: one place that stays while the subjects come and go, so the video never cuts to blank. Each subject does one action when it is named, then joins the stage.
+- **The subject never freezes.** A slow turn (8–12° a second), a float of a few pixels, a camera drift.
+
+After a render the engine measures this: it prints how much of the video stood still (`still: 12.4 % of the video`, limit 18 %) and the stretches of a second or more where nothing moved. `motion.mjs --still video.mp4` checks any finished video.
+
 ## Transitions
 ```js
 transitions: [{ at: t2, type: "whip", dur, dir, x, y, sfx }]
