@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.12.0 (20 December 2026)
+Soft 3D objects and a check that a video keeps moving. Optional; existing scenes draw the same (the recorded SVG signatures of the older examples are unchanged).
+- **`model`:** a soft-lit 3D object built from simple shapes (box, sphere, disc, cylinder, cone, bullet, any turned `lathe` profile, any flat outline made thick with `extrude`), drawn with the browser's WebGL by a small built-in renderer (no library): a warm key light, a cool fill, a highlight, a rim and a soft contact shadow. The object turns (`yaw`, `pitch`, `roll`, `spin`), floats (`bob`) and fades into the background (`fade`) with keyframes; a part can spin for ever (a fan, a propeller) or be glass. Its pose is part of the SVG record, so the visual test follows the motion without depending on the graphics card.
+- **Stillness check:** every render now ends with a `still:` line, the share of the video that barely moved from the frame half a second earlier (limit 18 %) and the still stretches, with a warning over the limit; `motion.mjs --still video.mp4` checks any finished video. The limit was set on two versions of the same narrated short: the one its viewer called "too static" (19.8 %) and the approved rework (15.3 %).
+- **Motion that keeps going** (`references/motion-and-style.md`): timing rules for shorts (entrances decelerate, exits accelerate and are shorter, staggers of 40–80 ms, a rest after each beat, arcs for long moves, one hero per frame, one stage for the whole video).
+- Example: `flight-shelf.mjs` (a list short: a silver disc that flips, a bullet that races in and a propeller that spins up, each joining one shelf).
+
 ## 2.11.0 (17 December 2026)
 Gravity as a picture. Optional; existing scenes draw the same (the recorded SVG signatures of the older examples are unchanged).
 - **`spacetime`:** the rubber-sheet picture of gravity, drawn in perspective as one grid that every mass bends into a well. Bodies sit on the sheet and stay still, orbit (Kepler speeds, around the centre or around another body) or are thrown under real gravity, so a slow stone falls in, a faster one misses and one at the right speed goes round. Bodies can dent the sheet themselves, drop onto it, grow, ignite, leave trails and orbit rings, carry velocity and gravity arrows and labels. A `cloud` of gas and dust collapses, spins up into a disk, feeds the centre and gathers into planets. The camera tilts, zooms and follows a body; `pace` slows the orbits while it is close; `ripples` send a shock ring across the sheet.

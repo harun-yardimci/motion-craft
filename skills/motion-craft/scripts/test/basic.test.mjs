@@ -102,3 +102,14 @@ test("voice: provider names, and word times found from the pauses of a recording
   assert.ok(Math.abs(at("One") - 0) < 0.05); assert.ok(Math.abs(at("Five") - 1.6) < 0.05); assert.ok(Math.abs(at("seven") - 3.0) < 0.05);
   for (let i = 1; i < w.length; i++) assert.ok(w[i][1] >= w[i - 1][1]);
 });
+
+test("stillness: a frozen video is too still, a moving one is not", { timeout: 60000 }, async () => {
+  const { stillness } = await import("../engine/still.mjs");
+  const { ffmpegPath } = await import("../engine/tools.mjs");
+  const { spawnSync } = await import("node:child_process");
+  const { mkdtempSync } = await import("node:fs"); const { tmpdir } = await import("node:os"); const { join } = await import("node:path");
+  const dir = mkdtempSync(join(tmpdir(), "mk-still-")), mk = (src, f) => { spawnSync(ffmpegPath, ["-v", "error", "-y", "-f", "lavfi", "-i", src, "-t", "4", "-pix_fmt", "yuv420p", join(dir, f)]); return join(dir, f); };
+  const frozen = stillness(mk("color=c=0x3366aa:s=270x480:r=30", "frozen.mp4")), moving = stillness(mk("testsrc2=s=270x480:r=30", "moving.mp4"));
+  assert.equal(frozen.tooStill, true); assert.equal(frozen.share, 1); assert.deepEqual(frozen.stretches.length, 1);
+  assert.equal(moving.tooStill, false); assert.ok(moving.share < 0.05);
+});

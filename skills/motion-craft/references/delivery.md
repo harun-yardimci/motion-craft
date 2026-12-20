@@ -8,6 +8,7 @@
 | `--preview` | timing against the voice, pacing, transitions in motion | sound effects (they are mixed only in the render) |
 | `--lint` | text off the canvas, overlapping text, text under a focus card, empty stretches over 3 s | bad crops, low contrast, faces under captions, half-transparent overlaps |
 | `--frames` | composition, crops, legibility, the look | motion and audio |
+| `still:` line after a render (or `--still video.mp4`) | a video that stops moving: the share of frames that barely differ from the frame half a second earlier (limit 18 %) and the still stretches | whether the motion means anything |
 | watching the MP4 | audio sync, effect levels, music ducking, pacing | - |
 
 **Outputs** land in `./out` of the directory you run from (or `--out`): `<name>.mp4`, `<name>-preview.html`, `<name>-frames.png` plus one `<name>-frame-<t>.jpg` per time, and `<name>.srt` with `--subtitles`. The contact sheet lists frames in the order given, two per row for landscape and four per row for vertical, without time labels: keep your list of times next to it. A frame taken in the middle of a `dip` or `flash` transition is a plain black or white cell; that is the transition, not a failure.

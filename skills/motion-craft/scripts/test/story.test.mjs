@@ -324,3 +324,24 @@ test("spacetime: a dropped ball dents the sheet, a hidden body leaves no well, a
   assert.ok(catalog["elements (type)"].includes("spacetime"));
   assert.deepEqual(catalog["spacetime arrow (spacetime.bodies.arrows.kind)"], ["velocity", "gravity"]);
 });
+
+test("model: draws only while shown, turns with yaw, spins a part, fades; bad shapes fail", { timeout: 180000 }, async (t) => {
+  const coin = (extra = {}) => [{ type: "model", shape: "disc", r: 1, color: "#D0D4DC", x: 640, y: 360, size: 120, show: [1, 1e9], ...extra }];
+  const s = await sig(coin(), [0.5, 2]); if (!s) return t.skip("Chrome not available");
+  const blank = await sig([], [0.5]);
+  assert.equal(s["0.5"], blank["0.5"], "before show[0] the model draws nothing");
+  assert.notEqual(s["2"], blank["0.5"], "once shown it draws");
+  const [a, b] = await sigs(coin({ yaw: [[0, 0], [2, 60, 1]] }), [2, 3.5]);
+  assert.notEqual(a, b, "yaw keyframes turn it");
+  const [still, again] = await sigs(coin(), [2, 3.5]);
+  assert.equal(still, again, "with no motion fields the same picture comes back (deterministic)");
+  const fan = (spin) => [{ type: "model", x: 640, y: 360, size: 120, show: [0, 1e9], parts: [{ shape: "box", w: 0.1, h: 1.6, d: 0.05, color: "#E0D6C0", spin }] }];
+  const [f1, f2] = await sigs(fan({ axis: "z", speed: 45, at: 1 }), [1, 2]);
+  assert.notEqual(f1, f2, "a spinning part turns after spin.at");
+  assert.equal((await sig(coin({ fade: 1, fadeColor: "#F7F1E3" }), [2]))["2"] !== s["2"], true, "fade mixes the object into a color");
+  await assert.rejects(sig([{ type: "model", shape: "teapot" }], [0]), /unknown shape "teapot"/);
+  await assert.rejects(sig([{ type: "model", shape: "lathe" }], [0]), /lathe needs a profile/);
+  await assert.rejects(sig([{ type: "model", parts: [{ shape: "box", spin: { axis: "w" } }] }], [0]), /spin.axis is x, y or z/);
+  assert.ok(catalog["elements (type)"].includes("model"));
+  assert.deepEqual(catalog["model shape (model.parts.shape)"], ["box", "sphere", "disc", "cylinder", "cone", "bullet", "lathe", "extrude"]);
+});
