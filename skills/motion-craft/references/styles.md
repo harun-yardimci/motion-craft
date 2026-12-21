@@ -39,6 +39,7 @@ A sentence, a source, maybe a portrait. Often no narration.
 
 ## 5. Data stories and lessons
 One chart at a time, explained by the voice.
+- For two periods on a shared scale, start with [club-chart](../examples/club-chart.mjs). To explain what a single outlier changes, try [mean-median](../examples/mean-median.mjs). For a quiz or a story with a recall question, see [Teaching patterns](math.md#teaching-patterns).
 - **Whiteboard feel:** lines and marks drawn with `pen: true`, `pen: "marker"` or your own hand picture (`pen: { src, tip }`), `write` for handwriting, `sketch: true` in the `build` result for a slight hand-drawn wobble.
 - **Carry it with:** `bars` (growing columns or rows), `counter`, `plane` with `curves` and `dots`, `numberline`, `grid`, `arc` (angles, pie wedges), `route` on a plain background, `write` for hand-written notes, `spotlight` to isolate a part.
 - **Theme:** `calm` or `technical`.

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added eight Turkish lessons covering algebra, fractions, a multiple-choice quiz, intersecting lines, data comparisons, a word problem and reading comprehension. Rebuild the animated previews with `sh assets/build.sh lessons`.
 - Added hierarchical `bones` for rigid 3D characters and a perspective `orbit` camera that moves independently of the model’s animation clock.
 - Added three multi-character stories, a 3D drummer, a penguin duet and a stationary lighthouse. Rebuild their animated README previews with `sh assets/build.sh director`.
 - Added side-view walking and running to the human rig, animated gaze, vowel-based mouth shapes and hand targets for sharing props.

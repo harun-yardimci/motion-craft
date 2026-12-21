@@ -2,6 +2,23 @@
 
 For lessons and explainers where the mathematics itself is on screen: typeset formulas, derivations that change step by step, graphs with moving points, labeled figures. Examples: `examples/math-equation.mjs`, `examples/math-tangent.mjs`, `examples/math-geometry.mjs`.
 
+## Teaching patterns
+
+Start with one question. Show the evidence, leave a moment to reason and check the answer in a second way. The examples below use Turkish narration and the usual `build(T, kit)` entry point. Keep the data, on-screen wording and narration consistent when changing the problem. The engine renders the steps you supply. Check the reasoning before rendering.
+
+| Teaching goal | What to edit | How to check the result |
+| --- | --- | --- |
+| [Keep a derivation on the board](../examples/algebra-board.mjs) | Each entry in `rows` holds a spoken sentence, LaTeX and a short reason. Align the equals signs and reserve the final row for substitution. | In the example, substituting 4 gives 2 × (4 + 3) = 14. |
+| [Make a common denominator visible](../examples/fraction-fold.mjs) | The strips share one width. Keep the whole fixed as you add cuts. Move one copy of each colored piece onto the result strip. | Two blue quarters and one orange quarter cover exactly three of four cells. |
+| [Give time to choose](../examples/percent-quiz.mjs) | Set `price`, `percent` and four distinct choices. Time the shrinking bar from the question to the first explanation. | Include the discount as a distractor. Only the amount due should light up. The video reveals the solution on a timer and accepts no input. |
+| [Link a graph to an equation](../examples/line-meeting.mjs) | Set the positive slope `a` and intercept `b` for the pair y = ax and y = b − x. Keep the intersection inside the plotted range. | Both traces should meet at x = b/(a+1). Substitute this value in both lines and compare heights. |
+| [Compare totals and changes](../examples/club-chart.mjs) | Each row of `classes` contains a class name and two monthly counts. Use three rows with a unique leader for each question. Both series start at zero. | Compare the second month's counts, then subtract the first month from the second for each class. |
+| [Test the effect of one outlier](../examples/mean-median.mjs) | Use five sorted observations in the range 0–16. Change only the largest value. Keep both markers on the same scale. | The mean shifts by one fifth of the change. The third observation stays in place. |
+| [Turn a story into arithmetic](../examples/bus-count.mjs) | Set `initial`, `on` and `off` within the seven passenger windows. Each stop changes both the visible passengers and the expression. | Count the windows with a face in them after the second stop. Check that this matches the final equation. |
+| [Ask about event order](../examples/seed-story.mjs) | Write four events in `lines`, then a question and an answer. Hide the missing event in `labels` with a timed question mark and replay its illustration. | Check that the event is visible before the question and only revealed again after the thinking time. |
+
+When adding a voice, use `--timing` to inspect the new sentence boundaries. For a multiple-choice lesson, check a frame before the question, another during the thinking time and a third after the answer. If the answer appears too early, move the reveal to the sentence that explains it.
+
 ## Formulas
 ```js
 { type: "formula", tex: "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}", x: 640, y: 300, size: 64, color: C.ink, show: [t1, t2] }

@@ -65,6 +65,14 @@ const CASES = [
   ["kite-rescue", [0.56, 2.84, 3.42, 6.1], { style: 2, compat: 1.3, draft: true }],
   ["birthday-cut", [0.85, 2.68, 3.88, 5.32], { style: 2, compat: 1.3, draft: true }],
   ["net-point", [0.47, 1.21, 5.68, 6.92], { style: 2, compat: 1.3 }],
+  ["algebra-board", [1.84, 4.09, 4.94, 6.15, 6.95, 8.67], { style: 2, compat: 1.3, draft: true }],
+  ["fraction-fold", [1.79, 3.9, 4.71, 6.66, 7.65, 8.53], { style: 2, compat: 1.3, draft: true }],
+  ["percent-quiz", [2.45, 4.44, 5.18, 5.96, 6.65, 7.53, 9.55, 12.43], { style: 2, compat: 1.3, draft: true }],
+  ["line-meeting", [1.56, 4.21, 5.18, 7.51, 8.59, 10.27, 12.39, 14.54], { style: 2, compat: 1.3, draft: true }],
+  ["club-chart", [1.89, 4.43, 5.35, 6.79, 7.65, 9.09, 12.38], { style: 2, compat: 1.3, draft: true }],
+  ["mean-median", [1.89, 4.38, 5.29, 7.2, 8.18, 9.2, 11.77], { style: 2, compat: 1.3, draft: true }],
+  ["bus-count", [1.46, 3.1, 3.82, 4.8, 5.54, 6.13, 7.37, 8.61], { style: 2, compat: 1.3, draft: true }],
+  ["seed-story", [1.27, 2.77, 3.47, 4.68, 5.48, 6.35, 8.37, 9.79], { style: 2, compat: 1.3, draft: true }],
 ];
 const saved = existsSync(golden) ? JSON.parse(readFileSync(golden, "utf8")) : {}, now = {};
 

@@ -50,6 +50,7 @@ There is **no image or video model** behind it. A scene is a JavaScript file in 
 
 - [One video, start to finish](#one-video-start-to-finish): a real run, from the request to the report
 - [What it makes](#what-it-makes)
+  - [Lessons and worked problems](#lessons-and-worked-problems)
   - [Cartoons, comics and idea cards](#cartoons-comics-and-idea-cards)
   - [Shadow theatre, pixel art and a puzzle](#shadow-theatre-pixel-art-and-a-puzzle)
   - [Character stories and moving cameras](#character-stories-and-moving-cameras)
@@ -129,6 +130,32 @@ The handwritten note ran off the right edge. Lint cannot see everything, so the 
 ## What it makes
 
 Every preview below comes from an [example scene](skills/motion-craft/examples). Run `sh assets/build.sh` to rebuild the gallery.
+
+### Lessons and worked problems
+
+Choose a question to teach. Each title opens a self-contained JavaScript scene with a Turkish narration script. The previews are silent and use estimated speech timing.
+
+| [Board lesson](skills/motion-craft/examples/algebra-board.mjs) | [Fraction strips](skills/motion-craft/examples/fraction-fold.mjs) |
+| --- | --- |
+| ![A teacher solves 2(x + 3) = 14 and checks x = 4 on a green board](assets/algebra-board.gif) | ![A half becomes two quarters, then three colored pieces slide into a common strip](assets/fraction-fold.gif) |
+| Keep each equation beside the operation that produced it. Substitute the answer into the original problem. | Cut a half into quarters without changing its length. Move the pieces to show why the sum is three quarters. |
+| **[Multiple choice](skills/motion-craft/examples/percent-quiz.mjs)** | **[Graph a system](skills/motion-craft/examples/line-meeting.mjs)** |
+| ![Four choices for an 80 TL backpack at 25 percent off, followed by the discount and sale price](assets/percent-quiz.gif) | ![Two points follow y = 2x and y = 6 − x to their intersection at (2, 4)](assets/line-meeting.gif) |
+| Give learners a moment to pick an answer. Show why 20 TL is the saving and 60 TL is the price. | Trace each line, set the two expressions equal and read both coordinates from the axes. |
+| **[Grouped columns](skills/motion-craft/examples/club-chart.mjs)** | **[Mean and median](skills/motion-craft/examples/mean-median.mjs)** |
+| ![Three classes compare September and October book counts on the same scale](assets/club-chart.gif) | ![Five ordered dots show the mean shifting from four to six while the median stays at four](assets/mean-median.gif) |
+| Who read the most in October? Who improved the most? The same fictional reading log gives two different answers. | Replace 6 with 16. Compare the moving average marker with the fixed middle value on one number line. |
+| **[A story problem](skills/motion-craft/examples/bus-count.mjs)** | **[Reading comprehension](skills/motion-craft/examples/seed-story.mjs)** |
+| ![Passengers board and leave a yellow bus, then the five remaining passengers are counted](assets/bus-count.gif) | ![Misket plants a seed, rain falls, a flower blooms and the missing event is replayed](assets/seed-story.gif) |
+| Translate each stop into an operation. Count the faces in the windows to check the result. | Hide one event in a four-part story. Let the viewer recall what happened before the sprout appeared, then replay that moment. |
+
+To adapt a lesson, change the values and the spoken example together. [The teaching notes](skills/motion-craft/references/math.md#teaching-patterns) explain where the answer comes from and when to reveal it. To explore an example from the repository root, run
+
+```sh
+node skills/motion-craft/scripts/motion.mjs skills/motion-craft/examples/percent-quiz.mjs --preview
+```
+
+Run `sh assets/build.sh lessons` to rebuild the eight GIFs and their MP4s in `out/templates/`.
 
 ### Cartoons, comics and idea cards
 
