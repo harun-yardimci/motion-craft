@@ -55,3 +55,10 @@ Fill in these lines first; if one stays empty, the script is not ready.
 - Does the first frame already show the subject, and does the last one state the claim?
 - Is each object recognisably the same one in every frame it appears in?
 - Is the "problem" color gone from the last frame?
+
+## Story-to-benefit ads (product shorts)
+When the goal is a product promo rather than a pure explainer, do not open with unrelated trivia and bolt "more in the app" onto the end. Build the story so the moral of the story **is** the product's core feature:
+- **Relatable trap:** an exact moment the viewer lives through (highlighting every line and blanking out, checking one message for 15 seconds, scrolling 42 clips at 23:40).
+- **Measurable cost:** one concrete number or visual drop (`-70%` in 48 hours, `23 min` lost focus, `0` remembered).
+- **Product as the turn:** introduce the app only when its specific mechanism resolves that exact cost (spaced recall checkpoints on the curve, ad-free airplane mode, 3-minute discovery stop).
+- Worked examples: `examples/story-forgetting-curve.mjs`, `examples/story-focus-cost.mjs`, `examples/story-scroll-swap.mjs`.

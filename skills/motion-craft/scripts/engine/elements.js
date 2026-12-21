@@ -69,7 +69,7 @@
     wave: (q) => ({ bendR: 26 * Math.sin(q * 9) }),
     think: (q) => ({ lookX: 0.08 * Math.sin(q * 0.9) }),
   };
-  const MASCOTS = {};
+  const MASCOTS = MK.mascots;
   // The default kind: a bean-shaped buddy with a sprout on its head. Space: 1000 units tall, feet on y = 0, up is negative.
   MASCOTS.sprout = {
     head: [0, -1010], mouth: [0, -470],
@@ -253,7 +253,7 @@
       if (P.frontR >= 0.5) kindArm(bodyG, 1, P.armR, P.bendR, [290, -430], 120, F);
     },
   };
-  MK.mascots = MASCOTS; MK.mascotPoses = POSES;
+  MK.mascotPoses = POSES;
   // Mouth movement 0..1 at time t. From narration word times when there are any (each syllable opens and closes the mouth),
   // otherwise a chatter at about five syllables a second inside the given ranges.
   function talkAt(o, t) {
@@ -276,10 +276,11 @@
     const keys = isKeys(o.pose) ? o.pose : [[o.show?.[0] ?? 0, o.pose ?? "idle"]], talk = talkAt(o, t);
     let i = 0; while (i + 1 < keys.length && t >= keys[i + 1][0]) i++;
     const one = (j) => { const name = keys[j][1], q = Math.max(0, t - keys[j][0]), P = { ...(POSES[name] ?? POSES.idle), hop: 0, land: 0 }, m = POSE_MOTION[name]?.(q, talk) ?? {}; for (const k in m) P[k] = (P[k] ?? 0) + m[k]; return P; };
-    const cur = one(i), k = i > 0 ? E.springSoft(clamp((t - keys[i][0]) / (o.blend ?? 0.42))) : 1, prev = i > 0 ? one(i - 1) : cur, P = {};
+    const blending = i > 0 && o.blend !== 0;
+    const cur = one(i), k = blending ? E.springSoft(clamp((t - keys[i][0]) / (o.blend ?? 0.42))) : 1, prev = blending ? one(i - 1) : cur, P = {};
     for (const key in cur) P[key] = lerp(prev[key] ?? 0, cur[key], k);
     // The pose's own hop belongs to that pose only: the previous pose's hop fades out quickly instead of blending.
-    P.hop = cur.hop + (prev.hop ?? 0) * Math.max(0, 1 - (t - keys[i][0]) / 0.15) * (i > 0 ? 1 : 0);
+    P.hop = cur.hop + (prev.hop ?? 0) * Math.max(0, 1 - (t - keys[i][0]) / 0.15) * (blending ? 1 : 0);
     P.frontR = k > 0.5 ? cur.frontR : prev.frontR;
     // Look override.
     if (o.look !== undefined) { const lk = val(o.look, t); if (Array.isArray(lk)) { P.lookX = lk[0]; P.lookY = lk[1]; } }
@@ -310,6 +311,7 @@
   draw.mascot = (o, t, g) => {
     const kind = MASCOTS[o.kind ?? "sprout"], size = val(o.size ?? 420 * K, t), s = size / 1000, x = val(o.x ?? W / 2, t), y = val(o.y ?? H * 0.9, t), P = poseParams(o, t), flip = o.flip ? -1 : 1;
     if (kind.color && o.color === undefined) P.color = kind.color;
+    if (o.panel) g = draw.panel(o.panel, t, g);
     const root = el("g", { transform: `translate(${x.toFixed(2)} ${(y - P.hop * s).toFixed(2)}) scale(${(s * flip).toFixed(5)} ${s.toFixed(5)})` }, g);
     kind.draw(root, P, o, t);
     bubble(o, t, g, x, y - P.hop * s, s, flip, kind);
@@ -562,9 +564,10 @@
   for (const o of window.MK_SCENE) {
     if (o.type === "mascot") {
       if (o.kind === "pictures" && !o.poses) throw new Error("mascot: kind \"pictures\" needs poses: { name: \"picture.png\", … }");
-      if (!o.poses && !MASCOTS[o.kind ?? "sprout"]) throw new Error(`unknown mascot kind: "${o.kind}" (available: ${Object.keys(MASCOTS).join(", ")})`);
-      for (const [, name] of isKeys(o.pose) ? o.pose : [[0, o.pose ?? (o.poses ? Object.keys(o.poses)[0] : "idle")]]) if (!(o.poses ?? POSES)[name]) throw new Error(`unknown mascot pose: "${name}" (available: ${Object.keys(o.poses ?? POSES).join(", ")})`);
-      if (o.talk !== undefined && o.talk !== true && o.talk !== false && !isKeys(o.talk)) throw new Error("mascot: talk is true or a list of [start, end] ranges");
+      if (!o.poses && !Object.hasOwn(MASCOTS, o.kind ?? "sprout")) throw new Error(`unknown mascot kind: "${o.kind}" (available: ${Object.keys(MASCOTS).join(", ")})`);
+      for (const [, name] of isKeys(o.pose) ? o.pose : [[0, o.pose ?? (o.poses ? Object.keys(o.poses)[0] : "idle")]]) if (!Object.hasOwn(o.poses ?? POSES, name)) throw new Error(`unknown mascot pose: "${name}" (available: ${Object.keys(o.poses ?? POSES).join(", ")})`);
+      if (o.blend !== undefined && !(Number.isFinite(o.blend) && o.blend >= 0)) throw new Error("mascot: blend must be a non-negative duration");
+      if (o.talk !== undefined && o.talk !== true && o.talk !== false && !(Array.isArray(o.talk) && o.talk.every((r) => Array.isArray(r) && r.length === 2 && r.every(Number.isFinite) && r[0] <= r[1]))) throw new Error("mascot: talk is true or a list of [start, end] ranges");
     }
     if (o.type === "compare" && !o.before && !o.after) throw new Error("compare: give before: { label, value, lines } and after: { … }");
     if (o.type === "timeline" && !Array.isArray(o.steps)) throw new Error("timeline: give steps: [{ date, title, text }, …]");

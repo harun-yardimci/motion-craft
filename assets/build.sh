@@ -3,8 +3,22 @@
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd); M="$ROOT/skills/motion-craft/scripts/motion.mjs"; EX="$ROOT/skills/motion-craft/examples"; A="$ROOT/assets"
 FF="$ROOT/skills/motion-craft/scripts/node_modules/ffmpeg-static/ffmpeg"; TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
 gif() { "$FF" -v error -y $4 -i "$1" -vf "fps=${5:-12},scale=$3:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=${6:-64}:stats_mode=diff[p];[b][p]paletteuse=dither=none" "$2"; }
 sheet() { node "$M" "$EX/$1.mjs" --frames "$2" --out "$TMP" >/dev/null; "$FF" -v error -y -i "$TMP/$1-frames.png" -q:v 3 "$A/$1.jpg"; }
+
+# Only the cartoon and microlearning gallery: sh assets/build.sh templates
+# Keep these MP4s with the other local renders so they can be inspected at full resolution.
+VIDEOS="$ROOT/out/templates"
+for s in retro-strut anime-signal manga-page idea-deck riddle-duet; do
+  node "$M" "$EX/$s.mjs" --workers 3 --fps 24 --out "$VIDEOS"
+done
+gif "$VIDEOS/retro-strut.mp4" "$A/retro-strut.gif" 520 "" 12 48
+gif "$VIDEOS/anime-signal.mp4" "$A/anime-signal.gif" 520 "" 12 128
+gif "$VIDEOS/manga-page.mp4" "$A/manga-page.gif" 520 "" 12 48
+gif "$VIDEOS/idea-deck.mp4" "$A/idea-deck.gif" 282 "" 10 80
+sheet riddle-duet 1.7,3.3,4.2,6.5
+if [ "${1:-}" = templates ]; then exit 0; fi
 
 # Animated: the intro (hero), a vertical short, an app walkthrough.
 for s in intro short-video app-walkthrough math-equation screen-tour price-ticker; do node "$M" "$EX/$s.mjs" --workers 4 --out "$TMP" >/dev/null 2>&1; done

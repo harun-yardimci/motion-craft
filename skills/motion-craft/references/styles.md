@@ -1,6 +1,6 @@
 # Styles
 
-Nine kinds of video the engine is used for, ordered by how well it covers them today. Each recipe says which elements carry the style and where the engine stops. When a request needs something from a "not yet" line, say so instead of faking it. What to show and in which order, when the subject is abstract, is in [storytelling](storytelling.md).
+Each recipe says which elements carry the style and where the engine stops. When a request needs something from a "not yet" line, say so instead of faking it. What to show and in which order, when the subject is abstract, is in [storytelling](storytelling.md).
 
 ## 1. Photo documentary and science explainer
 The home style. Landscape or vertical, narration-led.
@@ -76,7 +76,7 @@ A code-drawn mascot tells the story, usually vertical, for kids, onboarding or a
 - **Carry it with:** `mascot` (`pose` per sentence, `talk: true` so the mouth follows the voice, `say` with `bubble: { sync: true }` so the bubble types what is spoken), plain shapes for a backdrop (`rect` with a gradient, `path` hills, clouds), `chip` for one number, `burst` and `particles` for the payoff.
 - **Theme:** `pastel` or `calm`.
 - **Pattern:** one pose per sentence; the bubble holds the sentence being spoken; at most one badge or number beside the character at a time.
-- **Not yet:** three mascot kinds (`sprout`, `ghost`, `cube`); no lip shapes per sound (the mouth opens per syllable); no walking or turning to the side; the character does not hold objects.
+- **Limits.** The mouth opens by syllable. The pilot and cat can step in place or cross the stage. Side views, grasping objects and phoneme-specific lip shapes need custom drawings.
 - **Your own character:** `mascot` with `poses` takes one cut-out picture per pose instead of the drawn kinds.
 - Examples: `examples/mascot.mjs`, `examples/owl-magnet.mjs`.
 
@@ -89,7 +89,40 @@ One short fact in three or four sentences, vertical, told with pictures you alre
 - **Honesty:** a painting or an illustration of a real event is a depiction: never present it as a photograph of it, and credit it.
 - Examples: `examples/venus-storybook.mjs`, `examples/owl-magnet.mjs`.
 
+## 11. Story-to-benefit ads (narrative shorts)
+A 20 to 45 second vertical short (`1080x1920`) where a relatable human trap, research finding, or micro-story turns directly into the product's core benefit — never random trivia followed by "download for more".
+- **Carry it with:** a pinned `kinetic` hook with `plate` at the top safe band (`y ≈ 310`), one physical proof element that changes state on the turn (`plane` curve + `dots`, `gauge` + `emph: shake` + `sfx: impact`, `stream` draining away, or `compare` before/after), `counter` for the surprising cost, `chip` badges for the product mechanism, `caption` (`look: "follow"` at `y ≈ 1410`), and a closing `cta` (or `screen` inside a phone frame with real screenshots).
+- **Theme and look:** `night` with one high-contrast brand accent (plus red for the trap/problem, green/accent for the solved state); `clean` look; `sfx: true`.
+- **Beat sheet:**
+  1. **Hook & trap (0–25%):** Name a scene the viewer recognizes immediately (highlighting a whole book, checking one message, "just 5 minutes" at 23:40).
+  2. **Hidden mechanism / proof (25–55%):** Show the measurable cost (`-70%` in 48 hours, `23 min` focus loss, `42` clips scrolled and `0` kept).
+  3. **Turn = product benefit (55–82%):** The exact mechanism that breaks the trap IS the product's feature (1–3–7 day recall curve, airplane mode / zero ads, 3-minute discovery stop).
+  4. **Close (82–100%):** `cta` with the app icon, one-line promise, and low-friction action.
+- **Not yet:** keep all copy concrete and honest; never invent research statistics or fake app UIs (`screen` must use real screenshots).
+- Examples: `examples/story-forgetting-curve.mjs`, `examples/story-focus-cost.mjs`, `examples/story-scroll-swap.mjs`.
+
+## 12. Cartoons and comics
+
+Start with a [mascot and its rig](scene-reference.md#cartoon-rigs-and-comic-panels). The same poses work across styles. Choose the shot that tells the story.
+
+| Story | Motion | Example |
+| --- | --- | --- |
+| An anime character notices something | Move the near skyline faster than the distant one. Let the eyes follow a light, then lift the head and hand. | [Anime signal](../examples/anime-signal.mjs) |
+| A silent retro title | Use the same beat for step length, opposing arm swings and the arrival of letters. Hold the final pose clear of the title. | [Retro strut](../examples/retro-strut.mjs) |
+| A manga joke | Keep the setup visible. Change the clock, then replace the establishing shot with a cropped reaction. Save impact lines for the punchline. | [Manga page](../examples/manga-page.mjs) |
+| Two hosts trading lines | Give each turn a speaker and two poses. Derive `talk` ranges and bubble text from the same transcript so only one mouth moves. | [Turkish riddle](../examples/riddle-duet.mjs) |
+
+Check a planted foot, the highest hop, the widest hand gesture and the instant a panel changes. The panel clips its contents, so a bubble can be cut off even with clean canvas lint.
+
+## 13. Vertical idea cards
+
+For a Deepstash-style lesson, write one short thought per card. Open with a recognizable situation, offer a new way to see it and close with a small action the viewer can take now. Keep the headline readable with the sound off.
+
+Edit [idea-deck.mjs](../examples/idea-deck.mjs). Each `voice` is one unique sentence in the transcript. The `cards` array also controls the number of slides, page labels, headings, body copy and rosettes. Keep a common baseline and margins across cards. Vary the accent and the number of petals. Check text fit at the longest heading and read the last card before the progress line fills.
+
 ## Choosing
+- A sequence of short lessons or insights → 13.
+- An original anime scene, retro cartoon, manga page or dialogue → 12.
 - Has real photos and a voice → 1 (or 2 if vertical).
 - For social feeds, under a minute → 2.
 - A friendly character should tell it, no photos needed → 9.
@@ -100,4 +133,4 @@ One short fact in three or four sentences, vertical, told with pictures you alre
 - Screenshots of an app or product → 7.
 - "From A to B" → 8.
 
-For illustrative styles with no photographs at all (whiteboard, claymation, pixel art, paper cut-out), a different tool fits better: use `animation-styles` if it is installed.
+For claymation, pixel art or a full whiteboard animation, use `animation-styles` if installed.

@@ -373,5 +373,35 @@
   "12.3": "d1dbdba575a8e03d",
   "14.6": "b487cecd1d6e81a5",
   "16.3": "e0a4db4b3ff3f3a6"
+ },
+ "anime-signal · style 2 · compat 1.3": {
+  "0.85": "5eddcbdeee5149c2",
+  "2.4": "0f797d92d4db0457",
+  "3.28": "0d96454c054ef682",
+  "4.88": "71d8c45ad34ed709"
+ },
+ "retro-strut · style 2 · compat 1.3": {
+  "0.53": "0fe34a23f4a769ef",
+  "2.34": "6a923807bd946ca3",
+  "2.9": "797f51a11c9d07bf",
+  "4.1": "53f378872c0710ff"
+ },
+ "manga-page · style 2 · compat 1.3": {
+  "0.53": "98958de569841432",
+  "2.34": "c79fe154d5adc4c8",
+  "3.28": "515cf857d17787d9",
+  "4.88": "65d7a91f81ba5a33"
+ },
+ "idea-deck · style 2 · compat 1.3": {
+  "1.6": "982ea88073649858",
+  "3.48": "539be6739917102d",
+  "5.3": "2f9162ebc536f232",
+  "8.8": "86b1fbbf3072f9f3"
+ },
+ "riddle-duet · style 2 · compat 1.3": {
+  "1.7": "0343cfd7aee811e6",
+  "3.3": "d717afdcfa405e55",
+  "4.2": "6f607cf1502a3fc7",
+  "6.5": "f15a39427a7adf1e"
  }
 }

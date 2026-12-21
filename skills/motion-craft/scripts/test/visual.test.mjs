@@ -39,6 +39,11 @@ const CASES = [
   ["paper-note", [0.5, 1.4, 3, 3.9, 4.6, 6.5], { style: 2, compat: 1.3 }],
   ["spacetime-solar", [1.5, 5.5, 12.5, 16, 19, 22, 28, 32.5, 38.5], { style: 2, compat: 1.3, draft: true }],
   ["flight-shelf", [1, 4, 6.5, 9.5, 10.6, 12.3, 14.6, 16.3], { style: 2, compat: 1.3, draft: true }],
+  ["anime-signal", [0.85, 2.4, 3.28, 4.88], { style: 2, compat: 1.3, draft: true }],
+  ["retro-strut", [0.53, 2.34, 2.9, 4.1], { style: 2, compat: 1.3 }],
+  ["manga-page", [0.53, 2.34, 3.28, 4.88], { style: 2, compat: 1.3, draft: true }],
+  ["idea-deck", [1.6, 3.48, 5.3, 8.8], { style: 2, compat: 1.3, draft: true }],
+  ["riddle-duet", [1.7, 3.3, 4.2, 6.5], { style: 2, compat: 1.3, draft: true }],
 ];
 const saved = existsSync(golden) ? JSON.parse(readFileSync(golden, "utf8")) : {}, now = {};
 
@@ -48,9 +53,9 @@ const skipHere = process.env.CI && process.env.MK_VISUAL !== "1";
 test("sample scenes draw the same as the saved record", { timeout: 180000, skip: skipHere ? "reference record is for macOS fonts (set MK_VISUAL=1 to compare)" : false }, async (t) => {
   // draft: true uses the estimated word times of a text-only draft (as the CLI does), for scenes that use T.w, talk or sync.
   for (const [name, frames, { draft, ...opt }] of CASES) {
-    const specPath = fileURLToPath(new URL(`../../examples/${name}.mjs`, import.meta.url)), spec = await import(pathToFileURL(specPath)), n = spec.narration ?? {};
+    const specPath = fileURLToPath(new URL(`../../examples/${name}.mjs`, import.meta.url)), spec = await import(pathToFileURL(specPath)), n = spec.narration ?? {}, lang = n.lang ?? spec.lang ?? "en";
     let r;
-    try { r = await run({ spec, specPath, name, timing: timingOf({ text: n.text, words: n.words, duration: n.duration, lang: "en", estimateWords: !!draft }), lang: "en", outDir: "out", mode: "signature", frames, ...opt }); }
+    try { r = await run({ spec, specPath, name, timing: timingOf({ text: n.text, words: n.words, duration: n.duration, lang, estimateWords: !!draft }), lang, outDir: "out", mode: "signature", frames, ...opt }); }
     catch (e) { if (/Chrome not found/.test(e.message)) return t.skip("Chrome not available"); throw e; }
     const key = `${name} · style ${opt.style} · compat ${opt.compat}${opt.theme ? ` · ${opt.theme}` : ""}`; now[key] = r.signatures;
     if (!write) assert.deepEqual(r.signatures, saved[key], `${key}: drawing changed (if intentional, run MK_GOLDEN=write npm test)`);

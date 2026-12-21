@@ -10,7 +10,7 @@
   <img alt="No image or video model" src="https://img.shields.io/badge/no%20generative%20media-code%20only-2563eb">
 </p>
 
-**Motion Craft** is an [agent skill](https://docs.claude.com/en/docs/claude-code/skills) that makes short videos from a script. You give your coding agent a text, a voice-over if you have one, and your own photos or screenshots; it writes a small scene file, checks it, and renders an MP4: titles that arrive with the voice, captions that follow each word, charts that grow when the number is spoken, app screens that open into one another, music and sound effects.
+**Motion Craft** is an [agent skill](https://docs.claude.com/en/docs/claude-code/skills) that makes short videos from a script. Give your coding agent a script, an optional voice-over and any photos or screenshots you want to use. It writes a small scene file, checks the frames and renders an MP4. Titles, captions, charts and character gestures can all follow the narration. The [cartoons, comics and idea cards](#cartoons-comics-and-idea-cards) are drawn entirely in code.
 
 | You say | You get |
 | --- | --- |
@@ -22,6 +22,9 @@
 | *"Solve 2x + 3 = 11 step by step."* | A typeset equation that turns into the next line as the voice explains each step, checked on a number line |
 | *"Give a tour of this landing page screenshot."* | A camera that zooms into the headline, moves to the next region, scrolls down and outlines what the voice is talking about |
 | *"A little character explains it, in a vertical reel."* | A code-drawn mascot that changes pose on each sentence, talks with the voice and types what it says in a speech bubble |
+| *"Make a retro cartoon title sequence."* | A [jointed cat](#cartoons-comics-and-idea-cards) walks to the beat and jumps when the title is complete |
+| *"Tell the joke as a manga page."* | A clock jumps from midnight to morning, then a reaction shot fills the last panel |
+| *"Give me three Deepstash-style idea cards."* | A vertical deck with one idea per card, animated artwork and a concrete action at the end |
 | *"Use my own character. Here are its poses."* | Your pictures, one per pose: it hops from pose to pose, sways gently while it talks and can have a speech bubble |
 | *"One picture per sentence, like a storybook."* | Full-screen pictures that crossfade under a slow camera, the words on a soft shade, a credit on each |
 | *"Before and after, then a timeline, then a top 3."* | A divider that sweeps across to reveal the after; steps that arrive on their words; a countdown |
@@ -37,7 +40,7 @@
 
 No recording? `--voice say:Samantha` speaks the text with a system voice (or an OpenAI or ElevenLabs voice), and captions follow it word by word.
 
-There is **no image or video model** behind it. A scene is a JavaScript file in which every frame is a pure function of time, drawn as SVG, captured with the Chrome you already have and encoded with FFmpeg. So the result is exact, repeatable and editable: change a word, a color or the format and render again. What it does not do: generate pictures, footage or voices. It composes what you give it.
+There is **no image or video model** behind it. A scene is a JavaScript file in which every frame is a pure function of time, drawn as SVG, captured with the Chrome you already have and encoded with FFmpeg. Change a word, a color or a joint angle and render again. Photos and footage come from your files. Optional text-to-speech uses the voice provider you select.
 
 **Companion skills:** [interface-craft](https://github.com/harun-yardimci/interface-craft) reviews and improves interfaces, [performance-craft](https://github.com/harun-yardimci/performance-craft) measures and fixes speed. The three are built the same way.
 
@@ -46,7 +49,8 @@ There is **no image or video model** behind it. A scene is a JavaScript file in 
 ## Contents
 
 - [One video, start to finish](#one-video-start-to-finish): a real run, from the request to the report
-- [What it makes](#what-it-makes): eleven kinds of video, each with the request, the result and the code
+- [What it makes](#what-it-makes)
+  - [Cartoons, comics and idea cards](#cartoons-comics-and-idea-cards)
 - [The toolbox](#the-toolbox): every element, motion, transition, look, theme and sound
 - [How the agent checks its work](#how-the-agent-checks-its-work)
 - [What it will not do](#what-it-will-not-do)
@@ -118,7 +122,71 @@ The handwritten note ran off the right edge. Lint cannot see everything, so the 
 
 ## What it makes
 
-Nine kinds of video, each with the request, the result and the lines of the scene that carry it (abridged; each source is linked). Every image is a frame, a contact sheet or a GIF produced by the engine from [`skills/motion-craft/examples`](skills/motion-craft/examples); nothing was retouched, and `sh assets/build.sh` rebuilds them all.
+Every preview below comes from an [example scene](skills/motion-craft/examples). Run `sh assets/build.sh` to rebuild the gallery.
+
+### Cartoons, comics and idea cards
+
+| [Anime short](skills/motion-craft/examples/anime-signal.mjs) | [Retro cartoon](skills/motion-craft/examples/retro-strut.mjs) |
+| --- | --- |
+| ![A pilot spots a streak of light above a city at dusk and waves back](assets/anime-signal.gif) | ![A cat in gloves steps across a checkerboard floor as the letters of Off Beat bounce in](assets/retro-strut.gif) |
+| **The Last Signal** follows a spark across two moving skylines. The pilot looks up on the narrator’s cue. | **Off Beat** takes six steps, one per beat. Change `beat` to retime the feet, arms, notes and title together. |
+
+Both characters use the same [mascot poses and speech timing](skills/motion-craft/references/scene-reference.md#cartoon-rigs-and-comic-panels). Override a single joint with `rig` and let the pose control the rest. Here the right shoulder rises as the pilot looks up.
+
+```js
+const spark = T("Then a spark"), reply = T("Someone heard");
+const pilot = {
+  type: "mascot", kind: "pilot", x: 957, y: 652, size: 553, flip: true,
+  pose: [[0, "sad"], [spark, "curious"], [reply, "wave"]],
+  rig: {
+    head: [[0, 7], [spark, -9, 0.25], [reply, 3, 0.32]],
+    armR: [[0, 12], [spark, 64, 0.35], [reply, 94, 0.25]],
+  },
+};
+```
+
+#### A manga page with a punchline
+
+![A cat promises to read one more chapter. A clock jumps from 23:59 to 06:00 and the night skyline gives way to the cat’s startled face.](assets/manga-page.gif)
+
+In [One More Chapter](skills/motion-craft/examples/manga-page.mjs), the reader stays on the left. On the right, speed lines announce the alarm. A close-up replaces the night sky when the narrator reacts. Use a standalone `panel` behind a title or attach it to a mascot to crop the shot.
+
+```js
+{ type: "mascot", kind: "cat", x: 822, y: 1054, size: 878,
+  panel: { x: 550, y: 308, w: 694, h: 376, effect: "impact" },
+  pose: "surprised", rig: { head: -7 }, show: [T("How is it"), 1e9] }
+```
+
+#### A short lesson in three cards
+
+<img src="assets/idea-deck.gif" width="26%" align="left" alt="Three vertical cards with rotating rosettes move from a blank page to a practical writing exercise">
+
+> *"Make a Deepstash-style short about getting past a blank page."*
+
+[Start in the Middle](skills/motion-craft/examples/idea-deck.mjs) opens with a familiar problem, offers a different way to look at it and ends with one thing to try. Each card gets a rotating paper rosette and a progress line that fills as the sentence plays.
+
+Edit the `cards` array. One entry supplies the spoken sentence, display text and artwork. Add a fourth entry and the cuts and page count follow.
+
+```js
+{ tag: "REFRAME", title: "Start in\nthe middle",
+  body: "Which part would you tell a friend about first?",
+  voice: "So I started with the part I wanted to tell a friend.",
+  color: "#BEADFF", petals: 6 }
+```
+
+<br clear="left">
+
+#### A riddle for two speakers
+
+![Four moments in a Turkish riddle. The pilot asks what gets wetter as it dries, the cat guesses a sponge, the pilot reveals a towel and the cat replies.](assets/riddle-duet.jpg)
+
+[The Turkish riddle](skills/motion-craft/examples/riddle-duet.mjs) uses a single transcript. Each turn names the speaker and gives both characters a pose. Only the speaker’s mouth follows the words. The other character can think, blink or jump in surprise. Supply a recording of the whole exchange for voiced playback.
+
+Preview any one from the repository root, or rebuild just these five examples and their README previews with `sh assets/build.sh templates`. The MP4s go to `out/templates/`.
+
+```sh
+node skills/motion-craft/scripts/motion.mjs skills/motion-craft/examples/anime-signal.mjs --preview
+```
 
 ### 1. Narrated explainers on real photos
 
@@ -374,7 +442,7 @@ The app's own screenshot in a phone (`screen` with `chrome: "phone"`, `angle` an
 
 ![Four frames of word swaps: "Software that is fast" morphing into "simple" with the shared s sliding, years rolling like a slot machine reel, and a fading word](assets/word-swap.jpg)
 
-![Four frames of the three mascot kinds side by side: sprout waving, a floating ghost explaining, and a blue cube with an antenna celebrating](assets/mascot-kinds.jpg)
+![Four frames of the first three mascot kinds side by side: sprout waving, a floating ghost explaining, and a blue cube with an antenna celebrating](assets/mascot-kinds.jpg)
 
 `swap` changes a word in place (`morph`, `slot` or `fade`) while the line around it eases to the new width, and the mascot has two more kinds, `ghost` and `cube`. Sources: [`word-swap.mjs`](skills/motion-craft/examples/word-swap.mjs), [`mascot-kinds.mjs`](skills/motion-craft/examples/mascot-kinds.mjs).
 
@@ -432,7 +500,8 @@ Everything the agent can reach for. `node scripts/motion.mjs --list` prints the 
 | **Video clips** | `video`: a screen recording or any clip playing in a box, a browser or a phone frame, started on its sentence, with or without its own sound |
 | **Screenshots** | `screen`: a camera that zooms into regions, moves between them and scrolls over an app or web page (or any large picture: a painting, a map), in a browser or phone frame or none, with region highlight and an angled view |
 | **Call-outs** | `pin` (pointer locked to a point in a photo), `focus` (lift a region as a card), `spotlight`, `glass` label, `lower` third, `chip` (also a feature chip that flies in) |
-| **Story** | `storybook` (a picture per sentence), `cutout` (an object that drops, shakes, bounces and pulls things to itself), `mascot` (a code-drawn character, `sprout`, `ghost` or `cube`, or your own pictures, with poses, blinking, a mouth that follows the voice and a typing speech bubble), `compare` (before and after with a sliding divider), `timeline` (steps that arrive with the narration), `cta` (app icon, name and a pulsing button, or a comment typed and sent) |
+| **Story** | `storybook` (a picture per sentence), `cutout` (an object that drops, shakes, bounces and pulls things to itself), `mascot` (a code-drawn `sprout`, `ghost`, `cube`, `pilot` or `cat`, or your own pictures, with poses, blinking, a mouth that follows the voice and a typing speech bubble), `compare` (before and after with a sliding divider), `timeline` (steps that arrive with the narration), `cta` (app icon, name and a pulsing button, or a comment typed and sent) |
+| **Cartoons** | `mascot.rig` (head, shoulders, elbows and stride on the pilot and cat), `panel` (plain, halftone, speed lines or impact lines) |
 | **Explainers** | `flow` (boxes, arrows that draw themselves, travelling packets), `code` (syntax colors, typing, versions that morph token by token), `terminal` (commands, spinners, output), both with `marks` (a colored band behind one phrase), `explode` (a screenshot lifted into labelled layers), `stream` (files, emails or coins that move between places, with counts that match), `gates` (a crowd tested gate by gate), `xray` (the inside behind the outside) |
 | **Text** | `text`, `kinetic` (word, letter or line; fits a box; follows the voice), `swap` (a word that morphs, rolls or fades into the next), `caption` (six word-level looks), `write` (handwriting with a pen), `counter` |
 | **Mathematics** | `formula` (LaTeX, step-by-step derivations), `plane` with tangents, areas and riding points, `numberline` with jumps, `point`, `segment`, `angle`, `vector`, `table` |
@@ -489,7 +558,7 @@ The rules it holds itself to: no hand-typed times; real objects are photographs,
 - **Generate images or footage.** It composes what you give it: photos, screenshots, a recording. It can speak the narration with a text-to-speech voice, but it does not make up pictures.
 - **Edit existing video.** It can play a clip inside a scene, but it is not an editor: no cutting, grading or captioning of footage.
 - **Invent sources.** No made-up maps, documents or inscriptions, and no images without a license it can state.
-- **Illustrated animation styles** such as whiteboard, claymation or pixel art. This skill is for photo-and-typography motion graphics.
+- **Automatically rig an uploaded drawing.** The pilot and cat have built-in joints. For your own character, supply a cut-out image for each pose.
 - **Claim it watched the result.** Lint and frames are checked by the agent; a person still watches the final video once with sound, and the agent says when that has not happened.
 
 Known limits of the engine: the body font is the system font, so text widths differ slightly between macOS, Linux and Windows unless a scene uses the bundled fonts (`kit.font`); photos that spin or bend can differ by a few pixel values between runs; photo-heavy videos get large, and the size cap re-encodes once rather than hitting an exact target.
@@ -610,10 +679,10 @@ skills/motion-craft/
   scripts/
     motion.mjs             the CLI
     sync.mjs               copy the engine into another project and check the copy
-    engine/                runtime.js, elements.js, explain.js, stage.js and fx.js (drawing, in the browser), core.mjs (capture and encode),
+    engine/                runtime.js, toons.js, elements.js, explain.js, stage.js and fx.js (drawing, in the browser), core.mjs (capture and encode),
                            timing.mjs, audio.mjs, themes.mjs, preview.js
     test/                  unit tests and visual regression
-  examples/                thirty-seven scenes with their images and a music loop
+  examples/                editable scenes with their images and a music loop
 assets/                    images in this README, all rendered by the engine (sh assets/build.sh)
 docs/                      Codex and Gemini CLI setup
 .claude-plugin/ .codex-plugin/ .agents/ gemini-extension.json   plugin manifests

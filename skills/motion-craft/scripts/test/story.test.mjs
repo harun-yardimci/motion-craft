@@ -6,12 +6,16 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { run, timingOf, catalog } from "../engine/index.mjs";
 
-const engine = readFileSync(fileURLToPath(new URL("../engine/elements.js", import.meta.url)), "utf8");
+const toons = readFileSync(new URL("../engine/toons.js", import.meta.url), "utf8");
+const engine = readFileSync(new URL("../engine/elements.js", import.meta.url), "utf8") + toons;
 const specPath = fileURLToPath(new URL("../../examples/story-test.mjs", import.meta.url));   // only for resolving relative paths; not read
 
 test("catalog: story elements, mascot kinds and poses are the ones the engine draws", () => {
   for (const n of ["mascot", "compare", "timeline", "cta"]) assert.ok(catalog["elements (type)"].includes(n), n);
   for (const k of catalog["mascot (mascot.kind)"]) assert.match(engine, new RegExp(`MASCOTS\\.${k} = \\{`), `kind ${k}`);
+  assert.ok(catalog["elements (type)"].includes("panel"));
+  assert.deepEqual(catalog["cartoon joints (mascot.rig)"], JSON.parse(toons.match(/const JOINTS = (\[.*?\])/)[1]));
+  assert.deepEqual(catalog["comic panel (panel.effect)"], JSON.parse(toons.match(/const EFFECTS = (\[.*?\])/)[1]));
   const poses = engine.slice(engine.indexOf("const POSES = {"), engine.indexOf("};", engine.indexOf("const POSES = {")));
   const drawn = [...poses.matchAll(/^\s+(\w+): \{/gm)].map((m) => m[1]);
   assert.deepEqual([...catalog["mascot pose (mascot.pose)"]].sort(), drawn.sort());
@@ -349,4 +353,24 @@ test("model: draws only while shown, turns with yaw, spins a part, fades; bad sh
   await assert.rejects(sig([{ type: "model", parts: [{ shape: "box", spin: { axis: "w" } }] }], [0]), /spin.axis is x, y or z/);
   assert.ok(catalog["elements (type)"].includes("model"));
   assert.deepEqual(catalog["model shape (model.parts.shape)"], ["box", "sphere", "disc", "cylinder", "cone", "bullet", "lathe", "extrude"]);
+});
+
+test("toon rigs: joint overrides, hard pose cuts and deterministic panels", { timeout: 120000 }, async (t) => {
+  const base = { type: "mascot", kind: "pilot", breathe: false, blink: false, show: [0, 5], blend: 0 };
+  const cut = (name) => sig([{ ...base, pose: [[0, "idle"], [2, name]] }], [1.8, 2]);
+  const sad = await cut("sad"); if (!sad) return t.skip("Chrome not available");
+  const wave = await cut("wave");
+  assert.equal(sad[1.8], wave[1.8]);
+  assert.notEqual(sad[2], wave[2], "zero blend draws the destination on the exact key");
+  const cat = { ...base, kind: "cat", panel: { effect: "tone" } };
+  const keyed = await sig([{ ...cat, rig: { head: [[0, 0], [2, 15, 0.4]], armR: 75 } }], [1.8, 2.5]);
+  assert.notEqual(keyed[1.8], keyed[2.5]);
+  assert.equal(keyed[2.5], (await sig([{ ...cat, rig: { head: 15, armR: 75 } }], [2.5]))[2.5]);
+  const panels = [{ type: "panel", effect: "speed" }, { ...base, panel: { effect: "impact" } }];
+  const ahead = await sig(panels, [1.8, 2.5]);
+  assert.notEqual(ahead[1.8], ahead[2.5]);
+  assert.deepEqual(await sig(panels, [2.5, 1.8]), ahead);
+  await assert.rejects(sig([{ ...base, panel: { effect: "bad" } }], [1]), /unknown effect/);
+  await assert.rejects(sig([{ ...base, rig: { neck: 42 } }], [1]), /unknown joint/);
+  await assert.rejects(sig([{ ...base, talk: [[1, 2], [3]] }], [1]), /talk is true/);
 });

@@ -141,7 +141,8 @@ Fonts: `kit.font.display` (the theme's headline face: a serif in most themes, a 
 ## Story elements
 | Type | Fields |
 | --- | --- |
-| `mascot` | `kind, x, y, size, color, accent, pose, talk, blink, breathe, flip, look, say, bubble, blend, seed` a code-drawn character (below). `x, y` is the ground point between its feet, `size` its height |
+| `panel` | `x, y, w, h, fill, ink, border, effect, seed` comic background with an optional character crop through `mascot.panel` |
+| `mascot` | `kind, x, y, size, color, accent, pose, talk, blink, breathe, flip, look, say, bubble, blend, seed, rig, panel` a code-drawn character (below). `x, y` is the ground point between its feet, `size` its height |
 | `compare` | `before: { label, value, lines, fill, color, valueColor }, after: { … }, title, at, dur, dir: right/left/down/up, peek, x, y, w, h, size, lineSize, titleSize, align: left/center, valign, font, italic, accent, handleAt, handle, rx` before and after, the second revealed by a sliding divider (below) |
 | `timeline` | `steps: [{ date, title, text, at, color }], x, y, dir: down/right, gap, at, step, size, dateSize, textSize, maxWidth, keep, accent, color, soft, track, r, lineWidth, font` steps on a line that draws itself as each one arrives (below) |
 | `cta` | `src, brand, button, sub, x, y, at, iconSize, brandSize, buttonSize, subSize, accent, color, buttonColor, pulse, burst, glow, font, italic, gap, comment, placeholder, commentAt, cps, commentWidth, fieldColor` the closing call to action of a promo: app icon, name, a pulsing button and a small line, centred on `x, y` (below) |
@@ -157,9 +158,9 @@ Fonts: `kit.font.display` (the theme's headline face: a serif in most themes, a 
   bubble: { sync: true, size: 50, w: 900, y: 560 } }
 ```
 
-- `kind` picks the character: `sprout` (a bean-shaped buddy with a leaf on its head; `accent` is the leaf), `ghost` (a floating sheet with a rippling hem and short arms; it bobs above its shadow; pale by default) or `cube` (a little box with a lighter top, a darker side and an antenna whose ball sways; blue by default, `accent` is the ball). `color` is the body. Example of all three: `examples/mascot-kinds.mjs`. Kinds live in a registry (`MK.mascots` in `scripts/engine/elements.js`): a new kind only draws the pose parameters it is given, so every kind gets the same poses, talking, blinking and bubble.
+- `kind` picks the character: `sprout` (a bean-shaped buddy with a leaf on its head; `accent` is the leaf), `ghost` (a floating sheet with a rippling hem and short arms; it bobs above its shadow; pale by default) or `cube` (a little box with a lighter top, a darker side and an antenna whose ball sways; blue by default, `accent` is the ball). `color` is the body. See `examples/mascot-kinds.mjs` for these three and the rig section below for `pilot` and `cat`. Kinds live in a registry (`MK.mascots` in `scripts/engine/toons.js` and `elements.js`): a new kind only draws the pose parameters it is given, so every kind gets the same poses, talking, blinking and bubble.
 - **Your own character:** `poses: { curious: "img/a.png", explain: "img/b.png", … }` replaces the drawn kinds with one cut-out picture per pose (PNG, WebP or SVG with a transparent background). The names are yours; `pose` then uses them, and the first one is the default. Draw every pose at the same scale on the same canvas, feet at the bottom edge: the whole picture height is `size`. The figure hops on each change and breathes. It has no mouth, so `talk` does not follow the syllables: the figure sways slowly (a nod of about a degree, eased in and out) for as long as it talks, which is its whole `show` with `talk: true` or the ranges of `talk: [[t0, t1], …]`. `say`, `bubble` and `flip` work as below; `color`, `accent`, `blink`, `look` and `chatter` do nothing. Example: `examples/owl-magnet.mjs`.
-- `pose` is a name or keyframes `[[t, name], …]`; each change blends over `blend` seconds (default 0.42) with a squash and stretch. Poses: `idle`, `wave`, `curious`, `explain`, `surprised` (one hop), `celebrate` (bounces, happy eyes), `think` (hand at the chin), `sad`. Tie each pose to its sentence with `T(…)`.
+- `pose` is a name or keyframes `[[t, name], …]`; each change blends over `blend` seconds (default 0.42, set to 0 for an instant cut) with a squash and stretch. Poses: `idle`, `wave`, `curious`, `explain`, `surprised` (one hop), `celebrate` (bounces, happy eyes), `think` (hand at the chin), `sad`. Tie each pose to its sentence with `T(…)`.
 - `talk: true` moves the mouth while the narration speaks inside the element's `show`, syllable by syllable from the word times (estimated in a draft). `talk: [[t0, t1], …]` limits it to ranges; with no word times, or `chatter: true`, the mouth chatters inside them.
 - `blink` (default on) blinks every few seconds and after each pose change; a number sets the mean gap in seconds, `false` turns it off. `breathe: false` stops the idle breathing and sway. `look: [[t, [x, y]]]` overrides where the eyes look (−1 to 1). `flip: true` mirrors it.
 - `say` is the speech bubble's text, a string or `[[t, "text"], …]`; `""` closes it. The box is sized for the whole text, so it does not grow while typing. `bubble`: `x, y` (centre of the box; default above the head), `w` (maximum width), `size`, `cps` (characters per second, default 28), `sync: true` (each word appears when it is spoken), `fill`, `color`, `font`. Keep the bubble's text the same as the narration when `sync` is on.
@@ -177,6 +178,35 @@ Fonts: `kit.font.display` (the theme's headline face: a serif in most themes, a 
 **Comment call.** `cta` with `comment: "97"` draws a comment field with a plain silhouette beside it: the word is typed at `commentAt` (default 1 s after `at`; `cps` characters per second, default 9), the send button lights up, is pressed and turns into a check mark. Put the question in `brand`, time `commentAt` to the sentence that asks for the comment, and leave out `button`. `placeholder` is the grey text before typing (`false` for none; default "Add a comment…", so translate it for another language). Example: the end of `examples/prime-gates.mjs`.
 
 **Top three.** A countdown needs no special element: a card (`rect`), a rank (`text`), a one-bar `bars` chart per row on a shared `max`, rows arriving third to first, and a `burst` on the winner. Example: `examples/top-three.mjs`.
+
+### Cartoon rigs and comic panels
+
+Use `kind: "pilot"` for an anime host or `kind: "cat"` for a retro cartoon. The pilot takes `hair`, `skin` and `iris` colors in addition to `color` (jacket) and `accent` (scarf). For the cat, `color` sets the shorts and cheeks, `accent` the shoes and bow tie.
+
+```js
+const answer = T("Cevap havlu");
+const host = {
+  type: "mascot", kind: "pilot", x: 320, y: 660, size: 400,
+  pose: [[0, "think"], [answer, "explain"]],
+  rig: { head: [[0, -8], [answer, 4, 0.2]], armL: 20, bendL: 15 },
+  panel: { x: 48, y: 80, w: 544, h: 580, effect: "tone", border: 6 },
+};
+```
+
+The rig overrides only the named joints. Each value can be a number or numeric keyframes such as `[[0, 0], [start, 80, 0.3]]`. Directions refer to the unflipped drawing. `flip` mirrors the result.
+
+| Field inside `rig` | Meaning |
+| --- | --- |
+| `armL`, `armR` | Shoulder angle in degrees. 0 hangs down, 90 points out, 180 points up. |
+| `bendL`, `bendR` | Elbow angle relative to its upper arm. Positive angles continue the outward rotation. |
+| `head` | Clockwise tilt in degrees. |
+| `stride` | Cycle position. Animate from 0 to 1 linearly for two steps. Move `x` by 0.28 × `size` per cycle over the same interval for a walk to the right. See [retro-strut](../examples/retro-strut.mjs). |
+
+Use `type: "panel"` for a standalone rectangle or give any mascot a `panel` object to clip the character and bubble to its interior. The top left is `x, y` and the dimensions are `w, h` in canvas pixels. The default box fills the frame. Keep the mascot coordinates in canvas space. Changing its `size` and `y` inside a fixed panel creates a close-up. See [manga-page](../examples/manga-page.mjs).
+
+- `effect` accepts `tone` (default dot screen), `speed` (moving streaks), `impact` (radial lines) or `plain`.
+- `fill` colors the paper and `ink` colors both pattern and border. Set `border: 0` for a borderless crop.
+- `seed` selects a repeatable pattern for speed and impact lines, drawn at 12 fps. The character still moves at the output frame rate.
 
 ## Explainers
 | Type | Fields |

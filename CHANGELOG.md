@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Added two original SVG characters, `pilot` and `cat`. Both use the existing mascot poses and speech timing. Use `rig` for head, shoulder, elbow and stride keyframes.
+- Added `panel` backgrounds and `mascot.panel` crops with halftone, speed and impact effects.
+- Added five editable examples and README previews. Run `sh assets/build.sh templates` to rebuild this set.
+- Fixed instant mascot pose changes at `blend: 0`. Invalid blend durations, speech ranges and inherited object names now fail scene validation.
+
 ## 2.12.1 (21 December 2026)
 A calmer picture mascot. Only `mascot` with `poses` draws differently, and only while it talks; everything else draws the same (of the recorded SVG signatures only those of `owl-magnet` changed).
 - **`mascot` with `poses`:** a character made of pictures has no mouth, so the signal that opens a drawn mouth on every syllable moved the whole figure instead: a nod of up to 2.2° and a stretch of 1.2 % that switched on and off with each syllable. It now sways slowly for as long as it talks (a nod of about 1.25° and a breath of 0.5 %, eased in and out over 0.18 s). `talk: true` covers the whole `show`, pauses included; `talk: [[t0, t1], …]` limits it to those ranges. Word times and `chatter` no longer change a picture mascot.
