@@ -81,6 +81,15 @@ const CASES = [
   ["dna-share", [3.35, 4.29, 5.31, 8.27, 9.12, 10.96, 13.5], { style: 2, compat: 1.3, draft: true }],
   ["cube-net", [0, 2.85, 3.84, 4.84, 5.93, 7.2, 10.2], { style: 2, compat: 1.3, draft: true }],
   ["prism-diagonal", [1.2, 4.45, 7.6, 9.83, 10.6, 12.5, 15.9], { style: 2, compat: 1.3, draft: true }],
+  ["two-dates", [0.93, 2.8, 4.7, 7.1, 8.53, 9.81], { style: 2, compat: 1.3, draft: true }],
+  ["history-sources", [2.13, 2.88, 4.91, 8.35, 9.24, 11.68, 12.54], { style: 2, compat: 1.3, draft: true }],
+  ["century-check", [2.89, 3.76, 6.04, 9.77, 10.71, 12.74, 13.54, 15.07], { style: 2, compat: 1.3, draft: true }],
+  ["water-journey", [0.42, 2, 4.12, 6.41, 8.87, 10.56, 12.1], { style: 2, compat: 1.3, draft: true }],
+  ["contour-hill", [0.6, 5.8, 8.3, 10.1, 13.3], { style: 2, compat: 1.3, draft: true }],
+  ["contour-steps", [1.73, 2.41, 4.59, 7.85, 8.71, 10.95, 11.78, 14.47], { style: 2, compat: 1.3, draft: true }],
+  ["voyager-diary", [1.68, 2.35, 3.62, 5.41, 6.06, 7.23, 7.89, 9.57], { style: 2, compat: 1.3, draft: true }],
+  ["moon-cycle", [0, 1.75, 2.65, 4.72, 5.78, 6.98, 8.02, 9.63, 10.8], { style: 2, compat: 1.3, draft: true }],
+  ["sunlight-time", [2.33, 3.11, 5.55, 9.15, 10.06, 12.09, 12.89, 15.38], { style: 2, compat: 1.3, draft: true }],
 ];
 const saved = existsSync(golden) ? JSON.parse(readFileSync(golden, "utf8")) : {}, now = {};
 

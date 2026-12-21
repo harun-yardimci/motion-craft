@@ -6,6 +6,9 @@ import * as pendulum from "../../examples/pendulum-energy.mjs";
 import * as methane from "../../examples/methane-shape.mjs";
 import * as dna from "../../examples/dna-share.mjs";
 import * as prism from "../../examples/prism-diagonal.mjs";
+import * as century from "../../examples/century-check.mjs";
+import * as contours from "../../examples/contour-steps.mjs";
+import * as sunlight from "../../examples/sunlight-time.mjs";
 
 function lesson(spec) {
   const timing = timingOf(spec.narration);
@@ -69,4 +72,41 @@ test("prism: endpoints and diagonals agree with both applications of Pythagoras"
   for (const length of [Math.hypot(x,z),Math.hypot(x,y,z)]) {
     assert.ok(parts.some(o => o.shape === "cylinder" && o.h === length));
   }
+});
+
+test("history: the cursor and answer identify the same year and half-century", () => {
+  const scene = lesson(century);
+  const labels = scene.filter(o => o.type === "text");
+  const marker = labels.find(o => o.tx);
+  const year = Number(marker.text), number = Math.ceil(year/100);
+  const first = number*100-99, half = year-first < 50 ? 1 : 2;
+  const bar = scene.find(o => o.type === "rect");
+  close(marker.tx.at(-1)[1],bar.x + bar.w*(year-first+0.5)/100);
+  for (const bound of [first,first+99]) assert.ok(labels.some(o => o.text === String(bound)));
+  assert.equal(labels.at(-1).text.at(-1)[1],`${number}. yüzyılın ${half}. yarısı`);
+});
+
+test("geography: count intervals up to the contour that actually carries A", () => {
+  const scene = lesson(contours);
+  const rings = scene.filter(o => o.type === "path" && o.d.endsWith("Z"));
+  const point = scene.find(o => o.type === "circle");
+  const index = rings.findIndex(o => o.d.startsWith(`M${point.x} ${point.y}a`));
+  const [low,high] = scene.filter(o => typeof o.text === "string" && o.text.endsWith(" m")).map(o => parseInt(o.text,10));
+  const gaps = rings.length-1, step = (high-low)/gaps;
+  assert.equal(index,2);
+  assert.deepEqual(scene.filter(o => o.type === "formula").map(o => o.tex),[
+    `\\frac{${high}-${low}}{${gaps}}=${step}`,`${low}+${index}\\times ${step}`,`A=${low+index*step}\\,\\mathrm{m}`
+  ]);
+});
+
+test("astronomy: the displayed distance and speed agree with the minutes and seconds", () => {
+  const scene = lesson(sunlight);
+  const labels = scene.map(o => o.text).filter(t => typeof t === "string");
+  const value = unit => Number(labels.find(t => t.endsWith(unit)).replace(/\D/g,""));
+  const d = value("milyon km")*1e6, v = value("km/s"), s = d/v;
+  const minutes = Math.floor(s/60), remainder = s%60;
+  const steps = scene.find(o => o.type === "formula").steps;
+  assert.deepEqual(steps.map(step => step[1]),["t=\\frac{d}{v}",`t=\\frac{${d}}{${v}}=${s}\\,\\mathrm{s}`]);
+  assert.ok(labels.includes(`${s} = ${minutes} × 60 + ${remainder}`));
+  assert.ok(labels.includes(`≈ ${minutes} dk ${remainder} sn`));
 });

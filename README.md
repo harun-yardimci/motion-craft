@@ -52,6 +52,7 @@ There is **no image or video model** behind it. A scene is a JavaScript file in 
 - [What it makes](#what-it-makes)
   - [Lessons and worked problems](#lessons-and-worked-problems)
   - [Science and geometry](#science-and-geometry)
+  - [History, geography and astronomy](#history-geography-and-astronomy)
   - [Cartoons, comics and idea cards](#cartoons-comics-and-idea-cards)
   - [Shadow theatre, pixel art and a puzzle](#shadow-theatre-pixel-art-and-a-puzzle)
   - [Character stories and moving cameras](#character-stories-and-moving-cameras)
@@ -178,6 +179,24 @@ Each pair starts with a 3D explanation on the left and a worked problem on the r
 | Track the six squares as they fold into a cube. Each has area a², so the surface area is 6a². | Look straight down at the 3 × 4 cm base to find its 5 cm diagonal. Use that length with the 12 cm height to get 13 cm. |
 
 The pendulum and free fall use slow motion for teaching. Use the supplied quantities for calculations. See the [model assumptions and teaching notes](skills/motion-craft/references/math.md#science-and-solid-geometry) to adapt a lesson. Run `sh assets/build.sh science` from the repository root to regenerate the GIFs in `assets/` and the MP4s in `out/templates/`.
+
+### History, geography and astronomy
+
+Each row pairs a short story with a concept and a worked question. Open a title to edit the scene or its Turkish narration. All shapes, diagrams and 3D models are drawn in code.
+
+| Story | Explanation | Worked problem |
+| --- | --- | --- |
+| **[History · Ece’s date cards](skills/motion-craft/examples/two-dates.mjs)** | **[Reading sources](skills/motion-craft/examples/history-sources.mjs)** | **[Which century?](skills/motion-craft/examples/century-check.mjs)** |
+| ![A pupil reorders two calendar cards for 1920 and 1923](assets/two-dates.gif) | ![3D models of a folder and book illustrate two kinds of evidence](assets/history-sources.gif) | ![A timeline locates 1453 between 1401 and 1500](assets/century-check.gif) |
+| Put the opening of the Assembly and the proclamation of the Republic in order. | Compare the session record with a later historian’s account. Ask who wrote each and why. | Mark 1453, identify the century and find which side of the midpoint it falls on. |
+| **[Geography · A drop’s journey](skills/motion-craft/examples/water-journey.mjs)** | **[Contour lines](skills/motion-craft/examples/contour-hill.mjs)** | **[Find the elevation](skills/motion-craft/examples/contour-steps.mjs)** |
+| ![A gold marker moves from the sea to a cloud, down a mountainside and back](assets/water-journey.gif) | ![Six colored layers of a 3D hill separate and rotate into an overhead view](assets/contour-hill.gif) | ![Four intervals between five contour lines locate point A at 200 m](assets/contour-steps.gif) |
+| Follow one possible path through evaporation, condensation, rain and runoff. | Compare the two slopes from above. Look for the side with closer contours. | Count the gaps, find the height per interval and climb two intervals to A. |
+| **[Astronomy · Voyager 1](skills/motion-craft/examples/voyager-diary.mjs)** | **[Moon phases](skills/motion-craft/examples/moon-cycle.mjs)** | **[Light travel time](skills/motion-craft/examples/sunlight-time.mjs)** |
+| ![An animated 3D probe accompanies a timeline from launch to the Pale Blue Dot](assets/voyager-diary.gif) | ![An orbit diagram and a north-up lunar disk change together](assets/moon-cycle.gif) | ![A light pulse moves from the Sun to Earth as a fraction becomes 500 seconds](assets/sunlight-time.gif) |
+| Follow a spacecraft from launch through two planetary flybys to a look back at Earth. | Compare the Moon’s position with the illuminated portion seen from Earth. | Divide the rounded distance by the speed of light, then convert seconds to minutes. |
+
+The [teaching notes and sources](skills/motion-craft/references/atlas.md) explain the historical dates, diagrams and calculations. Run `sh assets/build.sh atlas` to regenerate all nine GIFs in `assets/` and silent MP4s in `out/templates/`.
 
 ### Cartoons, comics and idea cards
 

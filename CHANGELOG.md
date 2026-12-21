@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 2.13.0 (22 December 2026)
 
+- Added nine Turkish lessons in history, geography and astronomy. Each subject has a story, an explanation and a worked problem. Run `sh assets/build.sh atlas` to rebuild the gallery.
 - Added eight Turkish science and geometry lessons. Pair a 3D demonstration with a worked problem in each subject. Run `sh assets/build.sh science` to rebuild the previews.
 - Added eight Turkish lessons covering algebra, fractions, a multiple-choice quiz, intersecting lines, data comparisons, a word problem and reading comprehension. Rebuild the animated previews with `sh assets/build.sh lessons`.
 - Added hierarchical `bones` for rigid 3D characters and a perspective `orbit` camera that moves independently of the model’s animation clock.

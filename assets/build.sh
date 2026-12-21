@@ -63,10 +63,16 @@ science() {
     gif "$VIDEOS/$s.mp4" "$A/$s.gif" 560 "" 12 112
   done
 }
+atlas() {
+  for s in two-dates history-sources century-check water-journey contour-hill contour-steps voyager-diary moon-cycle sunlight-time; do
+    render "$s"
+    gif "$VIDEOS/$s.mp4" "$A/$s.gif" 560 "" 12 112
+  done
+}
 case "${1:-}" in
-  stories|templates|shorts|studio|cast|director|lessons|science) "$1"; exit 0 ;;
-  "") stories; templates; shorts; studio; cast; director; lessons; science ;;
-  *) echo "Usage: sh assets/build.sh [stories|templates|shorts|studio|cast|director|lessons|science]" >&2; exit 2 ;;
+  stories|templates|shorts|studio|cast|director|lessons|science|atlas) "$1"; exit 0 ;;
+  "") stories; templates; shorts; studio; cast; director; lessons; science; atlas ;;
+  *) echo "Usage: sh assets/build.sh [stories|templates|shorts|studio|cast|director|lessons|science|atlas]" >&2; exit 2 ;;
 esac
 
 # Animated: the intro (hero), a vertical short, an app walkthrough.
