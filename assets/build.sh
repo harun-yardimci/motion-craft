@@ -45,10 +45,16 @@ cast() {
     gif "$VIDEOS/$s.mp4" "$A/$s.gif" 520 "" 12 128
   done
 }
+director() {
+  for s in drum-bear snow-hello beacon-orbit kite-rescue birthday-cut net-point; do
+    render "$s"
+    gif "$VIDEOS/$s.mp4" "$A/$s.gif" 520 "" 12 144
+  done
+}
 case "${1:-}" in
-  stories|templates|shorts|studio|cast) "$1"; exit 0 ;;
-  "") stories; templates; shorts; studio; cast ;;
-  *) echo "Usage: sh assets/build.sh [stories|templates|shorts|studio|cast]" >&2; exit 2 ;;
+  stories|templates|shorts|studio|cast|director) "$1"; exit 0 ;;
+  "") stories; templates; shorts; studio; cast; director ;;
+  *) echo "Usage: sh assets/build.sh [stories|templates|shorts|studio|cast|director]" >&2; exit 2 ;;
 esac
 
 # Animated: the intro (hero), a vertical short, an app walkthrough.

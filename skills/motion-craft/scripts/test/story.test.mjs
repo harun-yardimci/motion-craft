@@ -419,3 +419,19 @@ test("human motion: walk, run, palm targets and speech are seekable and opt-in",
   await assert.rejects(sig([{ ...human, gait: "skip" }], [1]), /gait is/);
   await assert.rejects(sig([{ ...human, reachL: [32] }], [1]), /reachL needs/);
 });
+
+test("model: nested bones inherit motion, camera moves between held poses and seeks independently", { timeout: 180000 }, async (t) => {
+  const bones = [{ id: "arm", rot: [0,0,[[0,0],[1,90,1,"linear"]]] }, { id: "wrist", parent: "arm", at: [1,0,0] }];
+  const base = { type: "model", bones, parts: [{ shape: "box", bone: "wrist" }], fade: 0, holdFps: 2 };
+  const frames = [1.02,1.21,1.62,2.02];
+  const held = await sig([base], frames); if (!held) return t.skip("Chrome not available");
+  assert.equal(held[1.02], held[1.21]);
+  assert.notEqual(held[1.02], held[1.62]);
+  const camera = { ...base, orbit: { azimuth: [[0,-30],[1,45,1]], target: [0,0.5,0] } };
+  const moving = await sig([camera], frames);
+  assert.notEqual(moving[1.02], moving[1.21]);
+  assert.deepEqual(moving, await sig([camera], [...frames].reverse()));
+  await assert.rejects(sig([{ ...base, bones: [...bones].reverse() }], [1]), /define parent/);
+  await assert.rejects(sig([{ ...base, bones: [bones[0]] }], [1]), /unknown bone/);
+  await assert.rejects(sig([{ ...base, orbit: { distance: [[0,8],[1,0]] } }], [1]), /distance must stay positive/);
+});

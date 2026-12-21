@@ -20,6 +20,54 @@
   const tr = (m) => [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]];
   const euler = ([x = 0, y = 0, z = 0]) => mul(mul(rx(rad(x)), ry(rad(y))), rz(rad(z)));
 
+  // Bone frames are local to the parent. Evaluate parents once, in declaration order.
+  const zero = [0, 0, 0];
+  const add = (a, b) => a.map((v, i) => v + b[i]);
+  const track = (v, t) => (v ?? zero).map((k) => val(k, t));
+  function poseBones(bones, t) {
+    const pose = new Map();
+    for (const b of bones ?? []) {
+      const parent = pose.get(b.parent);
+      const local = euler(track(b.rot, t)), at = track(b.at, t);
+      pose.set(b.id, parent ? { R: mul(parent.R, local), at: add(parent.at, ap(parent.R, at)) } : { R: local, at });
+    }
+    return pose;
+  }
+
+  // Camera in model units. Positive azimuth moves the eye to the right. A fixed
+  // focal length lets a dolly change both framing and relative depth.
+  function orbitAt(o, t) {
+    const az = val(o.azimuth ?? 0, t), el = val(o.elevation ?? 12, t), roll = val(o.roll ?? 0, t);
+    const distance = val(o.distance ?? 8, t);
+    if (!(distance > 0)) throw new Error("model: orbit.distance must stay positive");
+    return { view: mul(rz(rad(-roll)), mul(rx(rad(el)), ry(rad(-az)))), target: track(o.target, t),
+      distance, focal: o.focal ?? 8 };
+  }
+  const signature = (v) => v.map((n) => n.toFixed(4)).join(",");
+  function checkRig(o) {
+    const vector = (v) => Array.isArray(v) && v.length === 3 && v.every(MK.isNumericTrack);
+    if (o.bones !== undefined && !Array.isArray(o.bones)) throw new Error("model: bones must be a list");
+    const ids = new Set();
+    for (const b of o.bones ?? []) {
+      if (typeof b?.id !== "string" || !b.id.trim() || ids.has(b.id)) throw new Error("model: each bone needs a unique id");
+      if (b.parent !== undefined && !ids.has(b.parent)) throw new Error(`model: define parent before bone "${b.id}"`);
+      for (const field of ["at","rot"]) if (b[field] !== undefined && !vector(b[field]))
+        throw new Error(`model: bone "${b.id}" needs three numeric tracks for ${field}`);
+      ids.add(b.id);
+    }
+    const c = o.orbit;
+    if (c !== undefined) {
+      if (!c || typeof c !== "object" || Array.isArray(c)) throw new Error("model: orbit must be a camera object");
+      if (c.target !== undefined && !vector(c.target)) throw new Error("model: orbit.target needs three numeric tracks");
+      for (const k of ["azimuth","elevation","roll","distance"]) if (c[k] !== undefined && !MK.isNumericTrack(c[k]))
+        throw new Error(`model: orbit.${k} needs a number or numeric keys`);
+      if (c.focal !== undefined && !(Number.isFinite(c.focal) && c.focal > 0)) throw new Error("model: orbit.focal must be positive");
+      if (c.distance !== undefined && (Array.isArray(c.distance) ? c.distance.some((k) => k[1] <= 0) : c.distance <= 0))
+        throw new Error("model: orbit.distance must stay positive");
+    }
+    return ids;
+  }
+
   // ── Meshes ────────────────────────────────────────────────────────────────────────────────
   // Turned shape around the X axis: profile [[x, r], …] from one end to the other (r = 0 closes an end); smooth normals, pointing out.
   function lathe(profile, seg = 56) {
@@ -69,8 +117,17 @@
   const hex = (c) => { const m = /^#?([0-9a-f]{6})$/i.exec(String(c).trim()); if (!m) return [0.8, 0.8, 0.8]; return [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255); };
 
   // ── Renderer (one offscreen WebGL canvas for every model element) ────────────────────────
-  const VS = `attribute vec3 p; attribute vec3 n; uniform mat3 M; uniform mat3 N; uniform vec3 Cc; uniform float S; uniform vec2 V;
-varying vec3 vn; void main(){ vec3 w = M*p; vn = normalize(N*n); gl_Position = vec4((Cc.x + w.x*S)/V.x*2.0-1.0, 1.0-(Cc.y - w.y*S)/V.y*2.0, -(Cc.z + w.z*S)/8000.0, 1.0); }`;
+  const VS = `attribute vec3 p; attribute vec3 n; uniform mat3 M; uniform mat3 N; uniform vec3 Cc; uniform float S; uniform vec2 V; uniform vec2 lens;
+varying vec3 vn; void main(){
+  vec3 w = M*p; vn = normalize(N*n);
+  vec2 xy = vec2((Cc.x + w.x*S)/V.x*2.0-1.0, 1.0-(Cc.y - w.y*S)/V.y*2.0);
+  float z = Cc.z + w.z*S;
+  if (lens.y > 0.0) {
+    // Perspective with near plane 0.05 model units and an infinite far plane.
+    float depth = lens.x - z/max(S, 0.00001);
+    gl_Position = vec4(xy*lens.y, depth-0.1, depth);
+  } else gl_Position = vec4(xy, -z/8000.0, 1.0);
+}`;
   const FS = `precision mediump float; varying vec3 vn; uniform vec3 col; uniform float spec; uniform vec3 fogc; uniform float fog; uniform float alpha; uniform vec3 key;
 void main(){ vec3 n = normalize(vn); float d = clamp((dot(n, key) + 0.25) / 1.25, 0.0, 1.0);
  vec3 c = col * (mix(vec3(0.62, 0.58, 0.70), vec3(1.0, 0.99, 0.97), n.y * 0.5 + 0.5) * 0.5 + d * vec3(1.0, 0.95, 0.86) * 0.72);
@@ -83,7 +140,7 @@ void main(){ vec3 n = normalize(vn); float d = clamp((dot(n, key) + 0.25) / 1.25
     if (!gl) throw new Error("model: WebGL is not available in this browser");
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(`model: ${gl.getShaderInfoLog(o)}`); return o; };
     const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); gl.useProgram(pr);
-    const U = Object.fromEntries(["M", "N", "Cc", "S", "V", "col", "spec", "fogc", "fog", "alpha", "key"].map((k) => [k, gl.getUniformLocation(pr, k)]));
+    const U = Object.fromEntries(["M", "N", "Cc", "S", "V", "col", "spec", "fogc", "fog", "alpha", "key", "lens"].map((k) => [k, gl.getUniformLocation(pr, k)]));
     const aP = gl.getAttribLocation(pr, "p"), aN = gl.getAttribLocation(pr, "n");
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     const buf = (m) => { if (m.gb) return m.gb; const mk = (kind, data) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); gl.bufferData(kind, data, gl.STATIC_DRAW); return b; }; return (m.gb = { p: mk(gl.ARRAY_BUFFER, m.pos), n: mk(gl.ARRAY_BUFFER, m.nor), i: mk(gl.ELEMENT_ARRAY_BUFFER, m.idx) }); };
@@ -100,7 +157,7 @@ void main(){ vec3 n = normalize(vn); float d = clamp((dot(n, key) + 0.25) / 1.25
       const { mesh, L = [1, 0, 0, 0, 1, 0, 0, 0, 1] } = shape(p), sc = typeof p.scale === "number" ? [p.scale, p.scale, p.scale] : p.scale ?? [1, 1, 1];
       const base = mul(euler(p.rot ?? []), mul([sc[0], 0, 0, 0, sc[1], 0, 0, 0, sc[2]], L)), at = p.at ?? [0, 0, 0];
       for (let k = 0; k < mesh.pos.length; k += 3) { const v = ap(base, [mesh.pos[k], mesh.pos[k + 1], mesh.pos[k + 2]]); reach = Math.max(reach, Math.hypot(v[0] + at[0], v[1] + at[1], v[2] + at[2])); }
-      return { mesh, base, at, offset: p.offset, col: hex(p.color ?? C.accent ?? C.teal), spec: p.shine ?? 0.35, spin: p.spin, opacity: p.opacity };
+      return { mesh, base, at, bone: p.bone, offset: p.offset, col: hex(p.color ?? C.accent ?? C.teal), spec: p.shine ?? 0.35, spin: p.spin, opacity: p.opacity };
     });
     return { parts, reach };
   }
@@ -110,11 +167,12 @@ void main(){ vec3 n = normalize(vn); float d = clamp((dot(n, key) + 0.25) / 1.25
   // fade (0–1: mix into fadeColor), fadeColor, light: [x, y, z], shadow: true | { y, w, opacity } }. One part can also be given at the top level.
   draw.model = (o, t, g) => {
     // Quantize the model clock only. Surrounding captions and cues keep their original timing.
+    const camera = o.orbit && orbitAt(o.orbit, t);
     const t0 = o.show?.[0] ?? 0;
     if (o.holdFps) t = t0 + Math.floor(Math.max(0, t - t0) * o.holdFps + 1e-9) / o.holdFps;
     const P = (o.__model ??= plan(o)), { gl, cv, U, aP, aN, buf } = renderer();
     const size = val(o.size ?? 200 * K, t), x = val(o.x ?? W / 2, t), bob = val(o.bob ?? 0, t) * Math.sin((t - t0) * 2.1);
-    const y = val(o.y ?? H / 2, t) + bob, yaw = val(o.yaw ?? 0, t) + (o.spin ?? 0) * (t - t0), pitch = val(o.pitch ?? 12, t), roll = val(o.roll ?? 0, t);
+    const y = val(o.y ?? H / 2, t) + bob, yaw = val(o.yaw ?? 0, t) + (o.spin ?? 0) * (t - t0), pitch = val(o.pitch ?? (camera ? 0 : 12), t), roll = val(o.roll ?? 0, t);
     const fade = clamp(val(o.fade ?? 0, t)), fc = hex(o.fadeColor ?? window.MK_BG ?? C.bg), key = o.light ?? [-0.45, 0.75, 0.6], kl = Math.hypot(...key);
     // Soft contact shadow on the ground under the object.
     if (o.shadow) {
@@ -127,11 +185,16 @@ void main(){ vec3 n = normalize(vn); float d = clamp((dot(n, key) + 0.25) / 1.25
     const offsets = P.parts.map((p) => p.offset?.map((v) => val(v, t)));
     let pad = 0;
     for (const delta of offsets) if (delta) pad = Math.max(pad, Math.hypot(...delta));
-    const half = Math.min(1600, Math.ceil((P.reach + pad) * size * 1.04 + 4)), side = half * 2;
+    // A moving pivot or a close camera may fill the frame even with a small rest pose.
+    const extent = camera || o.bones ? Math.max(x, W-x, y, H-y) : (P.reach + pad) * size * 1.04 + 4;
+    const half = Math.min(1600, Math.ceil(extent)), side = half * 2;
     if (cv.width !== side || cv.height !== side) { cv.width = side; cv.height = side; }
     gl.viewport(0, 0, side, side); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniform2f(U.V, side, side); gl.uniform3f(U.key, key[0] / kl, key[1] / kl, key[2] / kl); gl.uniform3fv(U.fogc, fc); gl.uniform1f(U.fog, fade);
-    const Rm = euler([pitch, yaw, roll]);
+    gl.uniform2f(U.lens, camera?.distance ?? 0, camera?.focal ?? 0);
+    const bones = poseBones(o.bones, t), model = euler([pitch, yaw, roll]);
+    const Rm = camera ? mul(camera.view, model) : model;
+    if (camera) gl.uniform3fv(U.key, ap(camera.view, key).map((v) => v / kl));
     // Transparent parts last, without writing depth, so glass shows what is behind it.
     const order = P.parts.map((p, i) => ({ p, i, a: p.opacity === undefined ? 1 : val(p.opacity, t) })).sort((a, b) => (a.a < 1) - (b.a < 1) || a.i - b.i);
     const spins = [];
@@ -139,7 +202,14 @@ void main(){ vec3 n = normalize(vn); float d = clamp((dot(n, key) + 0.25) / 1.25
       if (a <= 0) continue;
       let local = p.base;
       if (p.spin) { const deg = (p.spin.speed ?? 90) * Math.max(0, t - (p.spin.at ?? t0)), axis = p.spin.axis ?? "y"; spins.push((deg % 360).toFixed(1)); local = mul((axis === "x" ? rx : axis === "z" ? rz : ry)(rad(deg)), p.base); }
-      const M = mul(Rm, local), N = mul(Rm, invT(local)), off = ap(Rm, offsets[i] ? p.at.map((v, k) => v + offsets[i][k]) : p.at);
+      const bone = bones.get(p.bone);
+      let centre = offsets[i] ? add(p.at, offsets[i]) : p.at;
+      if (bone) {
+        local = mul(bone.R, local);
+        centre = add(bone.at, ap(bone.R, centre));
+      }
+      const M = mul(Rm, local), N = mul(Rm, invT(local));
+      const off = camera ? ap(camera.view, ap(model, centre).map((v, k) => v - camera.target[k])) : ap(Rm, centre);
       gl.uniformMatrix3fv(U.M, false, tr(M)); gl.uniformMatrix3fv(U.N, false, tr(N));
       gl.uniform3f(U.Cc, half + off[0] * size, half - off[1] * size, off[2] * size); gl.uniform1f(U.S, size);
       gl.uniform3fv(U.col, p.col); gl.uniform1f(U.spec, p.spec); gl.uniform1f(U.alpha, a); gl.depthMask(a >= 1);
@@ -149,17 +219,21 @@ void main(){ vec3 n = normalize(vn); float d = clamp((dot(n, key) + 0.25) / 1.25
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.i); gl.drawElements(gl.TRIANGLES, p.mesh.idx.length, gl.UNSIGNED_SHORT, 0);
     }
     // The pose is written next to the picture, so the SVG digest (which strips picture data) still follows every motion.
+    const joints = Array.from(bones.values(), (b) => " j:" + signature([...b.at,...b.R])).join("");
+    const view = camera ? " c:" + signature([...camera.view,...camera.target,camera.distance,camera.focal]) : "";
     const shifts = offsets.map((d, i) => d ? " " + i + ":" + d.map((v) => v.toFixed(4)).join(",") : "").join("");
     const pose = `${yaw.toFixed(1)} ${pitch.toFixed(1)} ${roll.toFixed(1)} ${fade.toFixed(2)}${spins.length ? " " + spins.join(" ") : ""}`;
-    el("image", { href: cv.toDataURL("image/png"), x: (x - half).toFixed(2), y: (y - half).toFixed(2), width: side, height: side, "data-pose": pose + shifts }, g);
+    el("image", { href: cv.toDataURL("image/png"), x: (x - half).toFixed(2), y: (y - half).toFixed(2), width: side, height: side, "data-pose": pose + shifts + joints + view }, g);
   };
 
   // ── Scene check ───────────────────────────────────────────────────────────────────────────
   for (const o of window.MK_SCENE) if (o.type === "model") {
     if (o.holdFps !== undefined && !(Number.isFinite(o.holdFps) && o.holdFps > 0)) throw new Error("model: holdFps must be positive");
+    const ids = checkRig(o);
     const list = o.parts ?? [o];
     if (!Array.isArray(list) || !list.length) throw new Error("model: parts is a list of shapes");
     for (const [i, p] of list.entries()) {
+      if (p.bone !== undefined && !ids.has(p.bone)) throw new Error(`model: part ${i + 1}: unknown bone "${p.bone}"`);
       if (p.offset !== undefined && !(Array.isArray(p.offset) && p.offset.length === 3 && p.offset.every(MK.isNumericTrack)))
         throw new Error(`model: part ${i + 1}: offset needs three numbers or numeric keyframe lists`);
       if (p.shape !== undefined && !SHAPES.includes(p.shape)) throw new Error(`model: part ${i + 1}: unknown shape "${p.shape}" (${SHAPES.join(", ")})`);

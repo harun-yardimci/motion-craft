@@ -144,7 +144,21 @@ Edit [idea-deck.mjs](../examples/idea-deck.mjs). Each `voice` is one unique sent
 - **Miniature landscape.** [Snow line](../examples/alpine-tram.mjs) moves a gondola through a 3D mountain scene. Derive its X and Y travel from the slope of the cable and keep the hanger on the wire.
 - **Toy character.** [Four hops](../examples/pocket-bot.mjs) shares a horizontal track between all parts. Give the feet and the spring-loaded body separate vertical tracks so the feet stay put through the landing.
 
+## 16. Staging a story
+
+Start with the moment the viewer needs to see. Set the positions of the actors and prop at that instant. Then choose what the preceding shot should hide and where the camera should end.
+
+| Shot | Scene | Direction |
+| --- | --- | --- |
+| Surprise reveal | [A birthday wish](../examples/birthday-cut.mjs) | Use a zero-duration key to cut to the candle. Pull back to include the two guests on their line. |
+| Rescue | [Kite rescue](../examples/kite-rescue.mjs) | Follow the kite from the child to the cat. Make the jump peak at the catch and keep the captions on `hud`. |
+| Visual joke | [Match point](../examples/net-point.mjs) | Time the paddle and hand to the bounce. Push in on the ball, then return to both reactions. |
+| 3D call and response | [Hello, floe!](../examples/snow-hello.mjs) | Give each actor a root bone. Offset the first two bows, then cue both together. |
+| 3D performance | [Tempo](../examples/drum-bear.mjs) | Attach the mallet to the forearm. Check the contact frame against the drum skin from the side. |
+| Moving camera, still subject | [North Point](../examples/beacon-orbit.mjs) | Keep parts fixed. Sweep `orbit.azimuth`, raise `elevation` and pull away as the platform comes into view. |
+
 ## Choosing
+- Multiple actors, changing shots or a perspective orbit → 16.
 - A whiteboard lesson, clay animation, toy, 3D landscape or assembly → 15.
 - A silhouette fable, pixel animation or visual puzzle → 14.
 - A sequence of short lessons or insights → 13.

@@ -253,7 +253,7 @@ In [Pass it on](../examples/relay-star.mjs) each hand has its own approach and e
 | `storybook` | `pages: [{ src, at, focus, zoom, credit }], x, y, w, h, rx, zoom, drift, fade, shade: top/bottom/both/none, shadeOpacity, shadeColor, creditSize, creditY` one full picture per sentence, crossfading under a slow camera (below) |
 | `cutout` | `src, x, y, size, w, move: still/drop/shake/turn/bounce or [[t, move], …], tilt, flip, breathe, shadow, shadowW, spot: color or { color, r, opacity }, pull: { src, at, n, size, spread, to, step, dur, angle }, seed` a picture with a transparent background that acts (below) |
 | `spacetime` | `bodies: [{ id, pos: [x, y] / orbit: { r, phase, phaseAt: [t, deg], period, speed, dir, around } / throw: { from, speed, v, at, hit }, size, color, src, halo, glow, mass, width, drop, ignite, grow: [t0, t1], collect, ring, ringOpacity, trail, trailColor, at, until, fade, opacity, label, labelSide: above/below/out, labelAt, labelUntil, arrows: [{ kind: velocity/gravity, at, until, label, color, length }] }], masses: [{ x, y, follow, mass, width }], cloud: { at, n, radius, height, disk, collapse, spin, feed, form, colors, mass, until }, camera: [[t, { tilt, zoom, x, y, follow }, dur]], pace: [[t, rate, dur]], ripples: [{ at, x, y, size, dur, color, flash }], grid: { step, x, y, points, color, width, opacity, glow }, fade, center, depth, gm, kepler` the rubber-sheet picture of gravity in perspective: masses bend one grid, bodies orbit, fall or are thrown on it, a cloud can collapse into a disk and gather into planets (below) |
-| `model` | `parts: [{ shape: box/sphere/disc/cylinder/cone/bullet/lathe/extrude, w, h, d, r, depth, length, nose, tail, profile, points, segments, color, shine, at: [x, y, z], offset: [dx, dy, dz], rot: [x, y, z], scale, spin: { axis, speed, at }, opacity }], holdFps, x, y, size, yaw, pitch, roll, spin, bob, fade, fadeColor, light, shadow` a soft-lit 3D object built from simple shapes, drawn with WebGL (below) |
+| `model` | `bones: [{ id, parent, at, rot }], orbit: { azimuth, elevation, distance, target, roll, focal }, parts: [{ bone, shape: box/sphere/disc/cylinder/cone/bullet/lathe/extrude, w, h, d, r, depth, length, nose, tail, profile, points, segments, color, shine, at: [x, y, z], offset: [dx, dy, dz], rot: [x, y, z], scale, spin: { axis, speed, at }, opacity }], holdFps, x, y, size, yaw, pitch, roll, spin, bob, fade, fadeColor, light, shadow` a soft-lit 3D object built from simple shapes, drawn with WebGL (below) |
 | `code` | `code: "…" or [[t, "…"], …], lang: js/ts/py/sh/json/css/html/plain, x, y, w, h, size, lineHeight, title, chrome, lineNumbers, highlight, marks, typing, dur, light, font, fill, rx, shadow` a code window with syntax colors; each new version morphs from the one before (below) |
 | `terminal` | `lines: [{ cmd, at, cps, wait, out: ["…" or { text, color }], step, spin: "text" or { text, dur, done } }], marks, prompt, x, y, w, h, rows, size, lineHeight, title, chrome, light, cursor, font, fill, rx, shadow` a terminal session: commands typed at a prompt, spinners, output, scrolling (below) |
 | `race` | `series: [{ label, values, color }], keys, times, at, step, top, x, y, w, h, size, gap, prefix, suffix, decimals, swap, max, grid, period: { x, y, size, color, opacity } or false, rx` a bar chart race: values move through the periods and the bars re-sort (below) |
@@ -340,6 +340,40 @@ const ring = {
 
 **Exploded view.** `explode` takes one screenshot (`src`, drawn `w` × `h` centred on `x, y`) and pulls it apart: at `at` the screen tilts (`angle`, default 45°, `squash` 0.55, `scale` 0.82) and then each layer lifts off it by `gap` (over `dur`, default 1.6 s); at `close` it stacks back into the flat screen. Layer 0 is the bottom (usually the whole screen); every other layer is a `region` of the image (`[x, y, w, h]` as 0–1 of the image, measured on the screenshot) with corner radius `r`, so the parts sit exactly in place when stacked. `fill` draws a plain card instead (or behind a transparent image). Labels stand in a column to the right, joined to their layer; `active: [[t, index]]` lifts one layer a little higher, colors its label line and dims the rest. Use the product's real screenshot. Example: `examples/exploded-screen.mjs`.
 
+### 3D joints and camera orbits
+
+For a rigid character, list `bones` in parent-first order on a `model`. Each bone has a unique `id`, an optional `parent`, a pivot `at` in its parent’s coordinates and `rot` in degrees around local X, Y and Z. Each vector takes three numbers or numeric tracks. A root is relative to the model. A child’s pivot travels with the parent. Attach any number of parts to a joint by setting their `bone` field. Their `at` and `offset` then use that joint’s coordinates. Unattached parts stay in model space.
+
+```js
+const arm = {
+  type: "model", fade: 0, size: 165,
+  bones: [
+    { id: "shoulder", at: [0, 0.65, 0], rot: [0, 0, [[0, 10], [1, 65, 0.5]]] },
+    { id: "elbow", parent: "shoulder", at: [0, -0.65, 0], rot: [0, 0, 30] },
+  ],
+  parts: [
+    { bone: "shoulder", shape: "cylinder", at: [0, -0.325, 0], r: 0.1, h: 0.65 },
+    { bone: "elbow", shape: "cylinder", at: [0, -0.3, 0], r: 0.09, h: 0.6 },
+    { bone: "elbow", shape: "sphere", at: [0, -0.6, 0], r: 0.15, color: "#FF6449" },
+  ],
+};
+```
+
+See [Tempo](../examples/drum-bear.mjs) for a shoulder, elbow and mallet. [Hello, floe!](../examples/snow-hello.mjs) gives the two actors separate root bones and draws both with a shared depth buffer. The parts are rigid. For soft deformation, use a different mesh or draw a new pose.
+
+Add `orbit` to use a perspective camera. At the default `distance` and `focal`, objects on the target plane measure `size` pixels per model unit. Camera tracks keep running between poses when `holdFps` is set. Omit `orbit` for the original orthographic view.
+
+| Field in `orbit` | Default | Meaning |
+| --- | --- | --- |
+| `azimuth` | 0 | Horizontal angle in degrees. Zero looks from positive Z. Positive angles move the camera toward positive X. |
+| `elevation` | 12 | Height angle in degrees. 0 is level and 90 looks down. |
+| `roll` | 0 | Bank the camera in degrees. |
+| `target` | `[0,0,0]` | Point in model space after the whole model’s rotation, projected at the model’s `x, y`. Each coordinate can be animated. |
+| `distance` | 8 | Positive distance from the target in model units. Animate it to move toward or away from the subject. |
+| `focal` | 8 | Positive constant. Larger values narrow the field of view at a fixed distance. |
+
+With `orbit` the model’s own `pitch` defaults to zero and the key light stays in the scene as the camera moves. Leave space between the nearest part and the camera. Geometry closer than 0.05 units to the camera is clipped. Check the lowest and highest angles as well as the closest shot. [North Point](../examples/beacon-orbit.mjs) is a fully static set with an animated camera.
+
 ## Mathematics
 `formula` (typeset LaTeX, step-by-step derivations), `point`, `segment`, `angle`, `vector`, `table`, and the `plane` and `numberline` extras (tracers, tangents, areas, jumps) are described in [math.md](math.md).
 
@@ -386,7 +420,7 @@ const ring = {
 **A tool that draws the line.** `pen: true` on a `path`, `poly`, `curve`, `route` or `mark` puts a pen on the tip of the line while it is being drawn; it arrives when the line starts and leaves when it is complete. `pen: "marker"` is a felt marker in the line's color. `penAngle` (degrees, default 35) and `penSize` adjust them. For a hand, a brush or a piece of chalk, bring your own picture: `pen: { src: "img/hand.png", tip: [0.08, 0.92], w: 320 }`. `tip` is where the drawing point sits in the picture, as 0–1 from its top-left corner; `w` is its width on a 1280-wide canvas; `angle` turns it. Use a transparent PNG or WebP (a photo of a real hand with the background removed works best; the skill ships no hand of its own). The handwriting element `write` has its own pen. One tool on screen at a time.
 
 ## Camera
-`camera: { x: [[t, v], …], y: …, z: … }` moves a virtual camera over the scene: `x, y` is the world point at the centre of the frame, `z` the zoom. Elements with `hud: true` stay fixed. Fast camera moves get motion blur.
+`camera: { x: [[t, v], …], y: …, z: … }` moves a virtual camera over the scene: `x, y` is the world point at the centre of the frame, `z` the zoom. Elements with `hud: true` stay fixed. Fast camera moves get motion blur. See [Birthday cut](../examples/birthday-cut.mjs) for an instant cut followed by a pullback, [Kite rescue](../examples/kite-rescue.mjs) for tracking with fixed captions and [Match point](../examples/net-point.mjs) for following a rally. For perspective changes within a single model use [orbit](#3d-joints-and-camera-orbits).
 
 ## Angles and directions
 Screen `y` grows downward. `y = cy − R·sin(a)` is counter-clockwise. Claims about direction ("rises in the west", "turns clockwise") must match what is drawn.

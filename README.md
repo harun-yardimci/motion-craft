@@ -52,6 +52,7 @@ There is **no image or video model** behind it. A scene is a JavaScript file in 
 - [What it makes](#what-it-makes)
   - [Cartoons, comics and idea cards](#cartoons-comics-and-idea-cards)
   - [Shadow theatre, pixel art and a puzzle](#shadow-theatre-pixel-art-and-a-puzzle)
+  - [Character stories and moving cameras](#character-stories-and-moving-cameras)
   - [Walk cycles, dialogue and shared props](#walk-cycles-dialogue-and-shared-props)
   - [Human rigs, whiteboard and stop motion](#human-rigs-whiteboard-and-stop-motion)
   - [3D explainers](#3d-explainers)
@@ -214,6 +215,34 @@ Each row of the robot is a string of color codes. Edit the sprite like graph pap
 Give the viewer a few seconds to solve the puzzle. The moving match has a wooden shaft, a highlight and a painted tip. All three follow the same pivot from the question to the answer.
 
 Run `sh assets/build.sh shorts` to rebuild these three previews and their MP4s.
+
+### Character stories and moving cameras
+
+Watch what the camera reveals. In the birthday scene, the first shot hides two guests. On the island, the entire set stays still while the camera climbs above the lighthouse. Open any title to edit its `build(T, kit)` scene.
+
+| [A birthday wish · surprise reveal](skills/motion-craft/examples/birthday-cut.mjs) | [Kite rescue · tracking shot](skills/motion-craft/examples/kite-rescue.mjs) |
+| --- | --- |
+| ![A child looks at a birthday candle. The camera pulls back to reveal two friends and falling confetti](assets/birthday-cut.gif) | ![A gust takes a kite up the hill. A cat leaps from a wall, catches the string and flies the kite](assets/kite-rescue.gif) |
+| Cut from a worried face to the candle. Pull back on “Sürpriz!” so the guests arrive together. | Follow the loose string from the child to the cat. The Turkish captions stay in place as the camera moves. |
+| **[Match point · visual comedy](skills/motion-craft/examples/net-point.mjs)** | **[Hello, floe! · 3D duet](skills/motion-craft/examples/snow-hello.mjs)** |
+| ![Two players trade shots until the ball stops on the net. The camera zooms in, then shows both reactions](assets/net-point.gif) | ![Two penguins in knitted caps take turns bowing, lean in together and wave](assets/snow-hello.gif) |
+| Tie the hands, paddles and bounce to one beat. Hold the close-up just long enough to see where the ball stopped. | Two rigs share one ice floe. Delay the second bow and move closer when they lean in. |
+| **[Tempo · articulated 3D character](skills/motion-craft/examples/drum-bear.mjs)** | **[North Point · camera orbit](skills/motion-craft/examples/beacon-orbit.mjs)** |
+| ![A toy panda alternates drum strokes and nods in time while the camera glides past](assets/drum-bear.gif) | ![A camera moves around a fixed coastal diorama and rises from sea level to a bird’s-eye view](assets/beacon-orbit.gif) |
+| Each mallet follows its elbow, and each elbow follows a shoulder. Change the beat to conduct the drummer. | Keep every part fixed. Animate the camera’s angle, height and distance to reveal the other side. |
+
+Use `camera` on the scene to pan or zoom across a 2D stage. Use [`orbit` on a 3D model](skills/motion-craft/references/scene-reference.md#3d-joints-and-camera-orbits) for a change of viewpoint. This shot starts low and finishes almost overhead.
+
+```js
+const orbit = {
+  azimuth: [[0, -45], [0, 120, 6, "inOutSine"]],
+  elevation: [[0, 4], [1, 80, 5, "inOutSine"]],
+  distance: [[0, 8], [2, 10, 4]],
+};
+const island = { type: "model", parts, orbit, size: 126, fade: 0 };
+```
+
+Run `sh assets/build.sh director` to rebuild these GIFs and the six silent MP4s. The Turkish scenes use estimated speech timing until you add a voice track.
 
 ### Walk cycles, dialogue and shared props
 
@@ -620,7 +649,7 @@ Everything the agent can reach for. `node scripts/motion.mjs --list` prints the 
 | **Screenshots** | `screen`: a camera that zooms into regions, moves between them and scrolls over an app or web page (or any large picture: a painting, a map), in a browser or phone frame or none, with region highlight and an angled view |
 | **Call-outs** | `pin` (pointer locked to a point in a photo), `focus` (lift a region as a card), `spotlight`, `glass` label, `lower` third, `chip` (also a feature chip that flies in) |
 | **Story** | `storybook` (a picture per sentence), `cutout` (an object that drops, shakes, bounces and pulls things to itself), `mascot` (a code-drawn `sprout`, `ghost`, `cube`, `pilot`, `cat` or `human`, or your own pictures, with poses, blinking, a mouth that follows the voice and a typing speech bubble), `compare` (before and after with a sliding divider), `timeline` (steps that arrive with the narration), `cta` (app icon, name and a pulsing button, or a comment typed and sent) |
-| **3D explainers** | `model` for objects built from simple shapes with movable parts and optional stop motion, and `spacetime` for a curved grid, orbits and trails |
+| **3D explainers** | `model` for objects built from simple shapes with movable parts, joint hierarchies, perspective camera orbits and optional stop motion, and `spacetime` for a curved grid, orbits and trails |
 | **Cartoons** | `mascot.rig` (head, shoulders, elbows and stride on all three rigs, plus wrists, gaze, lean and crouch on the human), `gait` (side-view walk and run), `reachL` and `reachR` (palm targets), `panel` (plain, halftone, speed lines or impact lines) |
 | **Explainers** | `flow` (boxes, arrows that draw themselves, travelling packets), `code` (syntax colors, typing, versions that morph token by token), `terminal` (commands, spinners, output), both with `marks` (a colored band behind one phrase), `explode` (a screenshot lifted into labelled layers), `stream` (files, emails or coins that move between places, with counts that match), `gates` (a crowd tested gate by gate), `xray` (the inside behind the outside) |
 | **Text** | `text`, `kinetic` (word, letter or line; fits a box; follows the voice), `swap` (a word that morphs, rolls or fades into the next), `caption` (six word-level looks), `write` (handwriting with a pen), `counter` |

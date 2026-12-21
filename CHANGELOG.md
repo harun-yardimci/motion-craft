@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added hierarchical `bones` for rigid 3D characters and a perspective `orbit` camera that moves independently of the model’s animation clock.
+- Added three multi-character stories, a 3D drummer, a penguin duet and a stationary lighthouse. Rebuild their animated README previews with `sh assets/build.sh director`.
 - Added side-view walking and running to the human rig, animated gaze, vowel-based mouth shapes and hand targets for sharing props.
 - Added six editable scenes and a README gallery. Run `sh assets/build.sh cast` for the walk, sprint, radio dialogue, handoff, cable car and hopping robot.
 - Added a `human` mascot with studio and street outfits. Animate the torso, wrists and crouch alongside the existing joints and speech cues.
