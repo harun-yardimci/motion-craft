@@ -7,28 +7,35 @@ trap 'rm -rf "$TMP"' EXIT
 gif() { "$FF" -v error -y $4 -i "$1" -vf "fps=${5:-12},scale=$3:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=${6:-64}:stats_mode=diff[p];[b][p]paletteuse=dither=none" "$2"; }
 sheet() { node "$M" "$EX/$1.mjs" --frames "$2" --out "$TMP" >/dev/null; "$FF" -v error -y -i "$TMP/$1-frames.png" -q:v 3 "$A/$1.jpg"; }
 
-# Rebuild just the 3D and product story contact sheets with sh assets/build.sh stories
-if [ "${1:-}" != templates ]; then
+# Optional gallery groups. With no arguments rebuild all of them and the original gallery.
+VIDEOS="$ROOT/out/templates"
+render() { node "$M" "$EX/$1.mjs" --workers 3 --fps 24 --out "$VIDEOS"; }
+stories() {
   sheet flight-shelf 3.5,9.5,14.6,16.3
   sheet spacetime-solar 5.5,16,22,38.5
   sheet story-focus-cost 2.2,6,10,14.9
   sheet story-forgetting-curve 2,5.7,10,15.4
   sheet story-scroll-swap 2.6,4.8,13.3,17.3
-fi
-if [ "${1:-}" = stories ]; then exit 0; fi
-
-# Only the cartoon and microlearning gallery: sh assets/build.sh templates
-# Keep these MP4s with the other local renders so they can be inspected at full resolution.
-VIDEOS="$ROOT/out/templates"
-for s in retro-strut anime-signal manga-page idea-deck riddle-duet; do
-  node "$M" "$EX/$s.mjs" --workers 3 --fps 24 --out "$VIDEOS"
-done
-gif "$VIDEOS/retro-strut.mp4" "$A/retro-strut.gif" 520 "" 12 48
-gif "$VIDEOS/anime-signal.mp4" "$A/anime-signal.gif" 520 "" 12 128
-gif "$VIDEOS/manga-page.mp4" "$A/manga-page.gif" 520 "" 12 48
-gif "$VIDEOS/idea-deck.mp4" "$A/idea-deck.gif" 282 "" 10 80
-sheet riddle-duet 1.7,3.3,4.2,6.5
-if [ "${1:-}" = templates ]; then exit 0; fi
+}
+templates() {
+  for s in retro-strut anime-signal manga-page idea-deck riddle-duet; do render "$s"; done
+  gif "$VIDEOS/retro-strut.mp4" "$A/retro-strut.gif" 520 "" 12 48
+  gif "$VIDEOS/anime-signal.mp4" "$A/anime-signal.gif" 520 "" 12 128
+  gif "$VIDEOS/manga-page.mp4" "$A/manga-page.gif" 520 "" 12 48
+  gif "$VIDEOS/idea-deck.mp4" "$A/idea-deck.gif" 282 "" 10 80
+  sheet riddle-duet 1.7,3.3,4.2,6.5
+}
+shorts() {
+  for s in shadow-wing pixel-garden match-puzzle; do
+    render "$s"
+    gif "$VIDEOS/$s.mp4" "$A/$s.gif" 560 "" 12 96
+  done
+}
+case "${1:-}" in
+  stories|templates|shorts) "$1"; exit 0 ;;
+  "") stories; templates; shorts ;;
+  *) echo "Usage: sh assets/build.sh [stories|templates|shorts]" >&2; exit 2 ;;
+esac
 
 # Animated: the intro (hero), a vertical short, an app walkthrough.
 for s in intro short-video app-walkthrough math-equation screen-tour price-ticker; do node "$M" "$EX/$s.mjs" --workers 4 --out "$TMP" >/dev/null 2>&1; done

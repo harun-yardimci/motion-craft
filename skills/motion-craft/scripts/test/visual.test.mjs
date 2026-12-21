@@ -44,21 +44,27 @@ const CASES = [
   ["manga-page", [0.53, 2.34, 3.28, 4.88], { style: 2, compat: 1.3, draft: true }],
   ["idea-deck", [1.6, 3.48, 5.3, 8.8], { style: 2, compat: 1.3, draft: true }],
   ["riddle-duet", [1.7, 3.3, 4.2, 6.5], { style: 2, compat: 1.3, draft: true }],
+  ["shadow-wing", [1.5, 2.8, 4.62, 6.7], { style: 2, compat: 1.3, draft: true }],
+  ["pixel-garden", [1.5, 2.08, 4.62, 7.8], { style: 2, compat: 1.3 }],
+  ["match-puzzle", [1.5, 4.34, 4.62, 6.7], { style: 2, compat: 1.3 }],
 ];
 const saved = existsSync(golden) ? JSON.parse(readFileSync(golden, "utf8")) : {}, now = {};
 
 // The record holds this repository's reference machine (macOS fonts). Elsewhere, such as CI on Linux, the same scenes are
 // still rendered and linted by the workflow, but the hashes are not compared unless MK_VISUAL=1.
 const skipHere = process.env.CI && process.env.MK_VISUAL !== "1";
-test("sample scenes draw the same as the saved record", { timeout: 180000, skip: skipHere ? "reference record is for macOS fonts (set MK_VISUAL=1 to compare)" : false }, async (t) => {
-  // draft: true uses the estimated word times of a text-only draft (as the CLI does), for scenes that use T.w, talk or sync.
-  for (const [name, frames, { draft, ...opt }] of CASES) {
+// Each case launches Chrome. Keep the timeout local to that case as the gallery grows.
+for (const [name, frames, { draft, ...opt }] of CASES) {
+  const key = `${name} · style ${opt.style} · compat ${opt.compat}${opt.theme ? ` · ${opt.theme}` : ""}`;
+  test(`visual: ${key}`, { timeout: 180000, skip: skipHere ? "reference record is for macOS fonts (set MK_VISUAL=1 to compare)" : false }, async (t) => {
+    // Draft scenes use the CLI's estimated word times for T.w, talk and sync.
     const specPath = fileURLToPath(new URL(`../../examples/${name}.mjs`, import.meta.url)), spec = await import(pathToFileURL(specPath)), n = spec.narration ?? {}, lang = n.lang ?? spec.lang ?? "en";
     let r;
     try { r = await run({ spec, specPath, name, timing: timingOf({ text: n.text, words: n.words, duration: n.duration, lang, estimateWords: !!draft }), lang, outDir: "out", mode: "signature", frames, ...opt }); }
     catch (e) { if (/Chrome not found/.test(e.message)) return t.skip("Chrome not available"); throw e; }
-    const key = `${name} · style ${opt.style} · compat ${opt.compat}${opt.theme ? ` · ${opt.theme}` : ""}`; now[key] = r.signatures;
-    if (!write) assert.deepEqual(r.signatures, saved[key], `${key}: drawing changed (if intentional, run MK_GOLDEN=write npm test)`);
-  }
-  if (write) writeFileSync(golden, JSON.stringify(now, null, 1) + "\n");
-});
+    if (!write) return assert.deepEqual(r.signatures, saved[key], `${key}: drawing changed (if intentional, run MK_GOLDEN=write npm test)`);
+    now[key] = r.signatures;
+    // A filtered, skipped or failed run must never replace the complete reference file.
+    if (Object.keys(now).length === CASES.length) writeFileSync(golden, JSON.stringify(now, null, 1) + "\n");
+  });
+}

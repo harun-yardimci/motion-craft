@@ -120,7 +120,16 @@ For a Deepstash-style lesson, write one short thought per card. Open with a reco
 
 Edit [idea-deck.mjs](../examples/idea-deck.mjs). Each `voice` is one unique sentence in the transcript. The `cards` array also controls the number of slides, page labels, headings, body copy and rosettes. Keep a common baseline and margins across cards. Vary the accent and the number of petals. Check text fit at the longest heading and read the last card before the progress line fills.
 
+## 14. Short stories without photos
+
+| Request | Starting point | What to adjust |
+| --- | --- | --- |
+| A silhouette fable | [Shadow wing](../examples/shadow-wing.mjs) | Keep the subject dark against a bright sky. Set the takeoff and glide with two narration cues. Move each layer by a different distance. |
+| A pixel art progress story | [Pixel garden](../examples/pixel-garden.mjs) | Paint the original sprite with one character per pixel. Align each jump, bloom and score change to the same checkpoint. |
+| A pause-and-solve puzzle | [One match](../examples/match-puzzle.mjs) | Leave enough time to guess. Move a single physical piece and hold the result long enough to check the arithmetic. |
+
 ## Choosing
+- A silhouette fable, pixel animation or visual puzzle → 14.
 - A sequence of short lessons or insights → 13.
 - An original anime scene, retro cartoon, manga page or dialogue → 12.
 - Has real photos and a voice → 1 (or 2 if vertical).
@@ -133,4 +142,4 @@ Edit [idea-deck.mjs](../examples/idea-deck.mjs). Each `voice` is one unique sent
 - Screenshots of an app or product → 7.
 - "From A to B" → 8.
 
-For claymation, pixel art or a full whiteboard animation, use `animation-styles` if installed.
+For claymation or a full whiteboard animation, use `animation-styles` if installed.

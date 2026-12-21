@@ -51,6 +51,7 @@ There is **no image or video model** behind it. A scene is a JavaScript file in 
 - [One video, start to finish](#one-video-start-to-finish): a real run, from the request to the report
 - [What it makes](#what-it-makes)
   - [Cartoons, comics and idea cards](#cartoons-comics-and-idea-cards)
+  - [Shadow theatre, pixel art and a puzzle](#shadow-theatre-pixel-art-and-a-puzzle)
   - [3D explainers](#3d-explainers)
   - [Product stories](#product-stories)
 - [The toolbox](#the-toolbox): every element, motion, transition, look, theme and sound
@@ -189,6 +190,28 @@ Preview any one from the repository root, or rebuild just these five examples an
 ```sh
 node skills/motion-craft/scripts/motion.mjs skills/motion-craft/examples/anime-signal.mjs --preview
 ```
+
+### Shadow theatre, pixel art and a puzzle
+
+**[The first flight](skills/motion-craft/examples/shadow-wing.mjs)**
+
+![A bird leaves a branch, beats its wings and glides across the setting sun above layers of pine trees](assets/shadow-wing.gif)
+
+Two wings rotate around the same shoulder. The front row of trees moves faster than the distant hills. Change the sentence that cues takeoff to move the wingbeats and the camera together.
+
+**[Little wins](skills/motion-craft/examples/pixel-garden.mjs)**
+
+![A pixel robot jumps for three lights, leaving a pink flower at each landing](assets/pixel-garden.gif)
+
+Each row of the robot is a string of color codes. Edit the sprite like graph paper or move the checkpoints to change where the robot jumps, the flowers open and the score advances.
+
+**[One match](skills/motion-craft/examples/match-puzzle.mjs)**
+
+![A countdown gives the viewer time to move one match and fix an equation before the solution plays](assets/match-puzzle.gif)
+
+Give the viewer a few seconds to solve the puzzle. The moving match has a wooden shaft, a highlight and a painted tip. All three follow the same pivot from the question to the answer.
+
+Run `sh assets/build.sh shorts` to rebuild these three previews and their MP4s.
 
 ### 3D explainers
 

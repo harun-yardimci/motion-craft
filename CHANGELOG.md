@@ -4,7 +4,8 @@
 
 - Added two original SVG characters, `pilot` and `cat`. Both use the existing mascot poses and speech timing. Use `rig` for head, shoulder, elbow and stride keyframes.
 - Added `panel` backgrounds and `mascot.panel` crops with halftone, speed and impact effects.
-- Added five editable examples and README previews. Run `sh assets/build.sh templates` to rebuild this set.
+- Added eight editable scenes with README previews. Use `sh assets/build.sh templates` for cartoons and idea cards, `sh assets/build.sh shorts` for the silhouette, pixel art and matchstick puzzle, and `sh assets/build.sh stories` for the 3D and product story galleries.
+- Each visual regression case now has its own timeout. A partial test run leaves the full reference file intact.
 - Fixed instant mascot pose changes at `blend: 0`. Invalid blend durations, speech ranges and inherited object names now fail scene validation.
 
 ## 2.12.1 (21 December 2026)
