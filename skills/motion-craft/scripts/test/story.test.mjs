@@ -247,11 +247,16 @@ test("catalog: storybook, cutout, their moves and shades are the ones the engine
   assert.deepEqual(catalog["cut-out move (cutout.move)"], list("MOVES")); assert.deepEqual(catalog["storybook shade (storybook.shade)"], list("SHADES"));
 });
 
-test("mascot with poses: each pose shows its own picture, and it nods only while the voice speaks", { timeout: 120000 }, async (t) => {
+test("mascot with poses: each pose shows its own picture, and it sways for as long as it talks, not word by word", { timeout: 120000 }, async (t) => {
   const base = { type: "mascot", poses: { a: IMG("owl-curious.svg"), b: IMG("owl-happy.svg") }, x: 640, y: 680, size: 400, show: [0, 1e9], breathe: false };
   const quiet = await sigs([{ ...base }], [1.1, 2.2]); if (!quiet) return t.skip("Chrome not available");
+  // A picture has no mouth, so the syllables do not drive it: 1.1 is inside "Hello", 2.2 is the pause after "there,", and it sways at both.
   const talking = await sigs([{ ...base, talk: true }], [1.1, 2.2]);
-  assert.notDeepEqual(talking[0], quiet[0], "nods in a word"); assert.deepEqual(talking[1], quiet[1], "still in a pause");
+  assert.notDeepEqual(talking[0], quiet[0], "sways in a word"); assert.notDeepEqual(talking[1], quiet[1], "sways in a pause too");
+  assert.deepEqual(await sigs([{ ...base, talk: true, chatter: true }], [1.1, 2.2]), talking, "chatter does not change it");
+  // talk ranges limit the sway: 1.5 is inside [1, 2]; 2.8 is inside the word "little" but outside the range, so the figure is still.
+  const ranged = await sigs([{ ...base, talk: [[1, 2]] }], [1.5, 2.8]), still = await sigs([{ ...base }], [1.5, 2.8]);
+  assert.notDeepEqual(ranged[0], still[0], "sways inside its range"); assert.deepEqual(ranged[1], still[1], "still outside its range");
   assert.deepEqual(await sigs([{ ...base, pose: "a" }], [2.2]), [quiet[1]], "the first pose is the default");
   assert.notDeepEqual((await sigs([{ ...base, pose: [[0, "b"]] }], [2.2]))[0], quiet[1], "another pose is another picture");
   await assert.rejects(sig([{ ...base, pose: "c" }], [1]), /unknown mascot pose: "c" \(available: a, b\)/);

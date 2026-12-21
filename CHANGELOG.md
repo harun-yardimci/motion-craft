@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.12.1 (21 December 2026)
+A calmer picture mascot. Only `mascot` with `poses` draws differently, and only while it talks; everything else draws the same (of the recorded SVG signatures only those of `owl-magnet` changed).
+- **`mascot` with `poses`:** a character made of pictures has no mouth, so the signal that opens a drawn mouth on every syllable moved the whole figure instead: a nod of up to 2.2° and a stretch of 1.2 % that switched on and off with each syllable. It now sways slowly for as long as it talks (a nod of about 1.25° and a breath of 0.5 %, eased in and out over 0.18 s). `talk: true` covers the whole `show`, pauses included; `talk: [[t0, t1], …]` limits it to those ranges. Word times and `chatter` no longer change a picture mascot.
+
 ## 2.12.0 (20 December 2026)
 Soft 3D objects and a check that a video keeps moving. Optional; existing scenes draw the same (the recorded SVG signatures of the older examples are unchanged).
 - **`model`:** a soft-lit 3D object built from simple shapes (box, sphere, disc, cylinder, cone, bullet, any turned `lathe` profile, any flat outline made thick with `extrude`), drawn with the browser's WebGL by a small built-in renderer (no library): a warm key light, a cool fill, a highlight, a rim and a soft contact shadow. The object turns (`yaw`, `pitch`, `roll`, `spin`), floats (`bob`) and fades into the background (`fade`) with keyframes; a part can spin for ever (a fan, a propeller) or be glass. Its pose is part of the SVG record, so the visual test follows the motion without depending on the graphics card.
