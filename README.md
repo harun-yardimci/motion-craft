@@ -51,6 +51,8 @@ There is **no image or video model** behind it. A scene is a JavaScript file in 
 - [One video, start to finish](#one-video-start-to-finish): a real run, from the request to the report
 - [What it makes](#what-it-makes)
   - [Cartoons, comics and idea cards](#cartoons-comics-and-idea-cards)
+  - [3D explainers](#3d-explainers)
+  - [Product stories](#product-stories)
 - [The toolbox](#the-toolbox): every element, motion, transition, look, theme and sound
 - [How the agent checks its work](#how-the-agent-checks-its-work)
 - [What it will not do](#what-it-will-not-do)
@@ -187,6 +189,38 @@ Preview any one from the repository root, or rebuild just these five examples an
 ```sh
 node skills/motion-craft/scripts/motion.mjs skills/motion-craft/examples/anime-signal.mjs --preview
 ```
+
+### 3D explainers
+
+**[Three ideas on a shelf](skills/motion-craft/examples/flight-shelf.mjs)**
+
+![A silver disc flips, a bullet shape flies in, a propeller spins and all three come to rest on a shelf](assets/flight-shelf.jpg)
+
+Each `model` gets a turn in the foreground. Once it finishes its action it joins the shelf, so viewers can see the whole list at the end. The shapes, lighting and movement are all defined in the scene file.
+
+**[Gravity on a stretched sheet](skills/motion-craft/examples/spacetime-solar.mjs)**
+
+![Two masses bend a grid, a dust cloud spins into a disc, planets form and the camera follows Earth and the Moon](assets/spacetime-solar.jpg)
+
+One `spacetime` element carries the story from a cloud of particles to a close-up of the Moon. Change the camera tilt and the body it follows to move between scales without a cut. The grid and distances are illustrative.
+
+### Product stories
+
+Each vertical short starts with a familiar problem and lets one moving object tell the story. Fieldnote is a fictional app. Treat the numbers and product claims as example copy and verify them before publishing your own version.
+
+**[An interruption](skills/motion-craft/examples/story-focus-cost.mjs)** · A notification knocks down a gauge. A counter shows the cost in minutes before the offline mode appears.
+
+![A focus gauge drops, a time counter replaces it and a green card shows airplane mode](assets/story-focus-cost.jpg)
+
+**[The forgotten chapter](skills/motion-craft/examples/story-forgetting-curve.mjs)** · A falling number becomes a curve. A second line shows how review sessions change the picture.
+
+![A percentage falls and a chart compares a declining curve with a line that jumps at each review](assets/story-forgetting-curve.jpg)
+
+**[Five more minutes](skills/motion-craft/examples/story-scroll-swap.mjs)** · Cards drain out of a feed. A phone takes their place and shows a single short lesson.
+
+![A pile of clips empties into a second tray, then the app and its closing invitation appear](assets/story-scroll-swap.jpg)
+
+Run `sh assets/build.sh stories` to rebuild these five contact sheets.
 
 ### 1. Narrated explainers on real photos
 
@@ -501,6 +535,7 @@ Everything the agent can reach for. `node scripts/motion.mjs --list` prints the 
 | **Screenshots** | `screen`: a camera that zooms into regions, moves between them and scrolls over an app or web page (or any large picture: a painting, a map), in a browser or phone frame or none, with region highlight and an angled view |
 | **Call-outs** | `pin` (pointer locked to a point in a photo), `focus` (lift a region as a card), `spotlight`, `glass` label, `lower` third, `chip` (also a feature chip that flies in) |
 | **Story** | `storybook` (a picture per sentence), `cutout` (an object that drops, shakes, bounces and pulls things to itself), `mascot` (a code-drawn `sprout`, `ghost`, `cube`, `pilot` or `cat`, or your own pictures, with poses, blinking, a mouth that follows the voice and a typing speech bubble), `compare` (before and after with a sliding divider), `timeline` (steps that arrive with the narration), `cta` (app icon, name and a pulsing button, or a comment typed and sent) |
+| **3D explainers** | `model` for objects built from simple shapes and `spacetime` for a curved grid, orbits and trails |
 | **Cartoons** | `mascot.rig` (head, shoulders, elbows and stride on the pilot and cat), `panel` (plain, halftone, speed lines or impact lines) |
 | **Explainers** | `flow` (boxes, arrows that draw themselves, travelling packets), `code` (syntax colors, typing, versions that morph token by token), `terminal` (commands, spinners, output), both with `marks` (a colored band behind one phrase), `explode` (a screenshot lifted into labelled layers), `stream` (files, emails or coins that move between places, with counts that match), `gates` (a crowd tested gate by gate), `xray` (the inside behind the outside) |
 | **Text** | `text`, `kinetic` (word, letter or line; fits a box; follows the voice), `swap` (a word that morphs, rolls or fades into the next), `caption` (six word-level looks), `write` (handwriting with a pen), `counter` |
@@ -655,6 +690,7 @@ node scripts/motion.mjs --help                                   # every option
 | `--text`, `--audio`, `--words` | narration text, recording, and word times (`[[word, start, end]]` JSON, or `.srt`/`.vtt`) |
 | `--voice`, `--rate` | speak the text: `say:Samantha` (macOS, free), `openai:alloy`, `elevenlabs:<voice id>`; cached, word times included |
 | `--duration` | exact length in seconds for a video without narration |
+| `--still video.mp4` | Measure how much of the finished video stands still. Exits with code 1 above the 18% threshold. |
 | `--preview`, `--lint`, `--frames` | the three checks; without them the video is rendered |
 | `--workers N` | capture on N browser pages in parallel |
 | `--subtitles` | also write `<name>.srt` |
@@ -679,7 +715,7 @@ skills/motion-craft/
   scripts/
     motion.mjs             the CLI
     sync.mjs               copy the engine into another project and check the copy
-    engine/                runtime.js, toons.js, elements.js, explain.js, stage.js and fx.js (drawing, in the browser), core.mjs (capture and encode),
+    engine/                runtime.js, toons.js, elements.js, explain.js, space.js, model.js, stage.js and fx.js (drawing, in the browser), core.mjs (capture and encode),
                            timing.mjs, audio.mjs, themes.mjs, preview.js
     test/                  unit tests and visual regression
   examples/                editable scenes with their images and a music loop

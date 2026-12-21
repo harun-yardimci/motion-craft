@@ -7,6 +7,16 @@ trap 'rm -rf "$TMP"' EXIT
 gif() { "$FF" -v error -y $4 -i "$1" -vf "fps=${5:-12},scale=$3:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=${6:-64}:stats_mode=diff[p];[b][p]paletteuse=dither=none" "$2"; }
 sheet() { node "$M" "$EX/$1.mjs" --frames "$2" --out "$TMP" >/dev/null; "$FF" -v error -y -i "$TMP/$1-frames.png" -q:v 3 "$A/$1.jpg"; }
 
+# Rebuild just the 3D and product story contact sheets with sh assets/build.sh stories
+if [ "${1:-}" != templates ]; then
+  sheet flight-shelf 3.5,9.5,14.6,16.3
+  sheet spacetime-solar 5.5,16,22,38.5
+  sheet story-focus-cost 2.2,6,10,14.9
+  sheet story-forgetting-curve 2,5.7,10,15.4
+  sheet story-scroll-swap 2.6,4.8,13.3,17.3
+fi
+if [ "${1:-}" = stories ]; then exit 0; fi
+
 # Only the cartoon and microlearning gallery: sh assets/build.sh templates
 # Keep these MP4s with the other local renders so they can be inspected at full resolution.
 VIDEOS="$ROOT/out/templates"
