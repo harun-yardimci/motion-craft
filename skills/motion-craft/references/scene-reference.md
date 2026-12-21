@@ -205,13 +205,41 @@ The rig overrides only the named joints. Each value can be a number or numeric k
 | `lean` | Human only. Rotate the torso about the hips in degrees. |
 | `crouch` | Human only. From 0 (standing) to 1 (squat). The knees bend to keep the feet in place. |
 | `wristL`, `wristR` | Human only. Rotate each hand relative to its forearm in degrees, with the same sign convention as the elbow. |
-| `stride` | Cycle position. Animate from 0 to 1 linearly for two steps. Move `x` by 0.28 × `size` per cycle over the same interval for a walk to the right. See [retro-strut](../examples/retro-strut.mjs). |
+| `lookX`, `lookY` | Human only. Animated gaze overrides the corresponding component of `look`. |
+| `stride` | Cycle position. Animate from 0 to 1 linearly for two steps. Without `gait`, move `x` by 0.28 × `size` per cycle over the same interval for a walk to the right. See [retro-strut](../examples/retro-strut.mjs). |
 
 Use `type: "panel"` for a standalone rectangle or give any mascot a `panel` object to clip the character and bubble to its interior. The top left is `x, y` and the dimensions are `w, h` in canvas pixels. The default box fills the frame. Keep the mascot coordinates in canvas space. Changing its `size` and `y` inside a fixed panel creates a close-up. See [manga-page](../examples/manga-page.mjs).
 
 - `effect` accepts `tone` (default dot screen), `speed` (moving streaks), `impact` (radial lines) or `plain`.
 - `fill` colors the paper and `ink` colors both pattern and border. Set `border: 0` for a borderless crop.
 - `seed` selects a repeatable pattern for speed and impact lines, drawn at 12 fps. The character still moves at the output frame rate.
+
+#### Walking, running and reaching
+
+`kind: "human"` has two views. The default front view supports `crouch` and palm targets. Setting `gait` selects a side view. In both views `outfit: "studio"` uses flat shapes, `outfit: "street"` adds ink outlines, and `flip: true` mirrors the actor.
+
+| Side view | Default cycles per second | Distance per cycle | Time on the ground for each foot |
+| --- | --- | --- | --- |
+| `gait: "walk"` | 1 | 0.64 × `size` | 50% |
+| `gait: "run"` | 1.5 | 1.12 × `size` | 32% |
+
+`rig.stride` replaces the default clock with a cycle position. Advance the character’s `x` by the distance above for every whole cycle, or scroll the ground back by that amount. Split the distance between the two for a tracking shot. Reverse the direction for a mirrored actor. Keep the same easing on position and cycle tracks to avoid foot sliding. See [Park walk](../examples/park-walk.mjs) and [Night run](../examples/night-run.mjs).
+
+In profile the near arm is `R`. Arms swing opposite the legs unless you key their angles. The gait controls the knees and the angle of the shoes. Use the front view for a separate crouch. A human without `gait` keeps the original front-view `stride` distance of 0.28 × `size`.
+
+**Palm targets.** `reachL` and `reachR` are top-level fields on the front-facing human. Each takes `[x, y]` in scene pixels before any outer transform such as `tx`, `ty` or `sc`. Each coordinate can be a number or numeric keyframes. The solver accounts for placement, size, mirroring, torso tilt and pose changes. A target controls the shoulder, elbow and wrist on that side. An unreachable target stops at the arm’s limit. Check the contact frame before rendering.
+
+```js
+const target = [640, 268];
+const pair = [438, 842].map((x, i) => ({
+  type: "mascot", kind: "human", x, y: 623, size: 542,
+  flip: i === 1, reachR: target,
+}));
+```
+
+In [Pass it on](../examples/relay-star.mjs) each hand has its own approach and exit. The prop copies the first hand’s tracks up to contact and the second hand’s tracks after release.
+
+**Dialogue.** Use `rig.lookX` and `rig.lookY` with values from −1 to 1 to animate gaze. Use `talk` to assign speaking ranges. Add `speech: "vowels"` to vary mouth shape with the vowel groups in each timed word. Turkish uses separate vowels including `ı` and `i`. This is an approximation from spelling. With no word times or with `chatter: true`, the regular jaw rhythm takes over. See [Moon radio](../examples/radio-pair.mjs).
 
 ## Explainers
 | Type | Fields |

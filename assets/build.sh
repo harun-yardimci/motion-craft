@@ -39,10 +39,16 @@ studio() {
     gif "$VIDEOS/$s.mp4" "$A/$s.gif" 520 "" "$fps" 128
   done
 }
+cast() {
+  for s in park-walk night-run radio-pair relay-star alpine-tram pocket-bot; do
+    render "$s"
+    gif "$VIDEOS/$s.mp4" "$A/$s.gif" 520 "" 12 128
+  done
+}
 case "${1:-}" in
-  stories|templates|shorts|studio) "$1"; exit 0 ;;
-  "") stories; templates; shorts; studio ;;
-  *) echo "Usage: sh assets/build.sh [stories|templates|shorts|studio]" >&2; exit 2 ;;
+  stories|templates|shorts|studio|cast) "$1"; exit 0 ;;
+  "") stories; templates; shorts; studio; cast ;;
+  *) echo "Usage: sh assets/build.sh [stories|templates|shorts|studio|cast]" >&2; exit 2 ;;
 esac
 
 # Animated: the intro (hero), a vertical short, an app walkthrough.

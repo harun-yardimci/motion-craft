@@ -76,7 +76,7 @@ A code-drawn mascot tells the story, usually vertical, for kids, onboarding or a
 - **Carry it with:** `mascot` (`pose` per sentence, `talk: true` so the mouth follows the voice, `say` with `bubble: { sync: true }` so the bubble types what is spoken), plain shapes for a backdrop (`rect` with a gradient, `path` hills, clouds), `chip` for one number, `burst` and `particles` for the payoff.
 - **Theme:** `pastel` or `calm`.
 - **Pattern:** one pose per sentence; the bubble holds the sentence being spoken; at most one badge or number beside the character at a time.
-- **Limits.** The mouth opens by syllable. The human, pilot and cat can step in place or cross the stage. Side views, grasping objects and phoneme-specific lip shapes need custom drawings.
+- **Limits.** The mouth opens by syllable. The human, pilot and cat can step in place or cross the stage. Use the [side-view gait and palm targets](scene-reference.md#walking-running-and-reaching) for walking, running and passing props. Individual finger grips and phoneme-specific lip shapes need custom drawings.
 - **Your own character:** `mascot` with `poses` takes one cut-out picture per pose instead of the drawn kinds.
 - Examples: `examples/mascot.mjs`, `examples/owl-magnet.mjs`.
 
@@ -107,6 +107,10 @@ Start with a [mascot and its rig](scene-reference.md#cartoon-rigs-and-comic-pane
 
 | Story | Motion | Example |
 | --- | --- | --- |
+| A storybook walk | Match the ground motion to the planted shoe and let distant trees drift more slowly. | [Leaf by leaf](../examples/park-walk.mjs) |
+| A sprint | Give the road and the gait the same speed changes. Check frames in the air and at toe-off. | [Night run](../examples/night-run.mjs) |
+| A spoken exchange | Give each line a speaker. Drive the mouth, subtitles and listener’s reaction from the same transcript. | [Moon radio](../examples/radio-pair.mjs) |
+| Passing a prop | Share the position of the prop between the palms during the exchange. Keep the prop within reach of both actors. | [Pass it on](../examples/relay-star.mjs) |
 | Two human presenters | Use `outfit: "studio"` and give each host a color. Cue the shoulders, head and wrists as each voice enters. | [Call and response](../examples/studio-duet.mjs) |
 | Sports cartoon | Use `outfit: "street"`. Share a jump arc across the character and board, bend the knees before takeoff and absorb the landing. | [Kick push](../examples/street-ollie.mjs) |
 | Underwater cartoon | Phase the movement along the arms by varying the control points of matching SVG curves. Keep the face on the same motion path. | [Eight arms](../examples/reef-eight.mjs) |
@@ -137,8 +141,11 @@ Edit [idea-deck.mjs](../examples/idea-deck.mjs). Each `voice` is one unique sent
 - **Clay stop motion.** In [Hello, spring!](../examples/clay-bloom.mjs) the model advances at `holdFps: 8`. Add pieces with instantaneous opacity changes, then use a short `offset` move to settle them into place. Export at 24 fps for three frames per pose.
 - **3D assembly.** In [Inside the lens](../examples/lens-assembly.mjs), all parts share one `model` and rotate together. Separate them along a common axis with individual `offset` tracks. Frame the widest spread and check that each part returns to its seat.
 
+- **Miniature landscape.** [Snow line](../examples/alpine-tram.mjs) moves a gondola through a 3D mountain scene. Derive its X and Y travel from the slope of the cable and keep the hanger on the wire.
+- **Toy character.** [Four hops](../examples/pocket-bot.mjs) shares a horizontal track between all parts. Give the feet and the spring-loaded body separate vertical tracks so the feet stay put through the landing.
+
 ## Choosing
-- A whiteboard lesson, clay animation or 3D assembly → 15.
+- A whiteboard lesson, clay animation, toy, 3D landscape or assembly → 15.
 - A silhouette fable, pixel animation or visual puzzle → 14.
 - A sequence of short lessons or insights → 13.
 - An original anime scene, human rig, underwater cartoon, manga page or dialogue → 12.

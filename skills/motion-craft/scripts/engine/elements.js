@@ -256,7 +256,7 @@
   MK.mascotPoses = POSES;
   // Mouth movement 0..1 at time t. From narration word times when there are any (each syllable opens and closes the mouth),
   // otherwise a chatter at about five syllables a second inside the given ranges.
-  function talkAt(o, t) {
+  function talkAt(o, t, mouth) {
     if (!o.talk) return 0;
     const [t0, t1] = o.show ?? [0, 1e9], ranges = o.talk === true ? [[t0, t1]] : o.talk;
     const inside = (x) => ranges.some((r) => x >= r[0] && x <= r[1]);
@@ -266,14 +266,21 @@
       for (let i = 0; i < Wd.length; i++) {
         const [w, s, e0] = Wd[i], e = e0 ?? s + 0.3;
         if (t < s) break;
-        if (t <= e && inside(s)) { const n = Math.max(1, (String(w).toLowerCase().match(/[aeiouyıöüâêîôûäëïàèéìòù]+/g) ?? []).length), ph = ((t - s) / Math.max(0.05, e - s)) * n; return Math.sin(Math.PI * (ph % 1)) ** 0.7 * (0.65 + 0.35 * rnd(i, 7)); }
+        if (t <= e && inside(s)) {
+          const turkish = o.speech === "vowels" && /^tr/i.test(window.MK_LANG);
+          const sounds = turkish ? String(w).toLocaleLowerCase("tr").match(/[aeıioöuüâîû]/g) ?? [] :
+            String(w).toLowerCase().match(/[aeiouyıöüâêîôûäëïàèéìòù]+/g) ?? [];
+          const ph = ((t - s) / Math.max(0.05, e - s)) * Math.max(1, sounds.length);
+          mouth.vowel = sounds[Math.floor(ph)]?.[0];
+          return Math.sin(Math.PI * (ph % 1)) ** 0.7 * (0.65 + 0.35 * rnd(i, 7));
+        }
       }
       return 0;
     }
     return Math.abs(Math.sin(t * Math.PI * 5.2)) * (0.55 + 0.45 * Math.sin(t * 2.3) ** 2);
   }
   function poseParams(o, t) {
-    const keys = isKeys(o.pose) ? o.pose : [[o.show?.[0] ?? 0, o.pose ?? "idle"]], talk = talkAt(o, t);
+    const keys = isKeys(o.pose) ? o.pose : [[o.show?.[0] ?? 0, o.pose ?? "idle"]], mouth = {}, talk = talkAt(o, t, mouth);
     let i = 0; while (i + 1 < keys.length && t >= keys[i + 1][0]) i++;
     const one = (j) => { const name = keys[j][1], q = Math.max(0, t - keys[j][0]), P = { ...(POSES[name] ?? POSES.idle), hop: 0, land: 0 }, m = POSE_MOTION[name]?.(q, talk) ?? {}; for (const k in m) P[k] = (P[k] ?? 0) + m[k]; return P; };
     const blending = i > 0 && o.blend !== 0;
@@ -294,6 +301,12 @@
     P.lean += o.breathe === false ? 0 : 1.1 * Math.sin(t * 1.15);
     // Mouth: talking opens it by syllable and rounds it a little.
     P.open = Math.max(P.open, talk * 0.68); P.mouthW *= 1 - talk * 0.22; P.smile *= 1 - talk * 0.45;
+    // Optional spelling-based vowel shapes, driven by the same syllable as the jaw.
+    if (o.kind === "human" && o.speech === "vowels" && mouth.vowel) {
+      const round = /[oöuüôûòù]/.test(mouth.vowel), wide = /[eiäëïèéì]/.test(mouth.vowel);
+      P.mouthW *= 1 + talk * (round ? -0.54 : wide ? 0.65 : 0.25);
+      P.open *= 1 + talk * (wide ? -0.28 : 0.68);
+    }
     // Blinks: every 2.6–4.2 s at seeded times, and one just after each pose change; none in a happy-eyes pose.
     let lid = 0;
     if (o.blink !== false) {

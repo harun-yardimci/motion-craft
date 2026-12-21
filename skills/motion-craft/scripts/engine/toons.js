@@ -160,10 +160,75 @@
     if (P.frontR) arm(body, P, 1, cat);
   }
 
+  // Side view, with the far arm behind the torso and the near arm in front.
+  function profile(g, P, o, t, skin, hair, pants, accent) {
+    const run = o.gait === "run", street = o.outfit === "street", edge = street ? ink : "none";
+    const phase = P.stride ?? (t - (o.show?.[0] ?? 0)) * (run ? 1.5 : 1);
+    const { hip, lift, near, far, swing } = MK.human.gait(o.gait, phase);
+    const back = mix(P.color, ink, 0.32);
+    if (o.ground !== false) oval(g, 0, P.hop, 196 - lift*32, 16, ink).setAttribute("opacity", 0.19 - lift*0.08);
+    for (const leg of [far, near]) {
+      const d = `M0 ${hip}L${leg.kneeX} ${leg.kneeY}L${leg.x} ${leg.y}`;
+      if (street) path(g, d, "none", ink, 92);
+      path(g, d, "none", leg === near ? pants : mix(pants, ink, 0.42), 73);
+      if (street && leg === near) path(g, d, "none", accent, 10);
+      const shoe = group(g, `translate(${leg.x} ${leg.y}) rotate(${leg.angle})`);
+      path(shoe, "M-44 -19H33Q39 3 94 6Q118 8 109 34L-44 34Z", cream, edge, 8);
+      path(shoe, "M-44 20Q10 27 110 18V38H-44Z", street ? accent : ink);
+      path(shoe, "M11 -8L39 8L63 1", "none", back, 10);
+    }
+    const lean = o.rig?.lean === undefined ? (run ? 16 : 3) + P.lean : P.lean;
+    const body = group(g, `translate(0 ${hip}) rotate(${lean}) scale(${P.sx} ${P.sy})`);
+    function arm(front) {
+      const k = front ? "R" : "L", sign = front ? 1 : -1;
+      const a = o.rig?.["arm"+k] === undefined ? (run ? -29 : -6) - sign*swing*(run ? 56 : 31) : P["arm"+k];
+      const b = o.rig?.["bend"+k] === undefined ? (run ? 86 : 18) : P["bend"+k];
+      const upper = group(body, `translate(0 -207) rotate(${-a})`);
+      const lower = group(upper, `translate(0 145) rotate(${-b})`);
+      const hand = group(lower, `translate(0 144) rotate(${-(P["wrist"+k] ?? 0)})`);
+      oval(hand, 0, 28, 35, 44, skin, edge);
+      for (const joint of [upper, lower]) {
+        path(joint, "M0 0V144", "none", street ? ink : back, 89);
+        path(joint, "M0 0V144", "none", front ? P.color : back, 71);
+      }
+      path(lower, "M-35 108H35V143H-35Z", accent, edge, 6);
+    }
+    arm(false);
+    if (!street) {
+      path(body, "M-73 -236Q-176 -277 -169 -155L-164 -47Q-152 -11 -82 -37Z", back);
+      path(body, "M-167 -151L-106 -130V-95L-168 -111Z", accent);
+    }
+    path(body, "M-84 -212Q-20 -317 82 -242L108 22Q-12 51 -113 22Z", P.color, edge);
+    if (street) path(body, "M-104 -57L97 -153L101 -89L-110 0Z", accent, ink, 6);
+    else for (const y of [-142,-82,-22]) oval(body, 73, y, 9, 9, back);
+    path(body, "M-27 -321H46V-246H-27Z", skin, edge);
+    const head = group(body, `translate(12 -365) rotate(${P.head ?? -lean*0.6})`);
+    if (street) path(head, `M-78 -86Q-170 -108 -266 ${-48+30*swing}Q-198 ${-1+20*swing} -72 -8Z`, hair, ink);
+    oval(head, -19, -26, 122, 129, hair, edge);
+    path(head, "M-39 -85Q99 -156 100 -10L124 17L100 25Q98 116 1 87L-70 34Z", skin, edge);
+    path(head, "M-104 -52Q-60 -173 96 -107Q63 -57 -5 -49L-38 19L-66 31Z", hair);
+    oval(head, -31, 9, 24, 27, skin, edge, 6);
+    if (street) path(head, "M-139 -91Q-49 -65 93 -92L99 -57Q0 -30 -144 -55Z", accent, ink, 6);
+    else {
+      oval(head, -37, -155, 31, 31, accent);
+      path(head, "M-144 -46Q-127 -193 18 -142Q78 -124 103 -68Z", P.color);
+      path(head, "M-149 -64L109 -94L119 -50L-145 -21Z", back);
+    }
+    if (P.lid > 0.8) path(head, "M43 2Q60 -8 76 2", "none", ink, 7);
+    else oval(head, 62 + 10*P.lookX, 4 + 8*P.lookY, 10, 18*(1-P.lid), ink);
+    path(head, "M41 -27Q56 -35 75 -30", "none", ink, 7);
+    oval(head, 25, 34, 17, 9, "#EC7567");
+    path(head, `M52 44Q71 61 93 47Q71 ${59+45*P.open} 52 44Z`, ink, ink, 6);
+    path(body, "M-83 -279Q-2 -249 78 -279L96 -219Q-37 -191 -104 -230Z", accent, edge, 7);
+    path(body, `M-72 -258Q-170 -249 -291 ${-252+24*swing}L-267 ${-204+24*swing}Q-161 -174 -72 -218Z`, accent, edge, 7);
+    arm(true);
+  }
+
   // Grounded human rig. Shoulder and elbow rotations compose, wrists rotate in the
   // forearm frame. Solve both knees from hip and ankle positions so crouching never
   // pushes the shoes through the floor.
-  const HUMAN_JOINTS = [...JOINTS, "lean", "crouch", "wristL", "wristR"];
+  const HUMAN_JOINTS = [...JOINTS, "lean", "crouch", "wristL", "wristR", "lookX", "lookY"];
+  const GAITS = ["walk", "run"];
   const OUTFITS = ["studio", "street"];
   MASCOTS.human = {
     head: [0, -1010], mouth: [0, -792], color: "#EB533A",
@@ -172,6 +237,7 @@
       for (const joint of HUMAN_JOINTS) if (rig[joint] !== undefined) P[joint] = val(rig[joint], t);
       const skin = o.skin ?? "#BE6746", hair = o.hair ?? ink, pants = o.pants ?? "#293454";
       const accent = o.accent ?? "#FFBE36", line = street ? ink : "none", width = street ? 10 : 0;
+      if (o.gait) return profile(g, P, o, t, skin, hair, pants, accent);
       const phase = P.stride ?? 0, squat = MK.story.clamp(P.crouch ?? 0);
       const hip = -476 + squat * 119 + 0.26 * (1 - P.sy) * 476 + 14 * Math.abs(Math.sin(phase * 2 * Math.PI));
       if (o.ground !== false) oval(g, 0, P.hop, 182 - P.hop * 0.3, 17, ink).setAttribute("opacity", 0.19);
@@ -192,6 +258,16 @@
       const trunk = group(g, `translate(0 ${hip}) rotate(${P.lean}) scale(${P.sx} ${P.sy})`);
       function sleeve(side) {
         const k = side > 0 ? "R" : "L";
+        const target = o["reach"+k];
+        if (target) {
+          const unit = val(o.size ?? 420 * MK.story.K, t) / 1000 || 1;
+          const x = (val(target[0],t) - val(o.x ?? W/2,t)) / unit * (o.flip ? -1 : 1);
+          const y = (val(target[1],t) - val(o.y ?? H*0.9,t)) / unit + P.hop;
+          const angles = MK.human.reach(x, y, hip, side, P);
+          P["arm"+k] = angles.shoulder;
+          P["bend"+k] = angles.elbow;
+          P["wrist"+k] = 0;
+        }
         const upper = group(trunk, `translate(${side * 91} -219) scale(${side} 1) rotate(${-P["arm" + k]})`);
         const lower = group(upper, `translate(0 147) rotate(${-P["bend" + k]})`);
         for (const joint of [upper, lower]) {
@@ -203,8 +279,8 @@
         path(hand, "M-22 -2L-26 20Q-54 6 -48 26L-20 58Q-6 76 19 61Q37 46 22 -2Z", skin, line, 7);
         path(hand, "M-7 64L-9 42M10 60L8 42", "none", mix(skin, ink, 0.46), 4);
       }
-      sleeve(-1);
-      if (!P.frontR) sleeve(1);
+      if (!o.reachL) sleeve(-1);
+      if (!P.frontR && !o.reachR) sleeve(1);
       path(trunk, "M-92 -250Q0 -296 92 -250L115 11Q0 35 -115 11Z", P.color, line, width);
       if (street) {
         path(trunk, "M-89 -85H89L103 -20H-103Z", mix(P.color, ink, 0.19), line, 7);
@@ -238,7 +314,8 @@
       path(head, "M0 7L8 32H-3", "none", mix(skin, ink, 0.53), 5);
       const a = 26 * P.mouthW, y = P.smile * 28;
       path(head, `M${-a} 54q${a} ${y} ${2*a} 0q${-a} ${y + 49 * P.open} ${-2*a} 0Z`, ink, ink, 6);
-      if (P.frontR) sleeve(1);
+      if (o.reachL) sleeve(-1);
+      if (P.frontR || o.reachR) sleeve(1);
     },
   };
 
@@ -261,8 +338,17 @@
       }
       if (p.w <= 0 || p.h <= 0 || p.border < 0) throw new Error("panel: positive width and height and non-negative border required");
     }
-    if (o.type === "mascot" && o.kind === "human" && !OUTFITS.includes(o.outfit ?? "studio"))
-      throw new Error("mascot: human outfit is studio or street");
+    if (o.type === "mascot" && o.kind === "human") {
+      if (!OUTFITS.includes(o.outfit ?? "studio")) throw new Error("mascot: human outfit is studio or street");
+      if (o.gait !== undefined && !GAITS.includes(o.gait)) throw new Error("mascot: gait is walk or run");
+      if (o.speech !== undefined && o.speech !== "vowels") throw new Error("mascot: speech is vowels");
+      if (o.gait && o.rig?.crouch !== undefined) throw new Error("mascot: gait controls the knees, omit crouch");
+      for (const key of ["reachL","reachR"]) if (o[key] !== undefined) {
+        if (o.gait) throw new Error("mascot: reach needs a front-facing human");
+        if (!Array.isArray(o[key]) || o[key].length !== 2 || !o[key].every(MK.isNumericTrack))
+          throw new Error(`mascot: ${key} needs [x, y] coordinates or numeric tracks`);
+      }
+    }
     if (o.type === "mascot" && o.rig !== undefined) {
       if (!["pilot", "cat", "human"].includes(o.kind) || !o.rig || typeof o.rig !== "object" || Array.isArray(o.rig)) throw new Error("mascot: rig needs a pilot, cat or human and a joint map");
       const joints = o.kind === "human" ? HUMAN_JOINTS : JOINTS;

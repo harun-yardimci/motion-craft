@@ -399,3 +399,23 @@ test("model: offset keys move a part, held frames share a pose, seeking is repea
   await assert.rejects(sig([{ ...model, holdFps: 0 }], [1]), /holdFps/);
   await assert.rejects(sig([{ ...model, parts: [{ offset: [1, 2] }] }], [1]), /offset needs/);
 });
+
+test("human motion: walk, run, palm targets and speech are seekable and opt-in", { timeout: 120000 }, async (t) => {
+  const human = { type: "mascot", kind: "human", blink: false, breathe: false, fade: 0 };
+  const walk = { ...human, gait: "walk" }, run = { ...human, gait: "run" };
+  // Compare a full cycle after the shared 1.2 s arrival stretch has settled.
+  const steps = await sig([walk], [2, 2.25, 3]); if (!steps) return t.skip("Chrome not available");
+  assert.equal(steps[2], steps[3]);
+  assert.notEqual(steps[2], steps[2.25]);
+  assert.notEqual(steps[2], (await sig([run], [2]))[2]);
+  const line = { ...human, talk: [[1,1.4]], speech: "vowels", flip: true, reachR: [508, [[0,342],[1,393,0.5]]] };
+  const times = [1.1,1.3,1.7];
+  const speaking = await sig([line], times);
+  assert.deepEqual(await sig([line], [...times].reverse()), speaking);
+  const ordinary = await sig([{ ...line, speech: undefined }], times);
+  assert.notEqual(speaking[1.1], ordinary[1.1]);
+  assert.notEqual(speaking[1.3], ordinary[1.3]);
+  assert.equal(speaking[1.7], ordinary[1.7]);
+  await assert.rejects(sig([{ ...human, gait: "skip" }], [1]), /gait is/);
+  await assert.rejects(sig([{ ...human, reachL: [32] }], [1]), /reachL needs/);
+});

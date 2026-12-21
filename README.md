@@ -52,6 +52,7 @@ There is **no image or video model** behind it. A scene is a JavaScript file in 
 - [What it makes](#what-it-makes)
   - [Cartoons, comics and idea cards](#cartoons-comics-and-idea-cards)
   - [Shadow theatre, pixel art and a puzzle](#shadow-theatre-pixel-art-and-a-puzzle)
+  - [Walk cycles, dialogue and shared props](#walk-cycles-dialogue-and-shared-props)
   - [Human rigs, whiteboard and stop motion](#human-rigs-whiteboard-and-stop-motion)
   - [3D explainers](#3d-explainers)
   - [Product stories](#product-stories)
@@ -213,6 +214,36 @@ Each row of the robot is a string of color codes. Edit the sprite like graph pap
 Give the viewer a few seconds to solve the puzzle. The moving match has a wooden shaft, a highlight and a painted tip. All three follow the same pivot from the question to the answer.
 
 Run `sh assets/build.sh shorts` to rebuild these three previews and their MP4s.
+
+### Walk cycles, dialogue and shared props
+
+These six scenes use the same `build(T, kit)` entry point. Each title opens the code behind the animation.
+
+| [Leaf by leaf · storybook walk](skills/motion-craft/examples/park-walk.mjs) | [Night run · sports cartoon](skills/motion-craft/examples/night-run.mjs) |
+| --- | --- |
+| ![A walker in a mustard coat and red scarf crosses an autumn park](assets/park-walk.gif) | ![A runner accelerates past a moonlit skyline, lifting both feet between strides](assets/night-run.gif) |
+| The paths, trees and leaves move at different speeds. The planted foot moves with the path. | A shorter ground contact leaves time for both shoes to lift. Speed up the same track that moves the road. |
+| **[Moon radio · Turkish dialogue](skills/motion-craft/examples/radio-pair.mjs)** | **[Pass it on · handoff](skills/motion-craft/examples/relay-star.mjs)** |
+| ![Two radio hosts take turns speaking and look up at the moon as Turkish subtitles appear](assets/radio-pair.gif) | ![Two characters meet at the centre, pass a gold star and raise their free hands](assets/relay-star.gif) |
+| One transcript drives the subtitles, each speaker’s turn and a listener’s glance. The mouth rounds or widens with the written vowels. | Both palms follow the star at the exchange. Move the contact point to change where their hands meet. |
+| **[Snow line · 3D diorama](skills/motion-craft/examples/alpine-tram.mjs)** | **[Four hops · 3D toy](skills/motion-craft/examples/pocket-bot.mjs)** |
+| ![A red cable car crosses a lake between snowy mountains as the model turns](assets/alpine-tram.gif) | ![A toy robot with a spinning propeller hops across five coloured keys](assets/pocket-bot.gif) |
+| One pair of offset tracks keeps the cabin, hanger and windows together on a sloping cable. | The feet land first. The body compresses and springs back while the propeller keeps turning. |
+
+For a side view, set `gait` on the [human rig](skills/motion-craft/references/scene-reference.md#walking-running-and-reaching). One `stride` cycle is two steps. This character walks across a fixed floor in three seconds.
+
+```js
+const size = 400, cycles = 3;
+const walker = {
+  type: "mascot", kind: "human", gait: "walk", size, y: 620,
+  x: [[0, 220], [0, 220 + cycles * size * 0.64, 3, "linear"]],
+  rig: { stride: [[0, 0], [0, cycles, 3, "linear"]] },
+};
+```
+
+For a run, change `"walk"` to `"run"` and use `1.12` in place of `0.64`. For a front view, omit `gait` and try `reachR: [640, 268]` to aim a palm at a prop within arm’s reach.
+
+Run `sh assets/build.sh cast` to regenerate these six GIFs and their silent MP4s. Moon radio uses estimated word times until you supply a recording and timing data.
 
 ### Human rigs, whiteboard and stop motion
 
@@ -590,7 +621,7 @@ Everything the agent can reach for. `node scripts/motion.mjs --list` prints the 
 | **Call-outs** | `pin` (pointer locked to a point in a photo), `focus` (lift a region as a card), `spotlight`, `glass` label, `lower` third, `chip` (also a feature chip that flies in) |
 | **Story** | `storybook` (a picture per sentence), `cutout` (an object that drops, shakes, bounces and pulls things to itself), `mascot` (a code-drawn `sprout`, `ghost`, `cube`, `pilot`, `cat` or `human`, or your own pictures, with poses, blinking, a mouth that follows the voice and a typing speech bubble), `compare` (before and after with a sliding divider), `timeline` (steps that arrive with the narration), `cta` (app icon, name and a pulsing button, or a comment typed and sent) |
 | **3D explainers** | `model` for objects built from simple shapes with movable parts and optional stop motion, and `spacetime` for a curved grid, orbits and trails |
-| **Cartoons** | `mascot.rig` (head, shoulders, elbows and stride on all three rigs, plus wrists, lean and crouch on the human), `panel` (plain, halftone, speed lines or impact lines) |
+| **Cartoons** | `mascot.rig` (head, shoulders, elbows and stride on all three rigs, plus wrists, gaze, lean and crouch on the human), `gait` (side-view walk and run), `reachL` and `reachR` (palm targets), `panel` (plain, halftone, speed lines or impact lines) |
 | **Explainers** | `flow` (boxes, arrows that draw themselves, travelling packets), `code` (syntax colors, typing, versions that morph token by token), `terminal` (commands, spinners, output), both with `marks` (a colored band behind one phrase), `explode` (a screenshot lifted into labelled layers), `stream` (files, emails or coins that move between places, with counts that match), `gates` (a crowd tested gate by gate), `xray` (the inside behind the outside) |
 | **Text** | `text`, `kinetic` (word, letter or line; fits a box; follows the voice), `swap` (a word that morphs, rolls or fades into the next), `caption` (six word-level looks), `write` (handwriting with a pen), `counter` |
 | **Mathematics** | `formula` (LaTeX, step-by-step derivations), `plane` with tangents, areas and riding points, `numberline` with jumps, `point`, `segment`, `angle`, `vector`, `table` |
@@ -769,7 +800,7 @@ skills/motion-craft/
   scripts/
     motion.mjs             the CLI
     sync.mjs               copy the engine into another project and check the copy
-    engine/                runtime.js, toons.js, elements.js, explain.js, space.js, model.js, stage.js and fx.js (drawing, in the browser), core.mjs (capture and encode),
+    engine/                runtime.js, human.js, toons.js, elements.js, explain.js, space.js, model.js, stage.js and fx.js (drawing, in the browser), core.mjs (capture and encode),
                            timing.mjs, audio.mjs, themes.mjs, preview.js
     test/                  unit tests and visual regression
   examples/                editable scenes with their images and a music loop

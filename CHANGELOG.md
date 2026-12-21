@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added side-view walking and running to the human rig, animated gaze, vowel-based mouth shapes and hand targets for sharing props.
+- Added six editable scenes and a README gallery. Run `sh assets/build.sh cast` for the walk, sprint, radio dialogue, handoff, cable car and hopping robot.
 - Added a `human` mascot with studio and street outfits. Animate the torso, wrists and crouch alongside the existing joints and speech cues.
 - Added `offset` tracks for individual 3D parts and a `holdFps` setting for stop motion on a single model.
 - Added six editable scenes with animated README previews. Rebuild both human cartoons, the underwater cartoon, the whiteboard lesson, the clay flower and the 3D camera with `sh assets/build.sh studio`.
