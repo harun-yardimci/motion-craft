@@ -23,6 +23,10 @@
     return cur;
   }
   const MK = window.MK = { W, H, NS, ease, val };
+  // Rig angles and model offsets accept constants or numeric keys, never text steps.
+  MK.isNumericTrack = (v) => Number.isFinite(v) || (isKeys(v) && v.every((k) =>
+    Array.isArray(k) && Number.isFinite(k[0]) && Number.isFinite(k[1]) &&
+    (k[2] == null || (Number.isFinite(k[2]) && k[2] >= 0))));
   // Number format follows the narration language: [thousands separator, decimal mark]. English and East Asian
   // languages write 1,234.5; Turkish and most of continental Europe write 1.234,5.
   const NUM = MK.num = /^(en|ja|zh|ko|he|hi|th)\b/i.test(window.MK_LANG ?? "tr") ? [",", "."] : [".", ","];

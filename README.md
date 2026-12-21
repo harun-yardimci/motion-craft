@@ -52,6 +52,7 @@ There is **no image or video model** behind it. A scene is a JavaScript file in 
 - [What it makes](#what-it-makes)
   - [Cartoons, comics and idea cards](#cartoons-comics-and-idea-cards)
   - [Shadow theatre, pixel art and a puzzle](#shadow-theatre-pixel-art-and-a-puzzle)
+  - [Human rigs, whiteboard and stop motion](#human-rigs-whiteboard-and-stop-motion)
   - [3D explainers](#3d-explainers)
   - [Product stories](#product-stories)
 - [The toolbox](#the-toolbox): every element, motion, transition, look, theme and sound
@@ -212,6 +213,36 @@ Each row of the robot is a string of color codes. Edit the sprite like graph pap
 Give the viewer a few seconds to solve the puzzle. The moving match has a wooden shaft, a highlight and a painted tip. All three follow the same pivot from the question to the answer.
 
 Run `sh assets/build.sh shorts` to rebuild these three previews and their MP4s.
+
+### Human rigs, whiteboard and stop motion
+
+All six scenes use the same `build(T, kit)` function. The characters, props and sets are drawn in code. Click a title to open its editable scene.
+
+| [Call and response · studio cartoon](skills/motion-craft/examples/studio-duet.mjs) | [Kick push · sports cartoon](skills/motion-craft/examples/street-ollie.mjs) |
+| --- | --- |
+| ![Two hosts alternate gestures across a spinning record and finish with their hands up](assets/studio-duet.gif) | ![A skater in a blue hoodie crouches, jumps a rail and lands on the board](assets/street-ollie.gif) |
+| Give each speaker a `talk` range and cue the hand gestures from the transcript. | The body and board share one jump arc. The knees bend on takeoff and landing while both shoes stay on the deck. |
+| **[Eight arms · underwater cartoon](skills/motion-craft/examples/reef-eight.mjs)** | **[Cross the gap · whiteboard](skills/motion-craft/examples/whiteboard-bridge.mjs)** |
+| ![An octopus waves eight curling arms among bubbles and coral](assets/reef-eight.gif) | ![A marker draws two cliffs and a bridge, then a ball crosses one plank at a time](assets/whiteboard-bridge.gif) |
+| Shift the timing of each curved path a little to send a wave through all eight arms. | Each spoken sentence gets a drawing pass. Change the sentence timing and the marker follows. |
+| **[Hello, spring! · clay stop motion](skills/motion-craft/examples/clay-bloom.mjs)** | **[Inside the lens · 3D assembly](skills/motion-craft/examples/lens-assembly.mjs)** |
+| ![A clay flower grows from a pot and gains a smile one piece at a time](assets/clay-bloom.gif) | ![A pocket camera turns as the lens separates into rings and slides back together](assets/lens-assembly.gif) |
+| `holdFps: 8` holds each model pose for three frames in a 24 fps video. The title keeps its own timing. | Keyframe each part’s `offset` along the lens axis. The rings stay aligned as the camera turns. |
+
+Use the same [human rig](skills/motion-craft/references/scene-reference.md#cartoon-rigs-and-comic-panels) for a presenter and a skater. Change `outfit` from `"studio"` to `"street"` and animate the joints you need.
+
+```js
+const skater = {
+  type: "mascot", kind: "human", outfit: "street", x: 660, y: 562, size: 382,
+  rig: {
+    crouch: [[0, 0], [0.55, 1, 0.45], [1, 0, 0.18]],
+    lean: [[0, 8], [0.55, 22, 0.45], [1, -7, 0.28]],
+    wristL: 28,
+  },
+};
+```
+
+Run `sh assets/build.sh studio` from the repository root to rebuild the six GIFs in `assets/` and the silent MP4s in `out/templates/`. The two narrated scenes use estimated word times until you add a voice track.
 
 ### 3D explainers
 
@@ -557,9 +588,9 @@ Everything the agent can reach for. `node scripts/motion.mjs --list` prints the 
 | **Video clips** | `video`: a screen recording or any clip playing in a box, a browser or a phone frame, started on its sentence, with or without its own sound |
 | **Screenshots** | `screen`: a camera that zooms into regions, moves between them and scrolls over an app or web page (or any large picture: a painting, a map), in a browser or phone frame or none, with region highlight and an angled view |
 | **Call-outs** | `pin` (pointer locked to a point in a photo), `focus` (lift a region as a card), `spotlight`, `glass` label, `lower` third, `chip` (also a feature chip that flies in) |
-| **Story** | `storybook` (a picture per sentence), `cutout` (an object that drops, shakes, bounces and pulls things to itself), `mascot` (a code-drawn `sprout`, `ghost`, `cube`, `pilot` or `cat`, or your own pictures, with poses, blinking, a mouth that follows the voice and a typing speech bubble), `compare` (before and after with a sliding divider), `timeline` (steps that arrive with the narration), `cta` (app icon, name and a pulsing button, or a comment typed and sent) |
-| **3D explainers** | `model` for objects built from simple shapes and `spacetime` for a curved grid, orbits and trails |
-| **Cartoons** | `mascot.rig` (head, shoulders, elbows and stride on the pilot and cat), `panel` (plain, halftone, speed lines or impact lines) |
+| **Story** | `storybook` (a picture per sentence), `cutout` (an object that drops, shakes, bounces and pulls things to itself), `mascot` (a code-drawn `sprout`, `ghost`, `cube`, `pilot`, `cat` or `human`, or your own pictures, with poses, blinking, a mouth that follows the voice and a typing speech bubble), `compare` (before and after with a sliding divider), `timeline` (steps that arrive with the narration), `cta` (app icon, name and a pulsing button, or a comment typed and sent) |
+| **3D explainers** | `model` for objects built from simple shapes with movable parts and optional stop motion, and `spacetime` for a curved grid, orbits and trails |
+| **Cartoons** | `mascot.rig` (head, shoulders, elbows and stride on all three rigs, plus wrists, lean and crouch on the human), `panel` (plain, halftone, speed lines or impact lines) |
 | **Explainers** | `flow` (boxes, arrows that draw themselves, travelling packets), `code` (syntax colors, typing, versions that morph token by token), `terminal` (commands, spinners, output), both with `marks` (a colored band behind one phrase), `explode` (a screenshot lifted into labelled layers), `stream` (files, emails or coins that move between places, with counts that match), `gates` (a crowd tested gate by gate), `xray` (the inside behind the outside) |
 | **Text** | `text`, `kinetic` (word, letter or line; fits a box; follows the voice), `swap` (a word that morphs, rolls or fades into the next), `caption` (six word-level looks), `write` (handwriting with a pen), `counter` |
 | **Mathematics** | `formula` (LaTeX, step-by-step derivations), `plane` with tangents, areas and riding points, `numberline` with jumps, `point`, `segment`, `angle`, `vector`, `table` |
@@ -616,7 +647,7 @@ The rules it holds itself to: no hand-typed times; real objects are photographs,
 - **Generate images or footage.** It composes what you give it: photos, screenshots, a recording. It can speak the narration with a text-to-speech voice, but it does not make up pictures.
 - **Edit existing video.** It can play a clip inside a scene, but it is not an editor: no cutting, grading or captioning of footage.
 - **Invent sources.** No made-up maps, documents or inscriptions, and no images without a license it can state.
-- **Automatically rig an uploaded drawing.** The pilot and cat have built-in joints. For your own character, supply a cut-out image for each pose.
+- **Automatically rig an uploaded drawing.** The human, pilot and cat have built-in joints. For your own character, supply a cut-out image for each pose.
 - **Claim it watched the result.** Lint and frames are checked by the agent; a person still watches the final video once with sound, and the agent says when that has not happened.
 
 Known limits of the engine: the body font is the system font, so text widths differ slightly between macOS, Linux and Windows unless a scene uses the bundled fonts (`kit.font`); photos that spin or bend can differ by a few pixel values between runs; photo-heavy videos get large, and the size cap re-encodes once rather than hitting an exact target.

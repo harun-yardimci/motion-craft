@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added a `human` mascot with studio and street outfits. Animate the torso, wrists and crouch alongside the existing joints and speech cues.
+- Added `offset` tracks for individual 3D parts and a `holdFps` setting for stop motion on a single model.
+- Added six editable scenes with animated README previews. Rebuild both human cartoons, the underwater cartoon, the whiteboard lesson, the clay flower and the 3D camera with `sh assets/build.sh studio`.
 - Added two original SVG characters, `pilot` and `cat`. Both use the existing mascot poses and speech timing. Use `rig` for head, shoulder, elbow and stride keyframes.
 - Added `panel` backgrounds and `mascot.panel` crops with halftone, speed and impact effects.
 - Added eight editable scenes with README previews. Use `sh assets/build.sh templates` for cartoons and idea cards, `sh assets/build.sh shorts` for the silhouette, pixel art and matchstick puzzle, and `sh assets/build.sh stories` for the 3D and product story galleries.

@@ -31,10 +31,18 @@ shorts() {
     gif "$VIDEOS/$s.mp4" "$A/$s.gif" 560 "" 12 96
   done
 }
+studio() {
+  for s in studio-duet street-ollie whiteboard-bridge lens-assembly clay-bloom reef-eight; do
+    render "$s"
+    fps=12
+    if [ "$s" = clay-bloom ]; then fps=8; fi
+    gif "$VIDEOS/$s.mp4" "$A/$s.gif" 520 "" "$fps" 128
+  done
+}
 case "${1:-}" in
-  stories|templates|shorts) "$1"; exit 0 ;;
-  "") stories; templates; shorts ;;
-  *) echo "Usage: sh assets/build.sh [stories|templates|shorts]" >&2; exit 2 ;;
+  stories|templates|shorts|studio) "$1"; exit 0 ;;
+  "") stories; templates; shorts; studio ;;
+  *) echo "Usage: sh assets/build.sh [stories|templates|shorts|studio]" >&2; exit 2 ;;
 esac
 
 # Animated: the intro (hero), a vertical short, an app walkthrough.

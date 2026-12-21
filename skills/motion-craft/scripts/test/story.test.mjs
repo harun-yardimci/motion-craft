@@ -374,3 +374,28 @@ test("toon rigs: joint overrides, hard pose cuts and deterministic panels", { ti
   await assert.rejects(sig([{ ...base, rig: { neck: 42 } }], [1]), /unknown joint/);
   await assert.rejects(sig([{ ...base, talk: [[1, 2], [3]] }], [1]), /talk is true/);
 });
+
+test("human rig: planted crouch, wrist keys and outfit selection", { timeout: 120000 }, async (t) => {
+  const actor = { type: "mascot", kind: "human", blink: false, breathe: false, fade: 0 };
+  const first = await sig([actor], [2]); if (!first) return t.skip("Chrome not available");
+  const motion = await sig([{ ...actor, rig: { crouch: [[0, 0], [2, 1, 0.4]], wristR: [[0, 0], [2.6, 65, 0.3]] } }], [2, 2.5, 3]);
+  assert.equal(first[2], motion[2]);
+  assert.notEqual(motion[2], motion[2.5]);
+  assert.notEqual(motion[2.5], motion[3]);
+  assert.notEqual(first[2], (await sig([{ ...actor, outfit: "street" }], [2]))[2]);
+  await assert.rejects(sig([{ ...actor, outfit: "missing" }], [2]), /human outfit/);
+  await assert.rejects(sig([{ ...actor, kind: "pilot", rig: { crouch: 1 } }], [2]), /unknown joint/);
+});
+
+test("model: offset keys move a part, held frames share a pose, seeking is repeatable", { timeout: 120000 }, async (t) => {
+  const part = { shape: "box", offset: [0, [[0, 0], [1, 1, 1, "linear"]], 0] };
+  const model = { type: "model", fade: 0, show: [1, 4], holdFps: 5, parts: [part] };
+  const times = [1.02, 1.19, 1.2, 1.6];
+  const held = await sig([model], times); if (!held) return t.skip("Chrome not available");
+  assert.equal(held[1.02], held[1.19]);
+  assert.notEqual(held[1.19], held[1.2]);
+  assert.deepEqual(await sig([model], [...times].reverse()), held);
+  await assert.rejects(sig([{ ...model, parts: [{ offset: [0, [[0, "left"]], 0] }] }], [1]), /offset needs/);
+  await assert.rejects(sig([{ ...model, holdFps: 0 }], [1]), /holdFps/);
+  await assert.rejects(sig([{ ...model, parts: [{ offset: [1, 2] }] }], [1]), /offset needs/);
+});

@@ -3,7 +3,7 @@
 // No library: a small renderer with a warm key light, a sky/ground fill, a highlight and a rim, smooth normals on turned shapes.
 // Loaded after space.js and before stage.js; a scene that does not use it draws exactly as before.
 (() => {
-  const MK = window.MK, { el, val, C, W, H, draw } = MK, { id, clamp, isKeys, K } = MK.story;
+  const MK = window.MK, { el, val, C, W, H, draw } = MK, { id, clamp, K } = MK.story;
   const SHAPES = ["box", "sphere", "disc", "cylinder", "cone", "bullet", "lathe", "extrude"];
   const rad = (d) => (d * Math.PI) / 180;
 
@@ -100,7 +100,7 @@ void main(){ vec3 n = normalize(vn); float d = clamp((dot(n, key) + 0.25) / 1.25
       const { mesh, L = [1, 0, 0, 0, 1, 0, 0, 0, 1] } = shape(p), sc = typeof p.scale === "number" ? [p.scale, p.scale, p.scale] : p.scale ?? [1, 1, 1];
       const base = mul(euler(p.rot ?? []), mul([sc[0], 0, 0, 0, sc[1], 0, 0, 0, sc[2]], L)), at = p.at ?? [0, 0, 0];
       for (let k = 0; k < mesh.pos.length; k += 3) { const v = ap(base, [mesh.pos[k], mesh.pos[k + 1], mesh.pos[k + 2]]); reach = Math.max(reach, Math.hypot(v[0] + at[0], v[1] + at[1], v[2] + at[2])); }
-      return { mesh, base, at, col: hex(p.color ?? C.accent ?? C.teal), spec: p.shine ?? 0.35, spin: p.spin, opacity: p.opacity };
+      return { mesh, base, at, offset: p.offset, col: hex(p.color ?? C.accent ?? C.teal), spec: p.shine ?? 0.35, spin: p.spin, opacity: p.opacity };
     });
     return { parts, reach };
   }
@@ -109,8 +109,11 @@ void main(){ vec3 n = normalize(vn); float d = clamp((dot(n, key) + 0.25) / 1.25
   // x, y (centre on the canvas), size (pixels per unit), yaw, pitch, roll (degrees, keyframes), spin (degrees a second added to yaw), bob (pixels, keyframes),
   // fade (0–1: mix into fadeColor), fadeColor, light: [x, y, z], shadow: true | { y, w, opacity } }. One part can also be given at the top level.
   draw.model = (o, t, g) => {
+    // Quantize the model clock only. Surrounding captions and cues keep their original timing.
+    const t0 = o.show?.[0] ?? 0;
+    if (o.holdFps) t = t0 + Math.floor(Math.max(0, t - t0) * o.holdFps + 1e-9) / o.holdFps;
     const P = (o.__model ??= plan(o)), { gl, cv, U, aP, aN, buf } = renderer();
-    const size = val(o.size ?? 200 * K, t), x = val(o.x ?? W / 2, t), t0 = o.show?.[0] ?? 0, bob = val(o.bob ?? 0, t) * Math.sin((t - t0) * 2.1);
+    const size = val(o.size ?? 200 * K, t), x = val(o.x ?? W / 2, t), bob = val(o.bob ?? 0, t) * Math.sin((t - t0) * 2.1);
     const y = val(o.y ?? H / 2, t) + bob, yaw = val(o.yaw ?? 0, t) + (o.spin ?? 0) * (t - t0), pitch = val(o.pitch ?? 12, t), roll = val(o.roll ?? 0, t);
     const fade = clamp(val(o.fade ?? 0, t)), fc = hex(o.fadeColor ?? window.MK_BG ?? C.bg), key = o.light ?? [-0.45, 0.75, 0.6], kl = Math.hypot(...key);
     // Soft contact shadow on the ground under the object.
@@ -119,7 +122,12 @@ void main(){ vec3 n = normalize(vn); float d = clamp((dot(n, key) + 0.25) / 1.25
       const gr = el("radialGradient", { id: gid }, el("defs", {}, g)); el("stop", { offset: 0, "stop-color": "#281E32", "stop-opacity": s.opacity ?? 0.2 }, gr); el("stop", { offset: 1, "stop-color": "#281E32", "stop-opacity": 0 }, gr);
       el("ellipse", { cx: x, cy: gy, rx: sw, ry: sw * 0.14, fill: `url(#${gid})` }, g);
     }
-    const half = Math.min(1600, Math.ceil(P.reach * size * 1.04 + 4)), side = half * 2;
+    // Offsets are in model space, before the camera turn. Pad for the current displacement
+    // including any easing overshoot. Keep the contact shadow anchored to the assembled object.
+    const offsets = P.parts.map((p) => p.offset?.map((v) => val(v, t)));
+    let pad = 0;
+    for (const delta of offsets) if (delta) pad = Math.max(pad, Math.hypot(...delta));
+    const half = Math.min(1600, Math.ceil((P.reach + pad) * size * 1.04 + 4)), side = half * 2;
     if (cv.width !== side || cv.height !== side) { cv.width = side; cv.height = side; }
     gl.viewport(0, 0, side, side); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniform2f(U.V, side, side); gl.uniform3f(U.key, key[0] / kl, key[1] / kl, key[2] / kl); gl.uniform3fv(U.fogc, fc); gl.uniform1f(U.fog, fade);
@@ -127,11 +135,11 @@ void main(){ vec3 n = normalize(vn); float d = clamp((dot(n, key) + 0.25) / 1.25
     // Transparent parts last, without writing depth, so glass shows what is behind it.
     const order = P.parts.map((p, i) => ({ p, i, a: p.opacity === undefined ? 1 : val(p.opacity, t) })).sort((a, b) => (a.a < 1) - (b.a < 1) || a.i - b.i);
     const spins = [];
-    for (const { p, a } of order) {
+    for (const { p, i, a } of order) {
       if (a <= 0) continue;
       let local = p.base;
       if (p.spin) { const deg = (p.spin.speed ?? 90) * Math.max(0, t - (p.spin.at ?? t0)), axis = p.spin.axis ?? "y"; spins.push((deg % 360).toFixed(1)); local = mul((axis === "x" ? rx : axis === "z" ? rz : ry)(rad(deg)), p.base); }
-      const M = mul(Rm, local), N = mul(Rm, invT(local)), off = ap(Rm, p.at);
+      const M = mul(Rm, local), N = mul(Rm, invT(local)), off = ap(Rm, offsets[i] ? p.at.map((v, k) => v + offsets[i][k]) : p.at);
       gl.uniformMatrix3fv(U.M, false, tr(M)); gl.uniformMatrix3fv(U.N, false, tr(N));
       gl.uniform3f(U.Cc, half + off[0] * size, half - off[1] * size, off[2] * size); gl.uniform1f(U.S, size);
       gl.uniform3fv(U.col, p.col); gl.uniform1f(U.spec, p.spec); gl.uniform1f(U.alpha, a); gl.depthMask(a >= 1);
@@ -141,15 +149,19 @@ void main(){ vec3 n = normalize(vn); float d = clamp((dot(n, key) + 0.25) / 1.25
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.i); gl.drawElements(gl.TRIANGLES, p.mesh.idx.length, gl.UNSIGNED_SHORT, 0);
     }
     // The pose is written next to the picture, so the SVG digest (which strips picture data) still follows every motion.
+    const shifts = offsets.map((d, i) => d ? " " + i + ":" + d.map((v) => v.toFixed(4)).join(",") : "").join("");
     const pose = `${yaw.toFixed(1)} ${pitch.toFixed(1)} ${roll.toFixed(1)} ${fade.toFixed(2)}${spins.length ? " " + spins.join(" ") : ""}`;
-    el("image", { href: cv.toDataURL("image/png"), x: (x - half).toFixed(2), y: (y - half).toFixed(2), width: side, height: side, "data-pose": pose }, g);
+    el("image", { href: cv.toDataURL("image/png"), x: (x - half).toFixed(2), y: (y - half).toFixed(2), width: side, height: side, "data-pose": pose + shifts }, g);
   };
 
   // ── Scene check ───────────────────────────────────────────────────────────────────────────
   for (const o of window.MK_SCENE) if (o.type === "model") {
+    if (o.holdFps !== undefined && !(Number.isFinite(o.holdFps) && o.holdFps > 0)) throw new Error("model: holdFps must be positive");
     const list = o.parts ?? [o];
     if (!Array.isArray(list) || !list.length) throw new Error("model: parts is a list of shapes");
     for (const [i, p] of list.entries()) {
+      if (p.offset !== undefined && !(Array.isArray(p.offset) && p.offset.length === 3 && p.offset.every(MK.isNumericTrack)))
+        throw new Error(`model: part ${i + 1}: offset needs three numbers or numeric keyframe lists`);
       if (p.shape !== undefined && !SHAPES.includes(p.shape)) throw new Error(`model: part ${i + 1}: unknown shape "${p.shape}" (${SHAPES.join(", ")})`);
       if (p.shape === "lathe" && !(Array.isArray(p.profile) && p.profile.length >= 2)) throw new Error(`model: part ${i + 1}: lathe needs a profile [[x, r], …]`);
       if (p.shape === "extrude" && !(Array.isArray(p.points) && p.points.length >= 3)) throw new Error(`model: part ${i + 1}: extrude needs points [[x, y], …]`);

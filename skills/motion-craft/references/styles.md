@@ -76,7 +76,7 @@ A code-drawn mascot tells the story, usually vertical, for kids, onboarding or a
 - **Carry it with:** `mascot` (`pose` per sentence, `talk: true` so the mouth follows the voice, `say` with `bubble: { sync: true }` so the bubble types what is spoken), plain shapes for a backdrop (`rect` with a gradient, `path` hills, clouds), `chip` for one number, `burst` and `particles` for the payoff.
 - **Theme:** `pastel` or `calm`.
 - **Pattern:** one pose per sentence; the bubble holds the sentence being spoken; at most one badge or number beside the character at a time.
-- **Limits.** The mouth opens by syllable. The pilot and cat can step in place or cross the stage. Side views, grasping objects and phoneme-specific lip shapes need custom drawings.
+- **Limits.** The mouth opens by syllable. The human, pilot and cat can step in place or cross the stage. Side views, grasping objects and phoneme-specific lip shapes need custom drawings.
 - **Your own character:** `mascot` with `poses` takes one cut-out picture per pose instead of the drawn kinds.
 - Examples: `examples/mascot.mjs`, `examples/owl-magnet.mjs`.
 
@@ -107,6 +107,9 @@ Start with a [mascot and its rig](scene-reference.md#cartoon-rigs-and-comic-pane
 
 | Story | Motion | Example |
 | --- | --- | --- |
+| Two human presenters | Use `outfit: "studio"` and give each host a color. Cue the shoulders, head and wrists as each voice enters. | [Call and response](../examples/studio-duet.mjs) |
+| Sports cartoon | Use `outfit: "street"`. Share a jump arc across the character and board, bend the knees before takeoff and absorb the landing. | [Kick push](../examples/street-ollie.mjs) |
+| Underwater cartoon | Phase the movement along the arms by varying the control points of matching SVG curves. Keep the face on the same motion path. | [Eight arms](../examples/reef-eight.mjs) |
 | An anime character notices something | Move the near skyline faster than the distant one. Let the eyes follow a light, then lift the head and hand. | [Anime signal](../examples/anime-signal.mjs) |
 | A silent retro title | Use the same beat for step length, opposing arm swings and the arrival of letters. Hold the final pose clear of the title. | [Retro strut](../examples/retro-strut.mjs) |
 | A manga joke | Keep the setup visible. Change the clock, then replace the establishing shot with a cropped reaction. Save impact lines for the punchline. | [Manga page](../examples/manga-page.mjs) |
@@ -128,10 +131,17 @@ Edit [idea-deck.mjs](../examples/idea-deck.mjs). Each `voice` is one unique sent
 | A pixel art progress story | [Pixel garden](../examples/pixel-garden.mjs) | Paint the original sprite with one character per pixel. Align each jump, bloom and score change to the same checkpoint. |
 | A pause-and-solve puzzle | [One match](../examples/match-puzzle.mjs) | Leave enough time to guess. Move a single physical piece and hold the result long enough to check the arithmetic. |
 
+## 15. Whiteboard, stop motion and 3D assembly
+
+- **Whiteboard.** In [Cross the gap](../examples/whiteboard-bridge.mjs), each sentence has its own drawing pass. Use `write` for the question, then draw one continuous `path` per stroke with `pen: "marker"`. Divide the time between two `T(…)` cues among the strokes. Check that a single pen is visible and the final drawing reads without narration.
+- **Clay stop motion.** In [Hello, spring!](../examples/clay-bloom.mjs) the model advances at `holdFps: 8`. Add pieces with instantaneous opacity changes, then use a short `offset` move to settle them into place. Export at 24 fps for three frames per pose.
+- **3D assembly.** In [Inside the lens](../examples/lens-assembly.mjs), all parts share one `model` and rotate together. Separate them along a common axis with individual `offset` tracks. Frame the widest spread and check that each part returns to its seat.
+
 ## Choosing
+- A whiteboard lesson, clay animation or 3D assembly → 15.
 - A silhouette fable, pixel animation or visual puzzle → 14.
 - A sequence of short lessons or insights → 13.
-- An original anime scene, retro cartoon, manga page or dialogue → 12.
+- An original anime scene, human rig, underwater cartoon, manga page or dialogue → 12.
 - Has real photos and a voice → 1 (or 2 if vertical).
 - For social feeds, under a minute → 2.
 - A friendly character should tell it, no photos needed → 9.
@@ -141,5 +151,3 @@ Edit [idea-deck.mjs](../examples/idea-deck.mjs). Each `voice` is one unique sent
 - A formula, a graph or a figure is the subject → 6.
 - Screenshots of an app or product → 7.
 - "From A to B" → 8.
-
-For claymation or a full whiteboard animation, use `animation-styles` if installed.

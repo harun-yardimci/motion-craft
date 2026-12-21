@@ -47,6 +47,12 @@ const CASES = [
   ["shadow-wing", [1.5, 2.8, 4.62, 6.7], { style: 2, compat: 1.3, draft: true }],
   ["pixel-garden", [1.5, 2.08, 4.62, 7.8], { style: 2, compat: 1.3 }],
   ["match-puzzle", [1.5, 4.34, 4.62, 6.7], { style: 2, compat: 1.3 }],
+  ["studio-duet", [0.85, 2.4, 3.6, 5.6], { style: 2, compat: 1.3, draft: true }],
+  ["street-ollie", [0.85, 1.44, 1.93, 4.12], { style: 2, compat: 1.3 }],
+  ["reef-eight", [0, 0.65, 1.9, 3.3], { style: 2, compat: 1.3 }],
+  ["whiteboard-bridge", [2.6, 4.9, 7.4, 8.8], { style: 2, compat: 1.3, draft: true }],
+  ["clay-bloom", [0.85, 2.65, 3.55, 5.62], { style: 2, compat: 1.3 }],
+  ["lens-assembly", [0.85, 2.65, 3.55, 5.62], { style: 2, compat: 1.3 }],
 ];
 const saved = existsSync(golden) ? JSON.parse(readFileSync(golden, "utf8")) : {}, now = {};
 

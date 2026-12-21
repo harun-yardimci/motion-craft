@@ -158,7 +158,7 @@ Fonts: `kit.font.display` (the theme's headline face: a serif in most themes, a 
   bubble: { sync: true, size: 50, w: 900, y: 560 } }
 ```
 
-- `kind` picks the character: `sprout` (a bean-shaped buddy with a leaf on its head; `accent` is the leaf), `ghost` (a floating sheet with a rippling hem and short arms; it bobs above its shadow; pale by default) or `cube` (a little box with a lighter top, a darker side and an antenna whose ball sways; blue by default, `accent` is the ball). `color` is the body. See `examples/mascot-kinds.mjs` for these three and the rig section below for `pilot` and `cat`. Kinds live in a registry (`MK.mascots` in `scripts/engine/toons.js` and `elements.js`): a new kind only draws the pose parameters it is given, so every kind gets the same poses, talking, blinking and bubble.
+- `kind` picks the character: `sprout` (a bean-shaped buddy with a leaf on its head; `accent` is the leaf), `ghost` (a floating sheet with a rippling hem and short arms; it bobs above its shadow; pale by default) or `cube` (a little box with a lighter top, a darker side and an antenna whose ball sways; blue by default, `accent` is the ball). `color` is the body. See `examples/mascot-kinds.mjs` for these three and the rig section below for `pilot`, `cat` and `human`. Kinds live in a registry (`MK.mascots` in `scripts/engine/toons.js` and `elements.js`): a new kind only draws the pose parameters it is given, so every kind gets the same poses, talking, blinking and bubble.
 - **Your own character:** `poses: { curious: "img/a.png", explain: "img/b.png", … }` replaces the drawn kinds with one cut-out picture per pose (PNG, WebP or SVG with a transparent background). The names are yours; `pose` then uses them, and the first one is the default. Draw every pose at the same scale on the same canvas, feet at the bottom edge: the whole picture height is `size`. The figure hops on each change and breathes. It has no mouth, so `talk` does not follow the syllables: the figure sways slowly (a nod of about a degree, eased in and out) for as long as it talks, which is its whole `show` with `talk: true` or the ranges of `talk: [[t0, t1], …]`. `say`, `bubble` and `flip` work as below; `color`, `accent`, `blink`, `look` and `chatter` do nothing. Example: `examples/owl-magnet.mjs`.
 - `pose` is a name or keyframes `[[t, name], …]`; each change blends over `blend` seconds (default 0.42, set to 0 for an instant cut) with a squash and stretch. Poses: `idle`, `wave`, `curious`, `explain`, `surprised` (one hop), `celebrate` (bounces, happy eyes), `think` (hand at the chin), `sad`. Tie each pose to its sentence with `T(…)`.
 - `talk: true` moves the mouth while the narration speaks inside the element's `show`, syllable by syllable from the word times (estimated in a draft). `talk: [[t0, t1], …]` limits it to ranges; with no word times, or `chatter: true`, the mouth chatters inside them.
@@ -181,6 +181,8 @@ Fonts: `kit.font.display` (the theme's headline face: a serif in most themes, a 
 
 ### Cartoon rigs and comic panels
 
+Use `kind: "human"` with `outfit: "studio"` (default, sweater and glasses) or `"street"` (hoodie and cap). Set `color` for the top, `accent` for trim, and `pants`, `hair` and `skin` for the other colors. The feet sit at `y`. Use `ground: false` when the figure rides a moving platform and the shadow belongs on a separate layer. See [two hosts](../examples/studio-duet.mjs) and [the skater](../examples/street-ollie.mjs).
+
 Use `kind: "pilot"` for an anime host or `kind: "cat"` for a retro cartoon. The pilot takes `hair`, `skin` and `iris` colors in addition to `color` (jacket) and `accent` (scarf). For the cat, `color` sets the shorts and cheeks, `accent` the shoes and bow tie.
 
 ```js
@@ -199,7 +201,10 @@ The rig overrides only the named joints. Each value can be a number or numeric k
 | --- | --- |
 | `armL`, `armR` | Shoulder angle in degrees. 0 hangs down, 90 points out, 180 points up. |
 | `bendL`, `bendR` | Elbow angle relative to its upper arm. Positive angles continue the outward rotation. |
-| `head` | Clockwise tilt in degrees. |
+| `head` | Clockwise tilt in degrees relative to the torso. |
+| `lean` | Human only. Rotate the torso about the hips in degrees. |
+| `crouch` | Human only. From 0 (standing) to 1 (squat). The knees bend to keep the feet in place. |
+| `wristL`, `wristR` | Human only. Rotate each hand relative to its forearm in degrees, with the same sign convention as the elbow. |
 | `stride` | Cycle position. Animate from 0 to 1 linearly for two steps. Move `x` by 0.28 × `size` per cycle over the same interval for a walk to the right. See [retro-strut](../examples/retro-strut.mjs). |
 
 Use `type: "panel"` for a standalone rectangle or give any mascot a `panel` object to clip the character and bubble to its interior. The top left is `x, y` and the dimensions are `w, h` in canvas pixels. The default box fills the frame. Keep the mascot coordinates in canvas space. Changing its `size` and `y` inside a fixed panel creates a close-up. See [manga-page](../examples/manga-page.mjs).
@@ -220,7 +225,7 @@ Use `type: "panel"` for a standalone rectangle or give any mascot a `panel` obje
 | `storybook` | `pages: [{ src, at, focus, zoom, credit }], x, y, w, h, rx, zoom, drift, fade, shade: top/bottom/both/none, shadeOpacity, shadeColor, creditSize, creditY` one full picture per sentence, crossfading under a slow camera (below) |
 | `cutout` | `src, x, y, size, w, move: still/drop/shake/turn/bounce or [[t, move], …], tilt, flip, breathe, shadow, shadowW, spot: color or { color, r, opacity }, pull: { src, at, n, size, spread, to, step, dur, angle }, seed` a picture with a transparent background that acts (below) |
 | `spacetime` | `bodies: [{ id, pos: [x, y] / orbit: { r, phase, phaseAt: [t, deg], period, speed, dir, around } / throw: { from, speed, v, at, hit }, size, color, src, halo, glow, mass, width, drop, ignite, grow: [t0, t1], collect, ring, ringOpacity, trail, trailColor, at, until, fade, opacity, label, labelSide: above/below/out, labelAt, labelUntil, arrows: [{ kind: velocity/gravity, at, until, label, color, length }] }], masses: [{ x, y, follow, mass, width }], cloud: { at, n, radius, height, disk, collapse, spin, feed, form, colors, mass, until }, camera: [[t, { tilt, zoom, x, y, follow }, dur]], pace: [[t, rate, dur]], ripples: [{ at, x, y, size, dur, color, flash }], grid: { step, x, y, points, color, width, opacity, glow }, fade, center, depth, gm, kepler` the rubber-sheet picture of gravity in perspective: masses bend one grid, bodies orbit, fall or are thrown on it, a cloud can collapse into a disk and gather into planets (below) |
-| `model` | `parts: [{ shape: box/sphere/disc/cylinder/cone/bullet/lathe/extrude, w, h, d, r, depth, length, nose, tail, profile, points, segments, color, shine, at: [x, y, z], rot: [x, y, z], scale, spin: { axis, speed, at }, opacity }], x, y, size, yaw, pitch, roll, spin, bob, fade, fadeColor, light, shadow` a soft-lit 3D object built from simple shapes, drawn with WebGL (below) |
+| `model` | `parts: [{ shape: box/sphere/disc/cylinder/cone/bullet/lathe/extrude, w, h, d, r, depth, length, nose, tail, profile, points, segments, color, shine, at: [x, y, z], offset: [dx, dy, dz], rot: [x, y, z], scale, spin: { axis, speed, at }, opacity }], holdFps, x, y, size, yaw, pitch, roll, spin, bob, fade, fadeColor, light, shadow` a soft-lit 3D object built from simple shapes, drawn with WebGL (below) |
 | `code` | `code: "…" or [[t, "…"], …], lang: js/ts/py/sh/json/css/html/plain, x, y, w, h, size, lineHeight, title, chrome, lineNumbers, highlight, marks, typing, dur, light, font, fill, rx, shadow` a code window with syntax colors; each new version morphs from the one before (below) |
 | `terminal` | `lines: [{ cmd, at, cps, wait, out: ["…" or { text, color }], step, spin: "text" or { text, dur, done } }], marks, prompt, x, y, w, h, rows, size, lineHeight, title, chrome, light, cursor, font, fill, rx, shadow` a terminal session: commands typed at a prompt, spinners, output, scrolling (below) |
 | `race` | `series: [{ label, values, color }], keys, times, at, step, top, x, y, w, h, size, gap, prefix, suffix, decimals, swap, max, grid, period: { x, y, size, color, opacity } or false, rx` a bar chart race: values move through the periods and the bars re-sort (below) |
@@ -265,6 +270,17 @@ Use `type: "panel"` for a standalone rectangle or give any mascot a `panel` obje
 ```
 
 **3D model.** `model` draws one object in soft 3D: matte colors with a faint highlight, a warm key light from the top left, a cool fill, a rim, and a soft contact shadow (`shadow: true`). It is built from `parts`, each a simple shape in its own units: `box` (`w, h, d`), `sphere` (`r`), `disc` (a coin facing the camera: `r, depth`), `cylinder` and `cone` (upright: `r, h`), `bullet` (along x, nose to the left: `length, r, nose, tail`), `lathe` (any turned shape along x: `profile: [[x, r], …]`, r = 0 closes an end) or `extrude` (a flat outline `points: [[x, y], …]` made `depth` thick). A part sits at `at`, turned by `rot` (degrees) and sized by `scale`; `spin: { axis, speed, at }` turns it for ever from `at` (a fan, a propeller, a wheel); `opacity` below 1 makes it glass. One part can be written straight on the element (`{ type: "model", shape: "bullet", … }`). The whole object stands at `x, y` (its centre), `size` pixels per unit, and turns by `yaw`, `pitch` and `roll` (degrees, keyframes; `spin` adds degrees a second to the yaw, `bob` floats it). `fade` (0–1, keyframes) mixes it into `fadeColor` (default the background), to dim an object that is no longer the subject. The picture is drawn with the browser's WebGL, so the object layers, fades and moves along with everything else. A model is a drawing, not a photograph: use it for what no free photo shows well, or for a deliberate toy-like look, and say "illustrative models" on screen. Example: `examples/flight-shelf.mjs`.
+
+**Moving parts.** Give an individual part an `offset` in model units. Each axis accepts a number or numeric keyframes. The renderer adds it to `at` before turning the whole model. Positive Y goes up and positive Z points toward the viewer at zero rotation. This ring slides out, holds and returns as in [Inside the lens](../examples/lens-assembly.mjs).
+
+```js
+const ring = {
+  shape: "disc", r: 0.64, depth: 0.1, at: [0, -0.12, 0.97],
+  offset: [0, 0, [[0, 0], [1.1, 0.95, 1.34, "inOutSine"], [3.56, 0, 1.36]]],
+};
+```
+
+**Stop motion.** Set `holdFps` on the model to a positive rate. The model samples its position, angles, part offsets, spins and opacity on a clock that starts at `show[0]` (default 0). At 24 fps, choose 8 for three frames per pose, or 12 for two. Other elements and outer transforms keep the scene clock. Omit `holdFps` for continuous motion. See [Clay bloom](../examples/clay-bloom.mjs).
 
 ```js
 { type: "model", x: 540, y: [[0, 640], [T("One"), 800, 0.5, "outExpo"]], size: 250, pitch: 12, yaw: [[0, 20], [T.w("silver"), 200, 0.7, "inOutSine"]], bob: 6, shadow: true,

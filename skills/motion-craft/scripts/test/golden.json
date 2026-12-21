@@ -421,5 +421,41 @@
   "4.34": "1ab5926ba7124e38",
   "4.62": "150348d806608719",
   "6.7": "66df9d1d0d454f39"
+ },
+ "studio-duet · style 2 · compat 1.3": {
+  "0.85": "bd4859e8cd642738",
+  "2.4": "e0a9649e664466df",
+  "3.6": "1906dad4ac869edc",
+  "5.6": "e168fe89196880e3"
+ },
+ "street-ollie · style 2 · compat 1.3": {
+  "0.85": "8db3fe3671379a9e",
+  "1.44": "956ac0f4f2d03f49",
+  "1.93": "cf84e372712a5f2d",
+  "4.12": "0093ff1a14e47a0e"
+ },
+ "reef-eight · style 2 · compat 1.3": {
+  "0": "7e3be2e4aca80086",
+  "0.65": "47a55d826fb449a2",
+  "1.9": "86715b6c7ed571f3",
+  "3.3": "f721a05c3c62d6d8"
+ },
+ "whiteboard-bridge · style 2 · compat 1.3": {
+  "2.6": "e8ba15494e9df4a4",
+  "4.9": "0c363e4bc1a2d9d4",
+  "7.4": "b8f292c8a84dfb8c",
+  "8.8": "afc849894ed0ac34"
+ },
+ "clay-bloom · style 2 · compat 1.3": {
+  "0.85": "574f3a39640b9885",
+  "2.65": "941d7c90b044ad89",
+  "3.55": "ecf42af3e57cb1cd",
+  "5.62": "a28c48eb3b26a19d"
+ },
+ "lens-assembly · style 2 · compat 1.3": {
+  "0.85": "ecd76d8aac55e2df",
+  "2.65": "1ea0766fb30e8468",
+  "3.55": "116fe2a2f6937c45",
+  "5.62": "16d86c334098dfff"
  }
 }
