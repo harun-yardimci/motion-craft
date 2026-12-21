@@ -73,9 +73,12 @@
     head: [0, -1010], mouth: [0, -640],
     draw(g, P, o, t) {
       const keys = isKeys(o.pose) ? o.pose : [[o.show?.[0] ?? 0, o.pose ?? Object.keys(o.poses)[0]]]; let i = 0; while (i + 1 < keys.length && t >= keys[i + 1][0]) i++;
-      const q = t - keys[i][0], hop = i && q < 0.34 ? 90 * Math.sin((Math.PI * q) / 0.34) : 0, nod = P.talk * 2.2 * Math.sin(t * 6.3), air = clamp((P.hop + hop) / 260);
+      const [t0, t1] = o.show ?? [0, 1e9], ranges = !o.talk ? [] : o.talk === true ? [[t0, t1]] : o.talk;
+      // Picture mascots lack a separate mouth, so use a smooth speech-window envelope instead of 5 Hz syllable chatter.
+      let talking = 0; for (const [a, b] of ranges) talking = Math.max(talking, clamp((t - a) / 0.18) * clamp((b - t) / 0.18));
+      const q = t - keys[i][0], hop = i && q < 0.34 ? 90 * Math.sin((Math.PI * q) / 0.34) : 0, nod = talking * 1.25 * Math.sin(t * 2.2), air = clamp((P.hop + hop) / 260);
       el("ellipse", { cx: 0, cy: P.hop, rx: 250 * (1 - 0.35 * air), ry: 28 * (1 - 0.3 * air), fill: "#0B1020", opacity: (0.22 * (1 - 0.5 * air)).toFixed(3) }, g);
-      const body = el("g", { transform: `translate(0 ${(-hop).toFixed(2)}) rotate(${(0.35 * P.lean + nod).toFixed(2)} 0 -60) scale(${P.sx.toFixed(4)} ${(P.sy * (1 + 0.012 * P.talk)).toFixed(4)})` }, g);
+      const body = el("g", { transform: `translate(0 ${(-hop).toFixed(2)}) rotate(${(0.35 * P.lean + nod).toFixed(2)} 0 -60) scale(${P.sx.toFixed(4)} ${(P.sy * (1 + 0.005 * talking * Math.sin(t * 3.2))).toFixed(4)})` }, g);
       pic(o.poseImgs[keys[i][1]], -900, -1000, 1800, 1000, "xMidYMax meet", body, { "data-pose": keys[i][1] });
     },
   };

@@ -22,7 +22,7 @@
 | *"Solve 2x + 3 = 11 step by step."* | A typeset equation that turns into the next line as the voice explains each step, checked on a number line |
 | *"Give a tour of this landing page screenshot."* | A camera that zooms into the headline, moves to the next region, scrolls down and outlines what the voice is talking about |
 | *"A little character explains it, in a vertical reel."* | A code-drawn mascot that changes pose on each sentence, talks with the voice and types what it says in a speech bubble |
-| *"Use my own character. Here are its poses."* | Your pictures, one per pose: it hops from pose to pose, nods while the voice speaks and can have a speech bubble |
+| *"Use my own character. Here are its poses."* | Your pictures, one per pose: it hops from pose to pose, sways gently while it talks and can have a speech bubble |
 | *"One picture per sentence, like a storybook."* | Full-screen pictures that crossfade under a slow camera, the words on a soft shade, a credit on each |
 | *"Before and after, then a timeline, then a top 3."* | A divider that sweeps across to reveal the after; steps that arrive on their words; a countdown |
 | *"End the app promo on a download button."* | The app screen in a phone, feature chips flying in, then the icon, name and a pulsing button |
