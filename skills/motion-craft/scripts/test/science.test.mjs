@@ -1,0 +1,72 @@
+// SVG digests omit the underlying WebGL pixels. Check the lesson's model coordinates and data too.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { timingOf, kitOf } from "../engine/index.mjs";
+import * as pendulum from "../../examples/pendulum-energy.mjs";
+import * as methane from "../../examples/methane-shape.mjs";
+import * as dna from "../../examples/dna-share.mjs";
+import * as prism from "../../examples/prism-diagonal.mjs";
+
+function lesson(spec) {
+  const timing = timingOf(spec.narration);
+  const T = phrase => timing.cues.find(c => c.text.includes(phrase)).start;
+  T.end = timing.duration;
+  return spec.build(T, kitOf(null,[1280,720])).scene;
+}
+const close = (a,b) => assert.ok(Math.abs(a-b)<1e-8, `${a} != ${b}`);
+
+test("pendulum: every bar sample matches the bob height and conserves energy", () => {
+  const scene = lesson(pendulum);
+  const angle = scene.find(o => o.type === "model").bones[0].rot[2];
+  const [p,k] = scene.filter(o => o.type === "rect" && Array.isArray(o.w)).map(o => o.w);
+  const full = scene.find(o => o.type === "rect" && typeof o.w === "number").w;
+  const height = deg => 1-Math.cos(deg*Math.PI/180);
+  assert.ok(angle.some(([,deg]) => Math.abs(deg)<1e-8));
+  angle.forEach(([at,deg,dur],i) => {
+    for (const track of [p,k]) {
+      close(track[i][0],at);
+      close(track[i][2],dur);
+    }
+    close(p[i][1]/full,height(deg)/height(angle[0][1]));
+    close(p[i][1]+k[i][1],full);
+  });
+});
+
+test("methane: the four bond directions make six equal tetrahedral angles", () => {
+  const atoms = lesson(methane).find(o => o.type === "model").parts.filter(p => p.shape === "sphere");
+  assert.equal(atoms.length,5);
+  const [carbon,...hydrogens] = atoms;
+  const bonds = hydrogens.map(p => p.at.map((v,i) => v-carbon.at[i]));
+  for (const [i,u] of bonds.entries()) for (const v of bonds.slice(0,i)) {
+    close(Math.hypot(...u),Math.hypot(...v));
+    const dot = u.reduce((sum,x,j) => sum+x*v[j],0);
+    close(dot/(Math.hypot(...u)*Math.hypot(...v)),-1/3);
+  }
+});
+
+test("DNA: the two new shares replace exactly the remainder and the full strip totals 100%", () => {
+  const [whole,a,t,rest,g,c] = lesson(dna).filter(o => o.type === "rect");
+  const width = part => part.w.at(-1)[1];
+  close(width(a),0.30*whole.w);
+  close(width(t),width(a));
+  close(width(g),width(c));
+  close(width(g)+width(c),width(rest));
+  close(rest.show[1],g.show[0]);
+  close(rest.show[1],c.show[0]);
+  let x = whole.x;
+  for (const part of [a,t,g,c]) {
+    close(part.x,x);
+    x += width(part);
+  }
+  close(x,whole.x+whole.w);
+});
+
+test("prism: endpoints and diagonals agree with both applications of Pythagoras", () => {
+  const parts = lesson(prism).find(o => o.type === "model").parts;
+  const [p,q] = parts.filter(o => o.shape === "sphere").map(o => o.at);
+  const [x,y,z] = p.map((v,i) => Math.abs(v-q[i]));
+  assert.deepEqual([x,y,z],[4,12,3]);
+  for (const length of [Math.hypot(x,z),Math.hypot(x,y,z)]) {
+    assert.ok(parts.some(o => o.shape === "cylinder" && o.h === length));
+  }
+});

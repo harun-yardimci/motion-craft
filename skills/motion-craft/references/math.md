@@ -19,6 +19,15 @@ Start with one question. Show the evidence, leave a moment to reason and check t
 
 When adding a voice, use `--timing` to inspect the new sentence boundaries. For a multiple-choice lesson, check a frame before the question, another during the thinking time and a third after the answer. If the answer appears too early, move the reveal to the sentence that explains it.
 
+## Science and solid geometry
+
+Each example uses one `build(T, kit)` function. The 3D scenes construct their meshes in code. For the camera and movable joints, see [3D joints and camera orbits](scene-reference.md#3d-joints-and-camera-orbits). When changing an exercise, update the spoken quantities, the given values, the units and the answer together.
+
+- **Physics.** In [pendulum-energy](../examples/pendulum-energy.mjs) the lowest point sets the zero of potential energy. The fraction of energy stored as height is (1 − cos θ) / (1 − cos θ₀). Subtract it from 1 to get the kinetic fraction. The swing follows the narration, so its playback duration cannot be used to measure the period. [fall-speed](../examples/fall-speed.mjs) marks the centre of a ball at equal intervals of a slowed fall. For release from rest without drag, use mgh = mv²/2. The trail should spread out as the ball falls.
+- **Chemistry.** [methane-shape](../examples/methane-shape.mjs) places four hydrogens at equal distances from the carbon. Each pair of bond directions has cosine −1/3, giving an angle of about 109.5°. The gold edges are construction guides. [UCLA's tetrahedral carbon illustration](https://www.chem.ucla.edu/~harding/IGOC/T/tetrahedral_carbon.html) explains the geometry. In [methane-moles](../examples/methane-moles.mjs), use the exercise's rounded values of 12 and 1 g/mol for carbon and hydrogen. Count four hydrogen contributions before dividing the sample mass by the molar mass.
+- **Biology.** [dna-pairs](../examples/dna-pairs.mjs) uses a schematic helix and a shared color key. The complementary pairs are A–T and G–C. [NHGRI's base pair glossary](https://www.genome.gov/genetics-glossary/Base-Pair) describes the pairing rule. In [dna-share](../examples/dna-share.mjs), the denominator is the total number of bases across both strands of paired DNA. If A is p percent, T is also p percent and G and C each take (100 − 2p)/2 percent. A single strand alone need not have these proportions.
+- **Geometry.** In [cube-net](../examples/cube-net.mjs), the lid inherits the rear wall's hinge motion. Six congruent squares are sufficient to calculate surface area. In [prism-diagonal](../examples/prism-diagonal.mjs), view the base from above before using its diagonal as one leg of a second right triangle. Use model coordinates to measure lengths because perspective changes the projected lengths.
+
 ## Formulas
 ```js
 { type: "formula", tex: "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}", x: 640, y: 300, size: 64, color: C.ink, show: [t1, t2] }
@@ -80,4 +89,4 @@ Labels are italic, as in a textbook figure (`italic: false` for upright). Fill a
 - Mathematics on screen must be correct: check every step and every number; a slope label, an area or a side length is a claim.
 - One step per sentence. The viewer reads a formula more slowly than a sentence: leave it on screen at least two seconds after it settles.
 - Formulas are large: at least 48 px em in landscape, 64 in vertical. Do not shrink a formula to fit; break the derivation into more steps.
-- Not available: 3D, automatic geometric construction (you place the points), `tex` inside other elements' labels (use a separate `formula`), handwriting of formulas stroke by stroke.
+- Place geometric points yourself. Use a separate `formula` for LaTeX labels. Formula reveals work glyph by glyph. For solid geometry, use `model` with explicit coordinates.

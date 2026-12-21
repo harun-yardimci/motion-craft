@@ -51,6 +51,7 @@ There is **no image or video model** behind it. A scene is a JavaScript file in 
 - [One video, start to finish](#one-video-start-to-finish): a real run, from the request to the report
 - [What it makes](#what-it-makes)
   - [Lessons and worked problems](#lessons-and-worked-problems)
+  - [Science and geometry](#science-and-geometry)
   - [Cartoons, comics and idea cards](#cartoons-comics-and-idea-cards)
   - [Shadow theatre, pixel art and a puzzle](#shadow-theatre-pixel-art-and-a-puzzle)
   - [Character stories and moving cameras](#character-stories-and-moving-cameras)
@@ -156,6 +157,27 @@ node skills/motion-craft/scripts/motion.mjs skills/motion-craft/examples/percent
 ```
 
 Run `sh assets/build.sh lessons` to rebuild the eight GIFs and their MP4s in `out/templates/`.
+
+### Science and geometry
+
+Each pair starts with a 3D explanation on the left and a worked problem on the right. Open a title for the full JavaScript scene. Five scenes use the built-in WebGL renderer, including the prism problem. All eight include Turkish narration scripts. The silent previews use estimated timing.
+
+| Concept | Step-by-step solution |
+| --- | --- |
+| **[Physics · Pendulum](skills/motion-craft/examples/pendulum-energy.mjs)** | **[Free fall](skills/motion-craft/examples/fall-speed.mjs)** |
+| ![A swinging pendulum exchanges potential and kinetic energy as the total bar stays full](assets/pendulum-energy.gif) | ![A ball drops five metres beside a derivation of its impact speed](assets/fall-speed.gif) |
+| Follow the bob. As its height decreases, the potential energy bar shrinks and the kinetic energy bar grows. | Drop a 2 kg ball from rest. With g = 10 m/s² and no drag, convert 100 J of potential energy into kinetic energy to find 10 m/s. |
+| **[Chemistry · Methane](skills/motion-craft/examples/methane-shape.mjs)** | **[Moles from mass](skills/motion-craft/examples/methane-moles.mjs)** |
+| ![Four hydrogens form a tetrahedron around carbon, then an arc traces the angle between two bonds](assets/methane-shape.gif) | ![One carbon and four hydrogens beside the steps for finding the number of moles in 32 g](assets/methane-moles.gif) |
+| Rotate CH₄ and follow the gold guides to see the tetrahedron. The final arc spans two bonds. | Use the rounded molar masses in the question. Find 12 + 4 × 1 = 16 g/mol, then divide 32 g by 16 g/mol. |
+| **[Biology · Base pairs](skills/motion-craft/examples/dna-pairs.mjs)** | **[Base percentages](skills/motion-craft/examples/dna-share.mjs)** |
+| ![A double helix rotates as matching colors link A to T and G to C](assets/dna-pairs.gif) | ![One percentage strip splits into 30 percent A, 30 percent T, 20 percent G and 20 percent C](assets/dna-share.gif) |
+| Match the colors on each rung to the letter pairs in the key. Count across both strands. | If A accounts for 30% of all bases in double-stranded DNA, find T first. Split the remaining 40% equally between G and C. |
+| **[Geometry · Cube net](skills/motion-craft/examples/cube-net.mjs)** | **[Space diagonal](skills/motion-craft/examples/prism-diagonal.mjs)** |
+| ![Four sides and a hinged lid fold around a square base](assets/cube-net.gif) | ![A prism turns to show a green base diagonal and a red space diagonal](assets/prism-diagonal.gif) |
+| Track the six squares as they fold into a cube. Each has area a², so the surface area is 6a². | Look straight down at the 3 × 4 cm base to find its 5 cm diagonal. Use that length with the 12 cm height to get 13 cm. |
+
+The pendulum and free fall use slow motion for teaching. Use the supplied quantities for calculations. See the [model assumptions and teaching notes](skills/motion-craft/references/math.md#science-and-solid-geometry) to adapt a lesson. Run `sh assets/build.sh science` from the repository root to regenerate the GIFs in `assets/` and the MP4s in `out/templates/`.
 
 ### Cartoons, comics and idea cards
 

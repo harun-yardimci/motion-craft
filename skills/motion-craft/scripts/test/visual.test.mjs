@@ -73,6 +73,14 @@ const CASES = [
   ["mean-median", [1.89, 4.38, 5.29, 7.2, 8.18, 9.2, 11.77], { style: 2, compat: 1.3, draft: true }],
   ["bus-count", [1.46, 3.1, 3.82, 4.8, 5.54, 6.13, 7.37, 8.61], { style: 2, compat: 1.3, draft: true }],
   ["seed-story", [1.27, 2.77, 3.47, 4.68, 5.48, 6.35, 8.37, 9.79], { style: 2, compat: 1.3, draft: true }],
+  ["pendulum-energy", [0, 1.17, 2.01, 4.54, 6.66, 9.67], { style: 2, compat: 1.3, draft: true }],
+  ["fall-speed", [2.89, 3.76, 5.74, 9.12, 10.01, 12.19, 15.34], { style: 2, compat: 1.3, draft: true }],
+  ["methane-shape", [2.28, 3.05, 4.63, 8.1, 9.01, 11.8], { style: 2, compat: 1.3, draft: true }],
+  ["methane-moles", [1.82, 2.52, 5.06, 8.13, 8.95, 10.32, 12.74], { style: 2, compat: 1.3, draft: true }],
+  ["dna-pairs", [2.18, 2.94, 4.01, 5.97, 6.65, 9.44], { style: 2, compat: 1.3, draft: true }],
+  ["dna-share", [3.35, 4.29, 5.31, 8.27, 9.12, 10.96, 13.5], { style: 2, compat: 1.3, draft: true }],
+  ["cube-net", [0, 2.85, 3.84, 4.84, 5.93, 7.2, 10.2], { style: 2, compat: 1.3, draft: true }],
+  ["prism-diagonal", [1.2, 4.45, 7.6, 9.83, 10.6, 12.5, 15.9], { style: 2, compat: 1.3, draft: true }],
 ];
 const saved = existsSync(golden) ? JSON.parse(readFileSync(golden, "utf8")) : {}, now = {};
 

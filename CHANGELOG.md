@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added eight Turkish science and geometry lessons. Pair a 3D demonstration with a worked problem in each subject. Run `sh assets/build.sh science` to rebuild the previews.
 - Added eight Turkish lessons covering algebra, fractions, a multiple-choice quiz, intersecting lines, data comparisons, a word problem and reading comprehension. Rebuild the animated previews with `sh assets/build.sh lessons`.
 - Added hierarchical `bones` for rigid 3D characters and a perspective `orbit` camera that moves independently of the model’s animation clock.
 - Added three multi-character stories, a 3D drummer, a penguin duet and a stationary lighthouse. Rebuild their animated README previews with `sh assets/build.sh director`.

@@ -57,10 +57,16 @@ lessons() {
     gif "$VIDEOS/$s.mp4" "$A/$s.gif" 560 "" 12 112
   done
 }
+science() {
+  for s in pendulum-energy fall-speed methane-shape methane-moles dna-pairs dna-share cube-net prism-diagonal; do
+    render "$s"
+    gif "$VIDEOS/$s.mp4" "$A/$s.gif" 560 "" 12 112
+  done
+}
 case "${1:-}" in
-  stories|templates|shorts|studio|cast|director|lessons) "$1"; exit 0 ;;
-  "") stories; templates; shorts; studio; cast; director; lessons ;;
-  *) echo "Usage: sh assets/build.sh [stories|templates|shorts|studio|cast|director|lessons]" >&2; exit 2 ;;
+  stories|templates|shorts|studio|cast|director|lessons|science) "$1"; exit 0 ;;
+  "") stories; templates; shorts; studio; cast; director; lessons; science ;;
+  *) echo "Usage: sh assets/build.sh [stories|templates|shorts|studio|cast|director|lessons|science]" >&2; exit 2 ;;
 esac
 
 # Animated: the intro (hero), a vertical short, an app walkthrough.
