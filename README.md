@@ -50,6 +50,7 @@ There is **no image or video model** behind it. A scene is a JavaScript file in 
 
 - [One video, start to finish](#one-video-start-to-finish): a real run, from the request to the report
 - [What it makes](#what-it-makes)
+  - [Talking characters and ambient sound](#talking-characters-and-ambient-sound)
   - [Film and animation techniques](#film-and-animation-techniques)
   - [Online course formats](#online-course-formats)
   - [Lessons and worked problems](#lessons-and-worked-problems)
@@ -134,6 +135,62 @@ The handwritten note ran off the right edge. Lint cannot see everything, so the 
 ## What it makes
 
 Every preview below comes from an [example scene](skills/motion-craft/examples). Run `sh assets/build.sh` to rebuild the gallery.
+
+### Talking characters and ambient sound
+
+Open a poster to watch the **MP4 with sound**. The scenes use local macOS voices, hand-coded character rigs and synthesized ambience. Each source file includes the cast and dialogue.
+
+| [Bubble School · Play with sound](assets/bubble-school.mp4) | [The Forest Mystery · Play with sound](assets/forest-echo.mp4) |
+| --- | --- |
+| [![An alien asks a striped fish why bubbles rise](assets/bubble-school.jpg)](assets/bubble-school.mp4) | [![A bear and a lion find the acorn that made a noise in the woods](assets/forest-echo.jpg)](assets/forest-echo.mp4) |
+| [Ocean science](skills/motion-craft/examples/bubble-school.mjs) · Follow a rising bubble as Nova and Fin discover buoyancy. | [Storytelling](skills/motion-craft/examples/forest-echo.mjs) · A worried question, a startled lion and a falling acorn. Listen for the birds. |
+| **[Crew Check · Play with sound](assets/orbit-roll-call.mp4)** | **[Bus Stop 08 · Play with sound](assets/rain-check.mp4)** |
+| [![Three differently drawn aliens count their eyes](assets/orbit-roll-call.jpg)](assets/orbit-roll-call.mp4) | [![Two friends spot a blue van across a rainy street](assets/rain-check.jpg)](assets/rain-check.mp4) |
+| [Counting](skills/motion-craft/examples/orbit-roll-call.mjs) · Three seeds give one alien rig three faces. Count their eyes before liftoff. | [Human close-up](skills/motion-craft/examples/rain-check.mjs) · Watch the lips close on “bus” and round on “blue” as the rain falls. |
+
+Choose a character by setting `kind` to `alien`, `fish`, `lion` or `bear`. Change the numeric `seed` for a new variation. Keep it fixed to reuse the same design in another shot. A character can also take its kind and voice from the cast.
+
+[![Character sheet with three seeded variations of an alien, fish, lion and bear](assets/creature-casting.jpg)](skills/motion-craft/examples/creature-casting.mjs)
+
+Render the [casting sheet](skills/motion-craft/examples/creature-casting.mjs) with `MC_KIND` set to one species to see twelve variations. Omit the variable to compare all four.
+
+```sh
+MC_KIND=alien node skills/motion-craft/scripts/motion.mjs skills/motion-craft/examples/creature-casting.mjs --frames 0.5
+```
+
+Use the chosen seeds in a speaking scene.
+
+```js
+export const dialogue = {
+  cast: {
+    pip: { kind: "alien", voice: "say:Samantha", pitch: 1 },
+    sol: { kind: "bear", voice: "say:Daniel", speed: 0.95 },
+  },
+  turns: [
+    { speaker: "pip", text: "What was that?", emotion: "curious", pause: 0.4 },
+    { speaker: "sol", text: "Just the rain.", emotion: "calm" },
+  ],
+};
+export function build(T) {
+  return { bg: "#D6EFFB", ambience: "rain", scene: [
+    { type: "mascot", speaker: "pip", seed: 4, x: 350, y: 610, size: 450 },
+    { type: "mascot", speaker: "sol", seed: 8, x: 930, y: 610, size: 450, flip: true },
+  ] };
+}
+```
+
+From the repository root, run the following after installing the engine dependencies.
+
+```sh
+# Draft with estimated timing, no voice requests
+node skills/motion-craft/scripts/motion.mjs skills/motion-craft/examples/bubble-school.mjs --timing
+# Speak both parts and export subtitles on macOS
+node skills/motion-craft/scripts/motion.mjs skills/motion-craft/examples/bubble-school.mjs --dub --subtitles
+# Rebuild all four videos and posters on macOS
+sh assets/build.sh voices
+```
+
+Use [dialogue and lip sync](skills/motion-craft/references/audio.md#dialogue-and-lip-sync) for recorded takes, other voice providers and precise phoneme timing. Without aligned phonemes, the engine estimates mouth shapes from word times and pronunciations.
 
 ### Film and animation techniques
 
@@ -898,6 +955,7 @@ node scripts/motion.mjs --help                                   # every option
 | Option | Meaning |
 | --- | --- |
 | `--text`, `--audio`, `--words` | narration text, recording, and word times (`[[word, start, end]]` JSON, or `.srt`/`.vtt`) |
+| `--dub` | Perform the scene’s dialogue with cast voices and recorded takes. Omit for a draft with estimated speech timing. |
 | `--voice`, `--rate` | speak the text: `say:Samantha` (macOS, free), `openai:alloy`, `elevenlabs:<voice id>`; cached, word times included |
 | `--duration` | exact length in seconds for a video without narration |
 | `--still video.mp4` | Measure how much of the finished video stands still. Exits with code 1 above the 18% threshold. |
@@ -912,7 +970,7 @@ node scripts/motion.mjs --help                                   # every option
 
 The engine is also a library: `import { run, timingOf } from "./scripts/engine/index.mjs"`.
 
-**Tests.** `cd skills/motion-craft/scripts && npm test` runs the unit tests and a visual regression test that compares a hash of the SVG at 252 moments across the examples with `test/golden.json`. The record depends on the machine's fonts; after an intentional drawing change run `MK_GOLDEN=write npm test`.
+**Tests.** `cd skills/motion-craft/scripts && npm test` runs the unit tests and a visual regression test that compares a hash of the SVG at 628 moments across the examples with `test/golden.json`. The record depends on the machine's fonts; after an intentional drawing change run `MK_GOLDEN=write npm test`.
 
 ---
 

@@ -69,6 +69,22 @@ atlas() {
     gif "$VIDEOS/$s.mp4" "$A/$s.gif" 560 "" 12 112
   done
 }
+# Opt in on macOS. These scenes use local system voices, never a hosted service.
+voices() {
+  MC_KIND="" node "$M" "$EX/creature-casting.mjs" --frames 0.5 --out "$VIDEOS"
+  cp "$VIDEOS/creature-casting-frame-0.5.jpg" "$A/creature-casting.jpg"
+  for s in bubble-school forest-echo orbit-roll-call rain-check; do
+    node "$M" "$EX/$s.mjs" --dub --workers 2 --fps 24 --subtitles --out "$VIDEOS"
+    cp "$VIDEOS/$s.mp4" "$A/$s.mp4"
+    case "$s" in
+      bubble-school) at=5.1 ;;
+      forest-echo) at=5.6 ;;
+      orbit-roll-call) at=4.1 ;;
+      rain-check) at=4.9 ;;
+    esac
+    "$FF" -v error -y -ss "$at" -i "$A/$s.mp4" -vf scale=800:-2 -frames:v 1 -q:v 2 "$A/$s.jpg"
+  done
+}
 cinema() {
   for s in anime-breeze pepper-pop steel-cradle noir-crossing square-proof wave-lab fraction-quest volume-stack; do
     render "$s"
@@ -78,9 +94,9 @@ cinema() {
   done
 }
 case "${1:-}" in
-  stories|templates|shorts|studio|cast|director|lessons|science|atlas|cinema) "$1"; exit 0 ;;
+  stories|templates|shorts|studio|cast|director|lessons|science|atlas|cinema|voices) "$1"; exit 0 ;;
   "") stories; templates; shorts; studio; cast; director; lessons; science; atlas; cinema ;;
-  *) echo "Usage: sh assets/build.sh [stories|templates|shorts|studio|cast|director|lessons|science|atlas|cinema]" >&2; exit 2 ;;
+  *) echo "Usage: sh assets/build.sh [stories|templates|shorts|studio|cast|director|lessons|science|atlas|cinema|voices]" >&2; exit 2 ;;
 esac
 
 # Animated: the intro (hero), a vertical short, an app walkthrough.

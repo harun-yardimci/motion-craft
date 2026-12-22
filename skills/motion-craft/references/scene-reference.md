@@ -179,6 +179,23 @@ Fonts: `kit.font.display` (the theme's headline face: a serif in most themes, a 
 
 **Top three.** A countdown needs no special element: a card (`rect`), a rank (`text`), a one-bar `bars` chart per row on a shared `max`, rows arriving third to first, and a `burst` on the winner. Example: `examples/top-three.mjs`.
 
+### Procedural characters
+
+Start with the species and a numeric seed. Reuse the same seed for every shot of that character. All four rigs accept the usual mascot pose, gaze, blink, speech, flip and color controls. Use `color` for the body and `accent` for details.
+
+```js
+{ type: "mascot", kind: "alien", seed: 4, x: 640, y: 605, size: 430, pose: "wave" }
+```
+
+| Kind | What changes |
+| --- | --- |
+| `alien` | Seeds 4, 3 and 1 give one, two and three eyes. Ear shape, antenna angle, palette and head width also vary. |
+| `fish` | The tail and fin move independently. The seed sets body depth, stripe count and palette. The fish faces right unless flipped. |
+| `lion` | A layered mane with variable tufts, a moving tail and whiskers. |
+| `bear` | Rounded ears, paws and a scarf. Vary the seed for ear size, eye spacing and fur. |
+
+The alien, bear and lion accept `rig.head`, `armL`, `armR`, `bendL` and `bendR` in degrees or numeric keyframes. The fish swims in place. Animate its `x` and `y` to travel. For a [speaking cast](audio.md#dialogue-and-lip-sync), set `speaker` on the mascot and put its kind in the cast profile.
+
 ### Cartoon rigs and comic panels
 
 Use `kind: "human"` with `outfit: "studio"` (default, sweater and glasses) or `"street"` (hoodie and cap). Set `color` for the top, `accent` for trim, and `pants`, `hair` and `skin` for the other colors. The feet sit at `y`. Use `ground: false` when the figure rides a moving platform and the shadow belongs on a separate layer. See [two hosts](../examples/studio-duet.mjs) and [the skater](../examples/street-ollie.mjs).

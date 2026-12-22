@@ -328,6 +328,151 @@
     draw(g, P, o, t) { drawRig(g, P, o, t, true); },
   };
 
+  // Procedural characters. All geometry is local to a 1000-unit rig, feet at y=0.
+  // A stable seed changes the silhouette and markings, never the frame clock.
+  function creature(root, P, o, t) {
+    const alien = o.kind === "alien", fish = o.kind === "fish", lion = o.kind === "lion";
+    const seed = o.seed ?? 1;
+    const vary = i => { const u = Math.sin(seed * 37.17 + i * 73.5) * 13482.94; return u - Math.floor(u); };
+    const swatches = alien ? ["#69E4CE","#BB9AFF","#B6ED65","#76CCFA","#FF96CD"] :
+      fish ? ["#FF873E","#F95A76","#F9C931","#54E0B7"] : lion ? ["#FFC758","#FFAE47","#F7CF73"] :
+      ["#B96F48","#E49A61","#925741","#EAE2D8"];
+    const fur = o.color ?? swatches[Math.floor(vary(1)*swatches.length)];
+    const accents = lion ? ["#D16F28","#753E37","#AF4352","#DF6335"] :
+      fish ? ["#ED4753","#C43C65","#ED4753","#2862AD"] : ["#6965EC","#F65960","#45CDAD","#4790CB"];
+    const accent = o.accent ?? (alien ? "#FFD45D" : accents[Math.floor(vary(6)*accents.length)]);
+    const shade = mix(fur, ink, .24), light = mix(fur, "#FFFFFF", .47);
+    const bob = Math.sin(2.8*t+seed), sway = Math.sin(4*t+seed);
+    const body = group(root, `translate(0 ${(alien ? -28+20*bob : fish ? 40*bob : 0)}) rotate(${P.lean + (fish ? 4*sway : 0)} 0 -480) scale(${P.sx} ${P.sy})`);
+    function eye(parent, x, y, r, side) {
+      const g = group(parent,`translate(${x} ${y}) scale(${r/60})`);
+      if (P.happy > .55 || P.lid > .93) path(g,"M-43 6Q0 -48 43 6","none",ink,14);
+      else {
+        const lid = group(g,`scale(1 ${Math.max(.04,P.eye*(1-P.lid))})`);
+        oval(lid,0,0,57,67,"#FFFDF6",ink,9);
+        const pupil = group(lid,`translate(${16*P.lookX} ${14*P.lookY})`);
+        oval(pupil,0,0,37,46,ink);
+        oval(pupil,-11,-17,12,14,"#FFFFFF");
+        oval(pupil,11,12,6,6,light);
+      }
+      const brow = group(g,`translate(0 ${-88-(side<0 ? P.brow : P.browR)}) rotate(${side*P.browTilt})`);
+      path(brow,"M-27 0Q0 -13 27 0","none",ink,10);
+    }
+    function lips(g,x,y,size) {
+      const mouth = group(g,`translate(${x} ${y}) scale(${size*P.mouthW} ${size})`);
+      const arc = 37*P.smile;
+      path(mouth,`M-53 0Q0 ${arc} 53 0Q0 ${arc+120*P.open} -53 0Z`,ink,ink,10);
+      if (P.open>.35) oval(mouth,0,arc/2+P.open*42,26,10*P.open,"#FF818D");
+    }
+    if (fish) {
+      const tail = group(body,`translate(-270 -490) rotate(${sway*14}) scale(${.85+.14*bob} 1)`);
+      path(tail,"M32 2Q-208 -230 -315 -191Q-279 -22 -216 4Q-285 54 -318 198Q-115 187 32 2Z",accent,ink,15);
+      for (const s of [-1,1]) path(tail,`M-55 0Q-156 ${68*s} -222 ${97*s}`,"none",light,12);
+      path(body,"M-222 -656Q-137 -949 132 -817L210 -648M-76 -311Q-8 -146 153 -187L150 -330",accent,ink,15);
+      const g = group(body,`translate(35 -490) scale(1 ${.92+.18*vary(2)})`);
+      path(g,"M-373 0Q-191 -328 147 -270C446 -214 450 184 157 260Q-163 341 -373 0Z",fur,ink,16);
+      path(g,"M-195 184Q129 273 362 21Q266 400 -195 184Z",cream);
+      for(let i=0; i<2+Math.floor(vary(4)*2);i++) {
+        const x = -210+i*103, y=141+i*44;
+        path(g,`M${x} ${-y}q${-72-i*8} ${y} 0 ${2*y}`,"none",cream,36);
+      }
+      const fin = group(g,`translate(-4 19) rotate(${sway*15+P.talk*18})`);
+      path(fin,"M0 0Q-149 -46 -183 79Q-115 170 -6 71Z",accent,ink,12);
+      path(fin,"M-36 36L-113 66","none",light,12);
+      eye(g,199,-64,88,1);
+      oval(g,162,65,42,19,"#FF8279");
+      lips(g,291,56,.9);
+      return;
+    }
+
+    const tailAngle = 10*sway;
+    if(lion) {
+      const tail = group(body,`rotate(${tailAngle} -129 -148)`);
+      path(tail,"M-129 -148Q-407 -109 -386 -351","none",ink,48);
+      path(tail,"M-129 -148Q-407 -109 -386 -351","none",fur,27);
+      path(tail,"M-387 -309Q-505 -388 -425 -449Q-320 -382 -387 -309",accent,ink,11);
+    }
+    for(const s of [-1,1]) {
+      const foot = group(body,`translate(${111*s} -84) rotate(${s*6})`);
+      oval(foot,0,-36,77,113,shade,ink,14);
+      oval(foot,s*14,13,95,62,fur,ink,14);
+      path(foot,"M-36 49v-19M0 53v-22","none",shade,9);
+    }
+    oval(body,0,-319,245,240,fur,ink,14);
+    oval(body,0,-262,155,141,alien ? light : cream);
+    for (const s of [-1,1]) {
+      const k = s<0 ? "L" : "R";
+      const angle = val(o.rig?.["arm"+k] ?? P["arm"+k],t);
+      const bend = val(o.rig?.["bend"+k] ?? P["bend"+k],t);
+      const arm = group(body,`translate(${174*s} -390) scale(${s} 1) rotate(${-angle})`);
+      path(arm,"M0 0V130","none",ink,113);
+      path(arm,"M0 0V130","none",shade,88);
+      const hand = group(arm,`translate(0 130) rotate(${-bend})`);
+      path(hand,"M0 0V93","none",ink,110);
+      path(hand,"M0 -2V93","none",fur,85);
+      oval(hand,0,94,62,66,fur,ink,12);
+      oval(hand,0,104,36,31,alien ? accent : light);
+    }
+    if(alien) {
+      oval(body,0,-288,67,67,ink);
+      path(body,"M0 -340L14 -302L53 -288L14 -275L0 -238L-14 -275L-53 -288L-14 -302Z",accent);
+    } else {
+      path(body,"M-202 -500L198 -500L-2 -311Z",accent,ink,13);
+      path(body,"M-76 -410L-4 -348L75 -410","none",cream,12);
+    }
+    const head = group(body,`translate(0 -664) rotate(${val(o.rig?.head ?? P.tilt ?? 0,t)+bob*2})`);
+    if (alien) {
+      const count = 1+Math.floor(3*vary(2)), w = 280+vary(3)*65;
+      for (const side of [-1,1]) {
+        const stalk = group(head,`scale(${side} 1) rotate(${8*sway+vary(5)*20} 100 -149)`);
+        path(stalk,"M100 -149Q111 -260 195 -313","none",ink,20);
+        oval(stalk,195,-313,43,43,accent,ink,13);
+        oval(stalk,185,-326,13,11,cream);
+        const ear = group(head,`scale(${side} 1)`);
+        path(ear,`M230 -56Q370 -96 ${392+vary(7)*76} -173Q448 44 233 52`,shade,ink,14);
+      }
+      path(head,`M0 -245Q${w} -249 ${w} -19C${w} 182 137 235 0 235S${-w} 154 ${-w} -19Q${-w} -249 0 -245`,fur,ink,15);
+      path(head,"M-179 -173Q-112 -206 -58 -198","none",light,19);
+      for(let j=0;j<count;j++){
+        const side = j-(count-1)/2;
+        eye(head,side*(count===3 ? 161 : 264),-26,count===1 ? 113 : count===2 ? 83 : 65,side);
+      }
+      for(const s of [-1,1]) for(let i=0;i<3;i++)
+        oval(head,(148+35*i)*s,86-12*i,12,10,shade);
+      lips(head,0,117,1.27);
+    } else {
+      if (lion) {
+        const mane = group(head,`rotate(${sway*2})`);
+        const n = 11+Math.floor(vary(4)*6);
+        oval(mane,0,0,319,320,accent,ink,14);
+        for (const outline of [true,false]) for(let j=0;j<n;j++){
+          const tuft = group(mane,`rotate(${360*j/n})`);
+          oval(tuft,0,-268,100,88+vary(j+8)*43,accent,outline?ink:"none",14);
+        }
+      }
+      for (const side of [-1,1]) {
+        const r=lion?70:89+vary(3)*22;
+        oval(head,212*side,-185,r,r,fur,ink,14);
+        oval(head,212*side,-185,r*.57,r*.57,shade);
+      }
+      oval(head,0,0,291,258,fur,ink,14);
+      if(lion) path(head,"M-62 -243Q-15 -211 -5 -155L22 -203L57 -179L81 -239Z",accent);
+      for(const s of [-1,1]) eye(head,(110+vary(2)*24)*s,-40,52,s);
+      oval(head,0,105,149,107,cream);
+      path(head,"M-51 41Q0 16 51 41Q49 87 0 95Q-51 82 -51 41",ink);
+      oval(head,-16,47,14,6,"#766575");
+      for(const s of [-1,1]) {
+        oval(head,191*s,58,36,18,"#FF9182");
+        if(lion) for(let i=0;i<3;i++) path(head,`M${100*s} ${89+i*21}l${128*s} ${i*22-17}`,"none",ink,7);
+      }
+      lips(head,0,122,1.08);
+    }
+  }
+  MASCOTS.alien = { head:[0,-1070], mouth:[0,-547], draw:creature };
+  MASCOTS.fish = { head:[0,-845], mouth:[326,-434], draw:creature };
+  MASCOTS.lion = { head:[0,-1050], mouth:[0,-542], draw:creature };
+  MASCOTS.bear = { head:[0,-960], mouth:[0,-542], draw:creature };
+
   for (const o of window.MK_SCENE) {
     const p = o.type === "panel" ? o : o.type === "mascot" ? o.panel : undefined;
     if (p !== undefined) {
@@ -341,7 +486,7 @@
     if (o.type === "mascot" && o.kind === "human") {
       if (!OUTFITS.includes(o.outfit ?? "studio")) throw new Error("mascot: human outfit is studio or street");
       if (o.gait !== undefined && !GAITS.includes(o.gait)) throw new Error("mascot: gait is walk or run");
-      if (o.speech !== undefined && o.speech !== "vowels") throw new Error("mascot: speech is vowels");
+      if (o.speech !== undefined && !["vowels", "phonemes"].includes(o.speech)) throw new Error("mascot: speech is vowels or phonemes");
       if (o.gait && o.rig?.crouch !== undefined) throw new Error("mascot: gait controls the knees, omit crouch");
       for (const key of ["reachL","reachR"]) if (o[key] !== undefined) {
         if (o.gait) throw new Error("mascot: reach needs a front-facing human");
@@ -350,8 +495,9 @@
       }
     }
     if (o.type === "mascot" && o.rig !== undefined) {
-      if (!["pilot", "cat", "human"].includes(o.kind) || !o.rig || typeof o.rig !== "object" || Array.isArray(o.rig)) throw new Error("mascot: rig needs a pilot, cat or human and a joint map");
-      const joints = o.kind === "human" ? HUMAN_JOINTS : JOINTS;
+      const paws = ["alien", "bear", "lion"].includes(o.kind);
+      if ((!paws && !["pilot", "cat", "human"].includes(o.kind)) || !o.rig || typeof o.rig !== "object" || Array.isArray(o.rig)) throw new Error("mascot: rig needs an articulated character and a joint map");
+      const joints = o.kind === "human" ? HUMAN_JOINTS : paws ? JOINTS.filter(k => k !== "stride") : JOINTS;
       for (const [joint, v] of Object.entries(o.rig)) {
         if (!joints.includes(joint)) throw new Error(`mascot: unknown joint "${joint}" (${joints.join(", ")})`);
         if (!MK.isNumericTrack(v))

@@ -51,3 +51,29 @@ With `--audio` and no `--words`, the CLI finds word times in the recording itsel
 1. Word times `[[word, start, end]]`: exact; enables word-level captions and `T.w`.
 2. Audio only: phrase starts from the pauses, word times estimated inside each phrase (above).
 3. Text only: about 17 characters per second, marked as draft; the video is silent (it still carries a silent audio track). Use it to lay out the scene before the voice exists, or add `--voice`.
+
+## Dialogue and lip sync
+
+Export `dialogue` for a conversation. Use `narration` for a single voice-over. Keep the two workflows separate. See [Bubble School](../examples/bubble-school.mjs) and [Crew Check](../examples/orbit-roll-call.mjs).
+
+- **Cast.** Each speaker ID maps to a profile with `kind`, `voice` and optional `speed` (multiplier), `pitch` (semitones), `gain` and default `emotion`. The same provider names work as with `--voice`. Only `--dub` requests voices or reads takes. A hosted voice sends that turn's text to the chosen provider. The local examples use `say` on macOS. Use recorded takes or a configured provider elsewhere.
+- **Turns.** Each entry has `speaker`, `text` and optionally `pause` in seconds after the line. The default gap is 0.25 seconds. Set `dialogue.gap` to change it. Write reactions against `T.turns[i].start` and `.end`, even when two lines are identical. Playback is sequential. Subtitles follow the retimed words.
+- **Performance.** Choose `neutral`, `calm`, `curious`, `excited`, `surprised`, `happy`, `sad` or `angry`. Each preset adjusts the speed, pitch, gain and pose. Final speed must be 0.5–2, pitch −12 to 12 semitones and gain 0–4. A turn's `pose` overrides its preset. A pose track on a mascot overrides automatic gestures. For a specific acting performance supply a recorded take.
+- **Binding.** Set `speaker` on a mascot to inherit its kind, pose changes and mouth track. Only that character's turns open its mouth. The CLI caches each synthesized take, mixes a dialogue WAV and uses the same timings for animation and captions. For programmatic rendering, pass both `timing` and `audio` from `await prepareDialogue(spec.dialogue, {dub:true, specPath, name, outDir, lang})` to `run`.
+- **Ambience.** Return `ambience: "ocean"` or `ambience: {name:"forest", gain:0.1}` alongside `scene`. Rain, ocean, forest and spacecraft beds use generated noise or oscillators. Use the lowercase names `rain`, `ocean`, `forest` and `spacecraft`. The bed fades in and out in the MP4 mix. HTML previews play dialogue and music. Render the MP4 to hear the final ambience and effects.
+
+### Phonemes
+
+Use an aligned track for precise mouth timing. The example below gives one turn in `dialogue.turns`. Times are seconds relative to the source recording, before speed changes. The recording path is relative to the scene. A turn with `audio` bypasses synthesis.
+
+```js
+{
+  speaker: "pip", text: "Moon.", audio: "takes/moon.wav",
+  words: [["Moon", 0.1, 0.7]],
+  phonemes: [["M", 0.1, 0.24], ["UW", 0.24, 0.57], ["N", 0.57, 0.7]],
+}
+```
+
+Use ARPAbet symbols with optional stress digits. M, B and P close the lips, UW rounds them and IY stretches them. The engine blends adjacent shapes and keeps pauses silent. Aligned turn data is read during dubbing. Without it, the engine estimates phone durations within each word. Set `dialogue.pronunciations = {moon:"M UW N"}` to override the small English spelling rules. For other languages supply aligned phonemes. These estimates do not analyze individual sounds in the waveform.
+
+A single narrator can use `{type:"mascot", kind:"human", speech:"phonemes"}` with word times, or supply `phonemes` directly on the mascot in **scene seconds**. Existing `talk` ranges and the human `speech:"vowels"` mode remain available.

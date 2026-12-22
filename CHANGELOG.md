@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.15.0 (22 December 2026)
+
+- Added multi-speaker dialogue with cached voice profiles, recordings, eight performance presets, timed poses and subtitles. Use `--dub` to perform the lines.
+- Added lip sync from aligned ARPAbet phonemes or estimated pronunciations, plus synthesized ocean, forest, rain and spacecraft ambience.
+- Added a casting sheet for seeded alien, fish, bear and lion rigs and four English videos with sound. On macOS, run `sh assets/build.sh voices` to regenerate the MP4s and posters.
+
 ## 2.14.0 (22 December 2026)
 
 - Switched recent gallery scenes to English, including narration, text, numeric formats, cues and previews. Localized projects can still set `narration.lang` and supply their own scripts.

@@ -12,7 +12,7 @@ import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { run, srtOf, timingOf, wordsFromSubtitles } from "./engine/index.mjs";
+import { prepareDialogue, run, srtOf, timingOf, wordsFromSubtitles } from "./engine/index.mjs";
 import { speak, wordsFromAudio } from "./engine/voice.mjs";
 import { catalog } from "./engine/catalog.mjs";
 import { stillness, stillLine } from "./engine/still.mjs";
@@ -27,6 +27,7 @@ const USAGE = `usage: motion.mjs <scene.mjs> [mode] [options]
   narration
     --text file          narration text (or narration.text in the scene)
     --audio file         voice-over recording (word times are found in it when --words is not given)
+    --dub                perform dialogue turns with cast voices or recordings (otherwise a silent speech draft)
     --voice name         speak the text: say:Samantha (macOS), openai:alloy, elevenlabs:<voice id>   --rate 180 (words/min)
     --words file         word times: [[word, start, end]] JSON, or an .srt / .vtt file
     --duration s         exact length of a video without narration
@@ -40,7 +41,7 @@ const USAGE = `usage: motion.mjs <scene.mjs> [mode] [options]
     --theme name         --look name        --style 1|2       --music file      --compat 1.1
   motion.mjs --list      every theme, look, motion, transition and sound name`;
 const VALUE = ["--text", "--audio", "--words", "--duration", "--frames", "--size", "--style", "--out", "--lang", "--max-mb", "--theme", "--look", "--fps", "--music", "--compat", "--workers", "--voice", "--rate"];
-const FLAG = ["--lint", "--list", "--preview", "--subtitles", "--no-open", "--help", "--timing", "--still"];
+const FLAG = ["--dub", "--lint", "--list", "--preview", "--subtitles", "--no-open", "--help", "--timing", "--still"];
 // Earlier (Turkish) option names → current names.
 const ALIAS = { "--metin": "--text", "--ses": "--audio", "--kelimeler": "--words", "--sure": "--duration", "--kareler": "--frames", "--boyut": "--size", "--stil": "--style", "--cikti": "--out", "--dil": "--lang", "--enbuyuk-mb": "--max-mb",
   "--ses-uret": "--voice", "--tema": "--theme", "--gorunum": "--look", "--muzik": "--music", "--uyum": "--compat", "--is": "--workers", "--denetle": "--lint", "--liste": "--list", "--onizle": "--preview", "--altyazi": "--subtitles", "--acma": "--no-open" };
@@ -80,27 +81,36 @@ try {
   const rel = (p) => p && resolve(dirname(specPath), p);
   const text = textFile ? readFileSync(textFile, "utf8") : n.text;
   const name = spec.name ?? basename(specPath, ".mjs"), outDir = resolve(o["--out"] ?? "out");
-  let audio = audioFile ?? rel(n.audio) ?? null, spoken = null;
-  // A voice speaks the text into <out>/<name>.voice.m4a (cached: the same text and voice are spoken once).
-  const voice = o["--voice"] ?? (audio ? undefined : n.voice);
-  if (voice && !audio) {
-    if (!text?.trim()) die("--voice needs narration text");
-    spoken = await speak({ text, voice, out: join(outDir, `${name}.voice.m4a`), rate: num("--rate"), lang: o["--lang"] ?? n.lang ?? spec.lang ?? "en" });
-    audio = spoken.audio; console.error(`${spoken.cached ? "voice (cached)" : "voice"}: ${audio}`);
-  }
-  // --words: a [[word, start, end]] JSON file, or an .srt/.vtt subtitle file (word times are estimated from each cue).
-  // When --audio replaces the recording, word times and duration stored in the scene belong to the old recording and are ignored.
-  // narration.words in the scene may be the list itself or a path to such a file, relative to the scene.
-  const loadWords = (p) => (/\.(srt|vtt)$/i.test(p) ? wordsFromSubtitles(readFileSync(p, "utf8")) : JSON.parse(readFileSync(p, "utf8")));
-  const sceneWords = () => { if (typeof n.words !== "string") return n.words; const p = rel(n.words); if (!existsSync(p)) die(`narration.words: file not found: ${p}`); return loadWords(p); };
-  // Word times: given (--words or narration.words), from the voice service, or found in the recording.
-  let words = wordsFile ? loadWords(wordsFile) : audioFile ? undefined : sceneWords();
-  if (!words?.length && spoken?.words?.length) words = spoken.words;
-  if (!words?.length && audio && text?.trim()) words = wordsFromAudio({ text, audio });
-  const duration = duration0 ?? (audioFile ? undefined : n.duration);
-  if (!text?.trim() && !duration && !audio) die("no narration text: give --text or narration.text in the scene (for a video without narration: --duration <s>)");
+  if (o["--dub"] && !spec.dialogue) die("--dub needs an exported dialogue");
   const lang = o["--lang"] ?? n.lang ?? spec.lang ?? "en";
-  const timing = timingOf({ text, audio, words, duration, lang, estimateWords: true });
+  let timing, audio;
+  if (spec.dialogue) {
+    if (spec.narration || textFile || audioFile || wordsFile || o["--voice"] || o["--rate"] || duration0 != null)
+      die("dialogue owns timing and voices. Set recordings and settings on its turns and cast.");
+    ({timing, audio} = await prepareDialogue(spec.dialogue, {dub: !!o["--dub"], specPath, name, outDir, lang}));
+  } else {
+    let spoken = null;
+    audio = audioFile ?? rel(n.audio) ?? null;
+    // A voice speaks the text into <out>/<name>.voice.m4a (cached: the same text and voice are spoken once).
+    const voice = o["--voice"] ?? (audio ? undefined : n.voice);
+    if (voice && !audio) {
+      if (!text?.trim()) die("--voice needs narration text");
+      spoken = await speak({ text, voice, out: join(outDir, `${name}.voice.m4a`), rate: num("--rate"), lang: o["--lang"] ?? n.lang ?? spec.lang ?? "en" });
+      audio = spoken.audio; console.error(`${spoken.cached ? "voice (cached)" : "voice"}: ${audio}`);
+    }
+    // --words: a [[word, start, end]] JSON file, or an .srt/.vtt subtitle file (word times are estimated from each cue).
+    // When --audio replaces the recording, word times and duration stored in the scene belong to the old recording and are ignored.
+    // narration.words in the scene may be the list itself or a path to such a file, relative to the scene.
+    const loadWords = (p) => (/\.(srt|vtt)$/i.test(p) ? wordsFromSubtitles(readFileSync(p, "utf8")) : JSON.parse(readFileSync(p, "utf8")));
+    const sceneWords = () => { if (typeof n.words !== "string") return n.words; const p = rel(n.words); if (!existsSync(p)) die(`narration.words: file not found: ${p}`); return loadWords(p); };
+    // Word times: given (--words or narration.words), from the voice service, or found in the recording.
+    let words = wordsFile ? loadWords(wordsFile) : audioFile ? undefined : sceneWords();
+    if (!words?.length && spoken?.words?.length) words = spoken.words;
+    if (!words?.length && audio && text?.trim()) words = wordsFromAudio({ text, audio });
+    const duration = duration0 ?? (audioFile ? undefined : n.duration);
+    if (!text?.trim() && !duration && !audio) die("no narration text: give --text or narration.text in the scene (for a video without narration: --duration <s>)");
+    timing = timingOf({ text, audio, words, duration, lang, estimateWords: true });
+  }
   if (o["--timing"]) {
     const f = (x) => x.toFixed(2).padStart(6);
     console.log(`${timing.draft ? "draft timing (estimated, no recording)" : audio ? "timing from " + audio : "timing from word times"} · ${timing.duration.toFixed(2)} s`);
@@ -109,7 +119,7 @@ try {
     process.exit(0);
   }
   // A video without narration is exactly as long as asked; a narrated one runs 1.5 s past the last word.
-  const tail = text?.trim() || audio ? 1.5 : 0;
+  const tail = spec.dialogue || text?.trim() || audio ? 1.5 : 0;
   const mode = o["--lint"] ? "lint" : frames ? "frames" : o["--preview"] ? "preview" : "video";
   if (o["--subtitles"] && mode === "video") { mkdirSync(outDir, { recursive: true }); const p = join(outDir, `${name}.srt`); writeFileSync(p, srtOf(timing)); console.log(p); }
   const r = await run({ spec, specPath, name, timing, audio, lang, outDir, mode: legacy ? { lint: "denetle", frames: "kareler", preview: "onizle" }[mode] ?? mode : mode, frames,

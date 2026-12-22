@@ -6,7 +6,8 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { ffmpegPath, launchBrowser } from "./tools.mjs";
 import { FONTS, kitOf, lookOf, themeOf } from "./themes.mjs";
-import { audioArgs, beatKit, collectSounds, detectBeats } from "./audio.mjs";
+import { bindSpeech } from "./dialogue.mjs";
+import { ambienceOf, audioArgs, beatKit, collectSounds, detectBeats } from "./audio.mjs";
 import { audioDuration } from "./timing.mjs";
 import { texOf, texToSvg } from "./formula.mjs";
 
@@ -55,6 +56,7 @@ const T = (phrase, offset = 0) => {
   return Math.round((cue.start + offset) * 100) / 100;
 };
 T.end = timing.duration;
+T.turns = timing.turns ?? [];
 // Word-level time: T.w("two three words", +s) is where that word sequence starts in the narration.
 const wnorm = (w) => w.toLocaleLowerCase(lang).replace(/[^\p{L}\p{N}]/gu, "");
 T.w = (phrase, offset = 0, after = 0) => {
@@ -88,10 +90,12 @@ if (music) {
   if (mode === "video") console.log(`music: ${info.bpm} bpm, ${beats.length} beats, confidence ${info.confidence}`);
 } else kit.beat = beatKit(null);
 const built = spec.build(T, kit);
-const scene = Array.isArray(built) ? built : built?.scene;
+let scene = Array.isArray(built) ? built : built?.scene;
 if (!Array.isArray(scene)) bad("build() must return a list of elements or { scene: [...] }");
 const extras = Array.isArray(built) ? {} : built;
 scene.forEach((o, i) => { if (!o || typeof o.type !== "string") bad(`scene element ${i}: missing type`); });
+scene = scene.map(o => bindSpeech(o, timing, spec.dialogue?.cast));
+const ambience = ambienceOf(extras.ambience);
 // Image file: a missing field or file is reported naming the element.
 const asset = (o, src, what = "src") => {
   const who = `${o.type}${o.id ? ` "${o.id}"` : ""} (element ${scene.indexOf(o)})`;
@@ -328,7 +332,7 @@ const out = join(outDir, `${name}.mp4`);
 // The video is first written to a temporary file and moved to its real name when done: an interrupted render does not damage the previous video.
 tmpOut = join(outDir, `.${name}.${process.pid}.${Date.now().toString(36)}.mp4`);
 // Audio: narration + music (if any) + sound effects. With none of them the chain is the same as in 1.2.
-const snd = audioArgs({ narration: mp3, music, total, sounds });
+const snd = audioArgs({ narration: mp3, music, total, sounds, ambience });
 ff = spawn(ffmpegPath, ["-v", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-", ...snd.inputs,
   "-filter_complex", snd.filter, "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-preset", "slow", "-crf", "24", "-tune", "animation",
   "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k", "-t", total.toFixed(2), "-movflags", "+faststart", tmpOut], { stdio: ["pipe", "inherit", "inherit"] });

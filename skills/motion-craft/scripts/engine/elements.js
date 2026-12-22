@@ -261,6 +261,15 @@
     const [t0, t1] = o.show ?? [0, 1e9], ranges = o.talk === true ? [[t0, t1]] : o.talk;
     const inside = (x) => ranges.some((r) => x >= r[0] && x <= r[1]);
     if (!inside(t)) return 0;
+    if (o.visemes) {
+      const index = o.visemes.findIndex(([a,b]) => a <= t && t < b);
+      if (index < 0) return 0;
+      const [start, end, jaw, width, smile] = o.visemes[index], prev = o.visemes[index-1];
+      // Brief coarticulation between adjacent phones, with a hard seal on M/B/P.
+      const mix = jaw && prev && start-prev[1] < .025 ? clamp((t-start)/Math.min(.035,(end-start)/3)) : 1;
+      mouth.shape = [jaw,width,smile].map((v,k) => mix === 1 ? v : lerp(prev[k+2],v,mix));
+      return mouth.shape[0];
+    }
     const Wd = window.MK_WORDS ?? [];
     if (Wd.length && o.chatter !== true) {
       for (let i = 0; i < Wd.length; i++) {
@@ -306,6 +315,15 @@
       const round = /[oöuüôûòù]/.test(mouth.vowel), wide = /[eiäëïèéì]/.test(mouth.vowel);
       P.mouthW *= 1 + talk * (round ? -0.54 : wide ? 0.65 : 0.25);
       P.open *= 1 + talk * (wide ? -0.28 : 0.68);
+    }
+    if (mouth.shape) [P.open, P.mouthW, P.smile] = mouth.shape;
+    if (o.expressions) {
+      const mood = o.expressions.find(([a,b]) => t >= a && t < b)?.[2];
+      if (!mouth.shape) P.open = 0;
+      if (mood === "angry" || mood === "sad") {
+        P.smile = -.55;
+        P.browTilt = mood === "angry" ? -23 : 18;
+      } else if (mood === "happy" || mood === "excited") P.smile += .35;
     }
     // Blinks: every 2.6–4.2 s at seeded times, and one just after each pose change; none in a happy-eyes pose.
     let lid = 0;

@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL, fileURLToPath } from "node:url";
-import { run, timingOf } from "../engine/index.mjs";
+import { run, timingOf, prepareDialogue } from "../engine/index.mjs";
 
 const golden = fileURLToPath(new URL("./golden.json", import.meta.url)), write = process.env.MK_GOLDEN === "write";
 const CASES = [
@@ -98,6 +98,11 @@ const CASES = [
   ["wave-lab", [0.22, 3.38, 5.24, 6.33, 10.41], { style: 2, compat: 1.3, draft: true }],
   ["fraction-quest", [0.93, 4.74, 7.09, 8.83, 10.98], { style: 2, compat: 1.3, draft: true }],
   ["volume-stack", [0.23, 1.13, 5.02, 7.95, 11.04], { style: 2, compat: 1.3, draft: true }],
+  ["bubble-school", [0.5, 2.4, 4.9, 7.4], { style: 2, compat: 1.3 }],
+  ["forest-echo", [0.7, 2.4, 3.95, 4.3, 6.9], { style: 2, compat: 1.3 }],
+  ["orbit-roll-call", [0.2, 1, 2.1, 4.6, 6.4], { style: 2, compat: 1.3 }],
+  ["rain-check", [0.14, 2.3, 3.8, 5.5], { style: 2, compat: 1.3 }],
+  ["creature-casting", [0.5, 1.5], { style: 2, compat: 1.3 }],
 ];
 const saved = existsSync(golden) ? JSON.parse(readFileSync(golden, "utf8")) : {}, now = {};
 
@@ -111,7 +116,9 @@ for (const [name, frames, { draft, ...opt }] of CASES) {
     // Draft scenes use the CLI's estimated word times for T.w, talk and sync.
     const specPath = fileURLToPath(new URL(`../../examples/${name}.mjs`, import.meta.url)), spec = await import(pathToFileURL(specPath)), n = spec.narration ?? {}, lang = n.lang ?? spec.lang ?? "en";
     let r;
-    try { r = await run({ spec, specPath, name, timing: timingOf({ text: n.text, words: n.words, duration: n.duration, lang, estimateWords: !!draft }), lang, outDir: "out", mode: "signature", frames, ...opt }); }
+    const timing = spec.dialogue ? (await prepareDialogue(spec.dialogue, {lang})).timing :
+      timingOf({ text: n.text, words: n.words, duration: n.duration, lang, estimateWords: !!draft });
+    try { r = await run({ spec, specPath, name, timing, lang, outDir: "out", mode: "signature", frames, ...opt }); }
     catch (e) { if (/Chrome not found/.test(e.message)) return t.skip("Chrome not available"); throw e; }
     if (!write) return assert.deepEqual(r.signatures, saved[key], `${key}: drawing changed (if intentional, run MK_GOLDEN=write npm test)`);
     now[key] = r.signatures;

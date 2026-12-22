@@ -40,10 +40,31 @@ export function collectSounds({ scene, extras, theme, resolveFile }) {
   return out.sort((a, b) => a.at - b.at);
 }
 
+// Seeded continuous beds. Each graph produces a single mono stream.
+export const AMBIENCE = {
+  rain: d => `${noise("pink",d,71)},highpass=f=850,lowpass=f=9800,tremolo=f=0.17:d=0.24,volume=2.2`,
+  ocean: d => `${noise("pink",d,23)},highpass=f=100,lowpass=f=2600,tremolo=f=0.22:d=0.88,tremolo=f=0.11:d=0.35,volume=3`,
+  forest: d => `${noise("pink",d,82)},lowpass=f=1300,tremolo=f=0.25:d=0.66[leaves];` +
+    `${sine("0.16*sin(2*PI*2460*t+38*sin(21*t))*pow(max(0,cos(2.4*t)),14)*pow(max(0,sin(25*t)),2)",d)}[birds];[leaves][birds]amix=inputs=2:normalize=0`,
+  spacecraft: d => sine("0.15*sin(2*PI*88*t)+0.12*sin(2*PI*88.35*t)+0.05*sin(2*PI*176*t+sin(3*t))+0.025*sin(2*PI*440*t)",d),
+};
+export function ambienceOf(value) {
+  if (value == null) return null;
+  const {name, gain = .13} = typeof value === "string" ? {name:value} : value;
+  if (!Object.hasOwn(AMBIENCE, name)) throw new Error("Unknown ambience: " + name);
+  if (!Number.isFinite(gain) || gain < 0 || gain > 2) throw new Error("Invalid ambience gain");
+  return {name, gain};
+}
+
 // ffmpeg audio section: inputs (narration or silence is always input 1; music and file effects follow) + filter_complex → [a].
-export function audioArgs({ narration, sounds, music, total }) {
+export function audioArgs({ narration, sounds, music, total, ambience }) {
   const inputs = narration ? ["-i", narration] : ["-f", "lavfi", "-i", `anullsrc=r=${SR}:cl=mono`], parts = ["[1:a]aresample=44100,apad[nar]"], mix = [];
   let n = 2, narOut = "[nar]";
+  if (ambience) {
+    const {name, gain} = ambienceOf(ambience), fade = Math.min(.55, total/3);
+    parts.push(`${AMBIENCE[name](total)},volume=${gain},afade=t=in:d=${fade},afade=t=out:st=${total-fade}:d=${fade}[room]`);
+    mix.push("[room]");
+  }
   if (music) {
     inputs.push("-stream_loop", "-1", "-ss", String(music.start ?? 0), "-i", music.file);
     const g = music.gain ?? 0.22, fade = `afade=t=in:d=${music.fadeIn ?? 0.6},afade=t=out:st=${Math.max(0, total - (music.fadeOut ?? 1.4)).toFixed(2)}:d=${music.fadeOut ?? 1.4}`;

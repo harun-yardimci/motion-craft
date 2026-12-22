@@ -1,8 +1,11 @@
 // Name catalog: for `motion.mjs --list` and for agents that write scenes. Motion names must match fx.js
 // (examples/showcase.mjs uses many of them; a wrong name throws while loading).
 import { LOOKS, THEMES } from "./themes.mjs";
-import { SFX } from "./audio.mjs";
+import { emotions } from "./dialogue.mjs";
+import { AMBIENCE, SFX } from "./audio.mjs";
 export const catalog = {
+  "ambience": Object.keys(AMBIENCE),
+  "dialogue emotions": Object.keys(emotions),
   "themes (theme / --theme)": Object.keys(THEMES),
   "looks (look / --look)": Object.keys(LOOKS),
   "transitions (transitions[].type)": ["fade", "wipe", "push", "whip", "cover", "zoom", "blur", "iris", "clock", "blinds", "dissolve", "flash", "dip", "punch", "glitch", "leak", "morph", "slideOver", "slideBack", "sheet", "tab"],
@@ -23,9 +26,9 @@ export const catalog = {
   "screen shots (screen.shots[][1])": ["\"full\"", "{ scroll }", "{ u, v, w, h }", "{ u, v, zoom }", "+ highlight: true"],
   "drawing tool (pen on path / poly / curve / route / mark)": ["pen", "marker", "{ src, tip } (your own image)"],
   "pointer (pointer.kind)": ["finger", "cursor"],
-  "mascot (mascot.kind)": ["sprout", "ghost", "cube", "pilot", "cat", "human"],
+  "mascot (mascot.kind)": ["sprout", "ghost", "cube", "pilot", "cat", "human", "alien", "fish", "lion", "bear"],
   "human gait (mascot.gait)": ["walk", "run"],
-  "human speech (mascot.speech)": ["vowels"],
+  "human speech (mascot.speech)": ["vowels", "phonemes"],
   "human outfits (mascot.outfit)": ["studio", "street"],
   "extra human joints (mascot.rig)": ["lean", "crouch", "wristL", "wristR", "lookX", "lookY"],
   "cartoon joints (mascot.rig)": ["armL", "armR", "bendL", "bendR", "head", "stride"],
