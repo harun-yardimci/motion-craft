@@ -75,6 +75,14 @@ voiced() {
   cp "$VIDEOS/$1.mp4" "$A/$1.mp4"
   "$FF" -v error -y -ss "$2" -i "$A/$1.mp4" -vf scale=800:-2 -frames:v 1 -q:v 2 "$A/$1.jpg"
 }
+dialogue3d() {
+  voiced firefly-trail 6.5
+  voiced cargo-chirp 7.45
+  voiced magnet-turn 5.53
+  voiced seed-window 11.3
+  voiced hidden-cubes 11.35
+  voiced token-odds 1.8
+}
 conversations() {
   voiced balance-box 3.77
   voiced garden-border 13.8
@@ -91,6 +99,7 @@ voices() {
   voiced orbit-roll-call 4.1
   voiced rain-check 4.9
   conversations
+  dialogue3d
 }
 cinema() {
   for s in anime-breeze pepper-pop steel-cradle noir-crossing square-proof wave-lab fraction-quest volume-stack; do
@@ -101,9 +110,9 @@ cinema() {
   done
 }
 case "${1:-}" in
-  stories|templates|shorts|studio|cast|director|lessons|science|atlas|cinema|voices|conversations) "$1"; exit 0 ;;
+  stories|templates|shorts|studio|cast|director|lessons|science|atlas|cinema|voices|conversations|dialogue3d) "$1"; exit 0 ;;
   "") stories; templates; shorts; studio; cast; director; lessons; science; atlas; cinema ;;
-  *) echo "Usage: sh assets/build.sh [stories|templates|shorts|studio|cast|director|lessons|science|atlas|cinema|voices|conversations]" >&2; exit 2 ;;
+  *) echo "Usage: sh assets/build.sh [stories|templates|shorts|studio|cast|director|lessons|science|atlas|cinema|voices|conversations|dialogue3d]" >&2; exit 2 ;;
 esac
 
 # Animated: the intro (hero), a vertical short, an app walkthrough.

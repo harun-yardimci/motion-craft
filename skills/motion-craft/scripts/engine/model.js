@@ -155,9 +155,11 @@ void main(){ vec3 n = normalize(vn); float d = clamp((dot(n, key) + 0.25) / 1.25
     const parts = list.map((p, i) => {
       if (p.shape && !SHAPES.includes(p.shape)) throw new Error(`model: part ${i + 1}: unknown shape "${p.shape}" (${SHAPES.join(", ")})`);
       const { mesh, L = [1, 0, 0, 0, 1, 0, 0, 0, 1] } = shape(p), sc = typeof p.scale === "number" ? [p.scale, p.scale, p.scale] : p.scale ?? [1, 1, 1];
-      const base = mul(euler(p.rot ?? []), mul([sc[0], 0, 0, 0, sc[1], 0, 0, 0, sc[2]], L)), at = p.at ?? [0, 0, 0];
+      const rotation = euler(p.rot ?? []), at = p.at ?? [0, 0, 0];
+      const scaled = ([x,y,z]) => mul(rotation, mul([sc[0]*x,0,0,0,sc[1]*y,0,0,0,sc[2]*z], L));
+      const base = scaled([1,1,1]);
       for (let k = 0; k < mesh.pos.length; k += 3) { const v = ap(base, [mesh.pos[k], mesh.pos[k + 1], mesh.pos[k + 2]]); reach = Math.max(reach, Math.hypot(v[0] + at[0], v[1] + at[1], v[2] + at[2])); }
-      return { mesh, base, at, bone: p.bone, offset: p.offset, col: hex(p.color ?? C.accent ?? C.teal), spec: p.shine ?? 0.35, spin: p.spin, opacity: p.opacity };
+      return { mesh, base, scaled, at, bone: p.bone, offset: p.offset, stretch: p.stretch, col: hex(p.color ?? C.accent ?? C.teal), spec: p.shine ?? 0.35, spin: p.spin, opacity: p.opacity };
     });
     return { parts, reach };
   }
@@ -186,7 +188,7 @@ void main(){ vec3 n = normalize(vn); float d = clamp((dot(n, key) + 0.25) / 1.25
     let pad = 0;
     for (const delta of offsets) if (delta) pad = Math.max(pad, Math.hypot(...delta));
     // A moving pivot or a close camera may fill the frame even with a small rest pose.
-    const extent = camera || o.bones ? Math.max(x, W-x, y, H-y) : (P.reach + pad) * size * 1.04 + 4;
+    const extent = camera || o.bones || P.parts.some(p => p.stretch) ? Math.max(x, W-x, y, H-y) : (P.reach + pad) * size * 1.04 + 4;
     const half = Math.min(1600, Math.ceil(extent)), side = half * 2;
     if (cv.width !== side || cv.height !== side) { cv.width = side; cv.height = side; }
     gl.viewport(0, 0, side, side); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -197,11 +199,18 @@ void main(){ vec3 n = normalize(vn); float d = clamp((dot(n, key) + 0.25) / 1.25
     if (camera) gl.uniform3fv(U.key, ap(camera.view, key).map((v) => v / kl));
     // Transparent parts last, without writing depth, so glass shows what is behind it.
     const order = P.parts.map((p, i) => ({ p, i, a: p.opacity === undefined ? 1 : val(p.opacity, t) })).sort((a, b) => (a.a < 1) - (b.a < 1) || a.i - b.i);
-    const spins = [];
+    const spins = [], stretches = [];
     for (const { p, i, a } of order) {
       if (a <= 0) continue;
       let local = p.base;
-      if (p.spin) { const deg = (p.spin.speed ?? 90) * Math.max(0, t - (p.spin.at ?? t0)), axis = p.spin.axis ?? "y"; spins.push((deg % 360).toFixed(1)); local = mul((axis === "x" ? rx : axis === "z" ? rz : ry)(rad(deg)), p.base); }
+      if (p.stretch) {
+        const factors = track(p.stretch, t);
+        if (factors.some(v => !(v > 0))) throw new Error("model: stretch must stay positive");
+        // Scale mesh axes before the part rotates into the bone's frame.
+        local = p.scaled(factors);
+        stretches.push(" s" + i + ":" + signature(factors));
+      }
+      if (p.spin) { const deg = (p.spin.speed ?? 90) * Math.max(0, t - (p.spin.at ?? t0)), axis = p.spin.axis ?? "y"; spins.push((deg % 360).toFixed(1)); local = mul((axis === "x" ? rx : axis === "z" ? rz : ry)(rad(deg)), local); }
       const bone = bones.get(p.bone);
       let centre = offsets[i] ? add(p.at, offsets[i]) : p.at;
       if (bone) {
@@ -223,7 +232,7 @@ void main(){ vec3 n = normalize(vn); float d = clamp((dot(n, key) + 0.25) / 1.25
     const view = camera ? " c:" + signature([...camera.view,...camera.target,camera.distance,camera.focal]) : "";
     const shifts = offsets.map((d, i) => d ? " " + i + ":" + d.map((v) => v.toFixed(4)).join(",") : "").join("");
     const pose = `${yaw.toFixed(1)} ${pitch.toFixed(1)} ${roll.toFixed(1)} ${fade.toFixed(2)}${spins.length ? " " + spins.join(" ") : ""}`;
-    el("image", { href: cv.toDataURL("image/png"), x: (x - half).toFixed(2), y: (y - half).toFixed(2), width: side, height: side, "data-pose": pose + shifts + joints + view }, g);
+    el("image", { href: cv.toDataURL("image/png"), x: (x - half).toFixed(2), y: (y - half).toFixed(2), width: side, height: side, "data-pose": pose + shifts + joints + view + stretches.join("") }, g);
   };
 
   // ── Scene check ───────────────────────────────────────────────────────────────────────────
@@ -236,6 +245,9 @@ void main(){ vec3 n = normalize(vn); float d = clamp((dot(n, key) + 0.25) / 1.25
       if (p.bone !== undefined && !ids.has(p.bone)) throw new Error(`model: part ${i + 1}: unknown bone "${p.bone}"`);
       if (p.offset !== undefined && !(Array.isArray(p.offset) && p.offset.length === 3 && p.offset.every(MK.isNumericTrack)))
         throw new Error(`model: part ${i + 1}: offset needs three numbers or numeric keyframe lists`);
+      if (p.stretch !== undefined && !(Array.isArray(p.stretch) && p.stretch.length === 3 &&
+        p.stretch.every(v => MK.isNumericTrack(v) && (Array.isArray(v) ? v.every(k => k[1] > 0) : v > 0))))
+        throw new Error("model: stretch needs three positive numbers or numeric keyframe lists");
       if (p.shape !== undefined && !SHAPES.includes(p.shape)) throw new Error(`model: part ${i + 1}: unknown shape "${p.shape}" (${SHAPES.join(", ")})`);
       if (p.shape === "lathe" && !(Array.isArray(p.profile) && p.profile.length >= 2)) throw new Error(`model: part ${i + 1}: lathe needs a profile [[x, r], …]`);
       if (p.shape === "extrude" && !(Array.isArray(p.points) && p.points.length >= 3)) throw new Error(`model: part ${i + 1}: extrude needs points [[x, y], …]`);

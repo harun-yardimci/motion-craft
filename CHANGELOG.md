@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.17.0 (22 December 2026)
+
+- Added `kit.stage3D` for rigged humans, bears, rabbits and robots. Speech, reactions, camera cuts and prop close-ups follow the dialogue timeline.
+- Added animated local `stretch` tracks to 3D parts, including the changing mouth shapes and blinking eyes of the new rigs.
+- Added six English videos with sound covering two stories, two science lessons and two worked math problems. Rebuild them with `sh assets/build.sh dialogue3d` on macOS.
+
 ## 2.16.0 (22 December 2026)
 
 - Added per-turn `reactions` for silent listeners. Their expressions and gestures follow the speaker through a pause while each character keeps a separate mouth track.

@@ -435,3 +435,16 @@ test("model: nested bones inherit motion, camera moves between held poses and se
   await assert.rejects(sig([{ ...base, bones: [bones[0]] }], [1]), /unknown bone/);
   await assert.rejects(sig([{ ...base, orbit: { distance: [[0,8],[1,0]] } }], [1]), /distance must stay positive/);
 });
+
+test("model: stretch follows the part clock, can be replayed and rejects collapsed axes", { timeout: 120000 }, async t => {
+  const model = { type:"model", fade:0, holdFps:4, parts:[
+    {shape:"cylinder", stretch:[1,[[0,1],[1,2,1]],1], spin:{axis:"z",speed:0}},
+  ] };
+  const times = [1,1.12,1.75,2];
+  const first = await sig([model],times);
+  if (!first) return t.skip("Chrome not available");
+  assert.equal(first[1],first[1.12]);
+  assert.notEqual(first[1],first[1.75]);
+  assert.deepEqual(first,await sig([model],times.reverse()));
+  await assert.rejects(sig([{ ...model, parts:[{stretch:[1,0,1]}] }],[1]),/stretch needs/);
+});

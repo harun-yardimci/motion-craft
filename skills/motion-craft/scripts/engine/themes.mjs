@@ -1,3 +1,4 @@
+import { stage3D } from "./stage3d.mjs";
 // Themes, looks and embedded fonts. Theme: palette + background + font + look + motion character.
 // A scene says `export const theme = "night"` or --theme is passed on the CLI; without a theme nothing changes.
 // Palette keys are the same as C in the runtime (ink, soft, teal, …); `accent` is the accent color.
@@ -84,6 +85,7 @@ export function lookOf(v, theme) {
 export function kitOf(theme, [W, H]) {
   const vertical = H > W;
   return {
+    stage3D: (T, options) => stage3D(T, options, W, H),
     W, H, theme: theme?.name ?? null, C: { ...BASE, accent: BASE.red, ...(theme?.colors ?? {}) },
     font: { display: theme?.fonts?.display ?? "MKDisplay", body: theme?.fonts?.body ?? null, hand: "MKHand", mono: "MKMono", poster: "MKPoster", geo: "MKGeo", sans: "MKSans" },
     motion: { in: theme?.motion?.in ?? "fade", text: theme?.motion?.text ?? "rise", transition: theme?.transition ?? "fade" },

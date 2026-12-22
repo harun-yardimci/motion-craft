@@ -51,6 +51,7 @@ There is **no image or video model** behind it. A scene is a JavaScript file in 
 - [One video, start to finish](#one-video-start-to-finish): a real run, from the request to the report
 - [What it makes](#what-it-makes)
   - [Talking characters and ambient sound](#talking-characters-and-ambient-sound)
+    - [3D dialogue and camera angles](#3d-dialogue-and-camera-angles)
   - [Film and animation techniques](#film-and-animation-techniques)
   - [Online course formats](#online-course-formats)
   - [Lessons and worked problems](#lessons-and-worked-problems)
@@ -134,11 +135,28 @@ The handwritten note ran off the right edge. Lint cannot see everything, so the 
 
 ## What it makes
 
-Every preview below comes from an [example scene](skills/motion-craft/examples). Run `sh assets/build.sh` to rebuild the gallery.
+Every preview below comes from an [example scene](skills/motion-craft/examples). Run `sh assets/build.sh` for the silent gallery and `sh assets/build.sh voices` for the voiced examples on macOS.
 
 ### Talking characters and ambient sound
 
 Open a poster to watch the **MP4 with sound**. The scenes use local macOS voices, hand-coded character rigs and synthesized ambience. Each source file includes the cast and dialogue.
+
+#### 3D dialogue and camera angles
+
+These six English shorts share a [3D stage](skills/motion-craft/references/scene-reference.md#talking-3d-characters). The characters, sets and props are WebGL geometry built in JavaScript. Every scene has a cast, a script and a camera plan. Change a voice and the cuts follow the new line timings.
+
+| [The Firefly Trail · Play with sound](assets/firefly-trail.mp4) | [A Stowaway in Bay Seven · Play with sound](assets/cargo-chirp.mp4) |
+| --- | --- |
+| [![A bear and a rabbit follow lights through a forest campsite](assets/firefly-trail.jpg)](assets/firefly-trail.mp4) | [![A robot and a child welcome a tiny passenger in the cargo bay](assets/cargo-chirp.jpg)](assets/cargo-chirp.mp4) |
+| [Forest story source](skills/motion-craft/examples/firefly-trail.mjs) · Moss and Rue lose their light. The camera cuts between their faces, then follows the fireflies toward camp. | [Three-voice story source](skills/motion-craft/examples/cargo-chirp.mjs) · A rock sneezes. A reverse angle reveals an egg, and a third voice joins the crew. |
+| **[Do Magnets Always Attract? · Play with sound](assets/magnet-turn.mp4)** | **[Inside a Seed · Play with sound](assets/seed-window.mp4)** |
+| [![Two magnets with red ends facing each other on Ada and Ben’s table](assets/magnet-turn.jpg)](assets/magnet-turn.mp4) | [![A rabbit and a teacher inspect roots and leaves through the side of a planter](assets/seed-window.jpg)](assets/seed-window.mp4) |
+| [Physics lesson source](skills/motion-craft/examples/magnet-turn.mjs) · Watch the red poles repel. An overhead shot shows one magnet turn through 180 degrees before the pair snaps together. | [Plant lesson source](skills/motion-craft/examples/seed-window.mjs) · Follow a root below the soil, tilt up with the shoot and move in for the leaves unfolding. |
+| **[Hidden Cubes · Play with sound](assets/hidden-cubes.mp4)** | **[Token Odds · Play with sound](assets/token-odds.mp4)** |
+| [![A child and a robot separate two layers of a stack of cubes](assets/hidden-cubes.jpg)](assets/hidden-cubes.mp4) | [![Two friends count red and blue tokens on a tray](assets/token-odds.jpg)](assets/token-odds.mp4) |
+| [Volume problem source](skills/motion-craft/examples/hidden-cubes.mjs) · How many cubes are in the stack, including the ones hidden behind the front row? Count a layer from above, then multiply by the number of layers. | [Probability problem source](skills/motion-craft/examples/token-odds.mjs) · A red token leaves the tray. Use the pause to predict how the chance of drawing blue changes. |
+
+On macOS, run `sh assets/build.sh dialogue3d` to regenerate these six MP4s and posters. To change the cast or camera, open a source file and edit `dialogue.cast`, `actors` or `shots`. The [stage recipe](skills/motion-craft/references/scene-reference.md#talking-3d-characters) includes a two-speaker example.
 
 #### Stories, lessons and worked problems
 
@@ -205,7 +223,7 @@ node skills/motion-craft/scripts/motion.mjs skills/motion-craft/examples/bubble-
 node skills/motion-craft/scripts/motion.mjs skills/motion-craft/examples/bubble-school.mjs --dub --subtitles
 # Rebuild the six stories, lessons and worked problems on macOS
 sh assets/build.sh conversations
-# Rebuild all ten voiced videos and posters on macOS
+# Rebuild all sixteen voiced videos and posters on macOS
 sh assets/build.sh voices
 ```
 

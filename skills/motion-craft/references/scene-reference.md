@@ -357,6 +357,42 @@ const ring = {
 
 **Exploded view.** `explode` takes one screenshot (`src`, drawn `w` × `h` centred on `x, y`) and pulls it apart: at `at` the screen tilts (`angle`, default 45°, `squash` 0.55, `scale` 0.82) and then each layer lifts off it by `gap` (over `dur`, default 1.6 s); at `close` it stacks back into the flat screen. Layer 0 is the bottom (usually the whole screen); every other layer is a `region` of the image (`[x, y, w, h]` as 0–1 of the image, measured on the screenshot) with corner radius `r`, so the parts sit exactly in place when stacked. `fill` draws a plain card instead (or behind a transparent image). Labels stand in a column to the right, joined to their layer; `active: [[t, index]]` lifts one layer a little higher, colors its label line and dims the rest. Use the product's real screenshot. Example: `examples/exploded-screen.mjs`.
 
+### Talking 3D characters
+
+Use `kit.stage3D(T, options)` for a voiced scene with a shared perspective camera. It returns a regular `{scene, bg, look}` object. Spread it into the return value to add synthesized effects or ambience. The cast in [dialogue and lip sync](audio.md#dialogue-and-lip-sync) supplies the voices. Give every speaker and listener a matching ID in `actors`.
+
+```js
+export const size = [1280, 720], compat = 1.3;
+export const dialogue = {
+  cast: { rue: { voice: "say:Karen" }, moss: { voice: "say:Daniel" } },
+  turns: [
+    { speaker: "rue", text: "Did you see that?", emotion: "curious", reactions: { moss: "surprised" } },
+    { speaker: "moss", text: "A firefly!", emotion: "excited", reactions: { rue: "happy" } },
+  ],
+};
+export function build(T, { stage3D }) {
+  const reply = T.turns[1];
+  return stage3D(T, {
+    title: "A light in the dark",
+    actors: {
+      rue:  { kind: "rabbit", at: [-1.6, 0, 0], yaw: 22, skin: "#FFEBD4" },
+      moss: { kind: "bear", at: [1.6, 0, 0], yaw: -22, color: "#419F84" },
+    },
+    shots: [
+      [0, 5, 10, 10.8, [0, 1.7, 0]],
+      [reply.start, -24, 6, 6, [1.5, 2.1, 0]],
+      [reply.end, -8, 9, 10.8, [0, 1.7, 0], 1.2],
+    ],
+  });
+}
+```
+
+- Each actor has a root at its feet, a chest, a head, shoulders, elbows and facial joints. Use `kind` of `human` (default), `robot`, `bear` or `rabbit`. Customize `skin`, `color`, `accent`, `hair` and the human `hat` flag. Orient actors toward each other with `yaw`. Override local head yaw and pitch with `look` and `tilt` in degrees or numeric keyframes.
+- Write a shot as `[start, azimuth, elevation, distance, [targetX, targetY, targetZ], travelSeconds]`. Start at zero and list shots in time order. Omit travel time for a cut. For a move, the camera begins travelling at `start`. Give it time to arrive before the next shot. Use `T.turns[i].start` or `.end` to keep cuts in sync after dubbing. See [The Firefly Trail](../examples/firefly-trail.mjs) and [A Stowaway in Bay Seven](../examples/cargo-chirp.mjs).
+- Supply `parts` and `bones` for props in the same coordinate system. The floor is at Y = 0. In a scene without inserts, set a part’s `bone` to `"moss.elbow1"` to move it with the forearm. For a clean view of freestanding props, use `inserts: [[start, end], …]` with ordered, disjoint time ranges. The insert uses only the prop hierarchy. See the overhead views in [Hidden Cubes](../examples/hidden-cubes.mjs) and [Token Odds](../examples/token-odds.mjs).
+- Set `sky`, `floor`, `bar` and `highlight` to six-digit hex colors. Put decorative scene elements in `backdrop`. The title and optional `caption` accept text keyframes. Captions default to the current line.
+- Use `stretch: [x, y, z]` on any model part for animated multipliers of its local scale. Each axis takes a positive number or numeric keyframes. A cylinder grows along its local Y axis, even after rotation. [Inside a Seed](../examples/seed-window.mjs) offsets each growing segment by half its length to anchor one end. The 3D mouth uses the same mechanism for the width and opening of each viseme.
+
 ### 3D joints and camera orbits
 
 For a rigid character, list `bones` in parent-first order on a `model`. Each bone has a unique `id`, an optional `parent`, a pivot `at` in its parent’s coordinates and `rot` in degrees around local X, Y and Z. Each vector takes three numbers or numeric tracks. A root is relative to the model. A child’s pivot travels with the parent. Attach any number of parts to a joint by setting their `bone` field. Their `at` and `offset` then use that joint’s coordinates. Unattached parts stay in model space.

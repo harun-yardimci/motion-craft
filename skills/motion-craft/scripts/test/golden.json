@@ -884,6 +884,58 @@
   "18.5": "a0ddb6ad309db967",
   "20.6": "7f9f24dcd7eba901"
  },
+ "firefly-trail · style 2 · compat 1.3": {
+  "1": "903aa1ec00bad0f0",
+  "2.6": "58c31ea232478c1e",
+  "5.1": "5a35013c6cfcdad0",
+  "7.3": "74d661a19e255273",
+  "10.1": "d1c5ea034927e22d",
+  "12.2": "96bf7fe9b8e5065e"
+ },
+ "cargo-chirp · style 2 · compat 1.3": {
+  "3": "c19a458e49bde52c",
+  "0.7": "bb79e069f07beaa0",
+  "5.4": "9a21044bfc12d95a",
+  "6.8": "262680dced2b1de0",
+  "8.2": "11d8c2ee836ade21",
+  "10.6": "3b6d3a4744d270e7",
+  "12.8": "dfbcde57be0083e4"
+ },
+ "magnet-turn · style 2 · compat 1.3": {
+  "10": "ff17f789a71bafc6",
+  "1.3": "eb28ad64df198cf2",
+  "3.6": "f549002a37ddb017",
+  "5.6": "4e5f97f8b25f5701",
+  "8.6": "8b70dfcad542d637",
+  "12.4": "6fe6654ac858476b",
+  "13.2": "e8c85c1bae11d10f"
+ },
+ "seed-window · style 2 · compat 1.3": {
+  "1.2": "f8081bb70197af82",
+  "3.6": "35ac36e998f5548b",
+  "6.2": "039862e681497ffd",
+  "8.3": "c762fad6d2034a7d",
+  "10.1": "b8ec4f682f3984a2",
+  "12.4": "eea81d9e69c4d728"
+ },
+ "hidden-cubes · style 2 · compat 1.3": {
+  "4": "92b70346e6d032a5",
+  "12": "a5eae1e0f889d6bc",
+  "1.3": "5fdea426851be15b",
+  "7.5": "360848fb2d2864f8",
+  "9.1": "20630b5ebb9ec5ae",
+  "15.5": "59c279597a42de5c",
+  "17.2": "ae4e5b036bd85a22"
+ },
+ "token-odds · style 2 · compat 1.3": {
+  "2": "9ef264b07252a511",
+  "5": "5e45ad14fe6c2522",
+  "7": "28fa2d2751614f84",
+  "12": "8e558da95574d21e",
+  "14": "127b7ec2515126c5",
+  "9.7": "3bb2ae11ea4a90b1",
+  "17.9": "e9e4b5e8646d03b0"
+ },
  "creature-casting · style 2 · compat 1.3": {
   "0.5": "7147343bd08dcfce",
   "1.5": "ddc132c53ea4fdac"
