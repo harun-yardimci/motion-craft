@@ -50,6 +50,8 @@ There is **no image or video model** behind it. A scene is a JavaScript file in 
 
 - [One video, start to finish](#one-video-start-to-finish): a real run, from the request to the report
 - [What it makes](#what-it-makes)
+  - [Film and animation techniques](#film-and-animation-techniques)
+  - [Online course formats](#online-course-formats)
   - [Lessons and worked problems](#lessons-and-worked-problems)
   - [Science and geometry](#science-and-geometry)
   - [History, geography and astronomy](#history-geography-and-astronomy)
@@ -133,22 +135,48 @@ The handwritten note ran off the right edge. Lint cannot see everything, so the 
 
 Every preview below comes from an [example scene](skills/motion-craft/examples). Run `sh assets/build.sh` to rebuild the gallery.
 
+### Film and animation techniques
+
+Open a title for the complete scene. The portraits, props, lighting and sets are drawn in JavaScript. Each short tells a story without dialogue.
+
+| [Anime · Lakeside wind](skills/motion-craft/examples/anime-breeze.mjs) | [Caricature · A pinch of pepper](skills/motion-craft/examples/pepper-pop.mjs) |
+| --- | --- |
+| ![A traveler blinks as petals cross the lake and the wind catches a red scarf](assets/anime-breeze.gif) | ![A chef leans back and sneezes so hard that his hat flies off](assets/pepper-pop.gif) |
+| **Animating on twos.** Watch the hair and scarf change every other frame while the camera moves on every frame of the 24 fps video. | **Anticipation and follow-through.** The chef winds up before the sneeze. His hat keeps moving after his head stops. |
+| [**Macro lighting · Newton’s cradle**](skills/motion-craft/examples/steel-cradle.mjs) | [**Film noir · Platform 7**](skills/motion-craft/examples/noir-crossing.mjs) |
+| ![A row of reflective steel balls passes motion between the two ends](assets/steel-cradle.gif) | ![A foreground pillar sweeps past a rain-soaked platform, leaving only a red suitcase](assets/noir-crossing.gif) |
+| **Material study.** Dark bands, a bright rectangular reflection and a warm rim suggest polished metal. Floor reflections move with the pendulums. | **Hidden cut.** A pillar crosses the lens. Look at what changes behind it and what stays in the same place. |
+
+### Online course formats
+
+These silent videos use English narration scripts and estimated timing. The controls and answers follow the script. Pause the video to make a prediction before the reveal.
+
+| [Digital chalkboard · A square in four pieces](skills/motion-craft/examples/square-proof.mjs) | [Virtual lab · Amplitude](skills/motion-craft/examples/wave-lab.mjs) |
+| --- | --- |
+| ![A square splits into two smaller squares and two rectangles to explain the middle term of a binomial square](assets/square-proof.gif) | ![A moving waveform doubles in height while two marked crests remain the same distance apart](assets/wave-lab.gif) |
+| **Visual proof.** Point to each yellow rectangle as the two copies of *ab* combine into *2ab*. | **Change one variable.** Compare the crest markers as the animated amplitude control moves from 1 to 2 metres. |
+| [**Mini quiz · How much pizza remains?**](skills/motion-craft/examples/fraction-quest.mjs) | [**3D manipulatives · Building a prism**](skills/motion-craft/examples/volume-stack.mjs) |
+| ![Six pizza slices form three pairs and the correct choice lights up](assets/fraction-quest.gif) | ![The camera orbits a blue layer of twelve cubes as twelve orange cubes settle on top](assets/volume-stack.gif) |
+| **Predict, count, regroup.** Pick an answer. Pair the six remaining eighths to see why they make three quarters. | **Build a solid.** Count a row from above, multiply by the number of rows, then watch a second layer land. |
+
+Run `sh assets/build.sh cinema` to regenerate these eight GIFs and the 1280×720 MP4s in `out/templates/`. See the [style recipes](skills/motion-craft/references/styles.md#17-film-and-animation-techniques) for timing and adaptation tips.
+
 ### Lessons and worked problems
 
-Choose a question to teach. Each title opens a self-contained JavaScript scene with a Turkish narration script. The previews are silent and use estimated speech timing.
+Choose a question to teach. Each title opens a self-contained JavaScript scene with an English narration script. The previews are silent and use estimated speech timing.
 
 | [Board lesson](skills/motion-craft/examples/algebra-board.mjs) | [Fraction strips](skills/motion-craft/examples/fraction-fold.mjs) |
 | --- | --- |
 | ![A teacher solves 2(x + 3) = 14 and checks x = 4 on a green board](assets/algebra-board.gif) | ![A half becomes two quarters, then three colored pieces slide into a common strip](assets/fraction-fold.gif) |
 | Keep each equation beside the operation that produced it. Substitute the answer into the original problem. | Cut a half into quarters without changing its length. Move the pieces to show why the sum is three quarters. |
 | **[Multiple choice](skills/motion-craft/examples/percent-quiz.mjs)** | **[Graph a system](skills/motion-craft/examples/line-meeting.mjs)** |
-| ![Four choices for an 80 TL backpack at 25 percent off, followed by the discount and sale price](assets/percent-quiz.gif) | ![Two points follow y = 2x and y = 6 − x to their intersection at (2, 4)](assets/line-meeting.gif) |
-| Give learners a moment to pick an answer. Show why 20 TL is the saving and 60 TL is the price. | Trace each line, set the two expressions equal and read both coordinates from the axes. |
+| ![Four choices for an $80 backpack at 25 percent off, followed by the discount and sale price](assets/percent-quiz.gif) | ![Two points follow y = 2x and y = 6 − x to their intersection at (2, 4)](assets/line-meeting.gif) |
+| Give learners a moment to pick an answer. Show why 20 dollars is the saving and 60 dollars is the price. | Trace each line, set the two expressions equal and read both coordinates from the axes. |
 | **[Grouped columns](skills/motion-craft/examples/club-chart.mjs)** | **[Mean and median](skills/motion-craft/examples/mean-median.mjs)** |
 | ![Three classes compare September and October book counts on the same scale](assets/club-chart.gif) | ![Five ordered dots show the mean shifting from four to six while the median stays at four](assets/mean-median.gif) |
 | Who read the most in October? Who improved the most? The same fictional reading log gives two different answers. | Replace 6 with 16. Compare the moving average marker with the fixed middle value on one number line. |
 | **[A story problem](skills/motion-craft/examples/bus-count.mjs)** | **[Reading comprehension](skills/motion-craft/examples/seed-story.mjs)** |
-| ![Passengers board and leave a yellow bus, then the five remaining passengers are counted](assets/bus-count.gif) | ![Misket plants a seed, rain falls, a flower blooms and the missing event is replayed](assets/seed-story.gif) |
+| ![Passengers board and leave a yellow bus, then the five remaining passengers are counted](assets/bus-count.gif) | ![Pip plants a seed, rain falls, a flower blooms and the missing event is replayed](assets/seed-story.gif) |
 | Translate each stop into an operation. Count the faces in the windows to check the result. | Hide one event in a four-part story. Let the viewer recall what happened before the sprout appeared, then replay that moment. |
 
 To adapt a lesson, change the values and the spoken example together. [The teaching notes](skills/motion-craft/references/math.md#teaching-patterns) explain where the answer comes from and when to reveal it. To explore an example from the repository root, run
@@ -161,7 +189,7 @@ Run `sh assets/build.sh lessons` to rebuild the eight GIFs and their MP4s in `ou
 
 ### Science and geometry
 
-Each pair starts with a 3D explanation on the left and a worked problem on the right. Open a title for the full JavaScript scene. Five scenes use the built-in WebGL renderer, including the prism problem. All eight include Turkish narration scripts. The silent previews use estimated timing.
+Each pair starts with a 3D explanation on the left and a worked problem on the right. Open a title for the full JavaScript scene. Five scenes use the built-in WebGL renderer, including the prism problem. All eight include English narration scripts. The silent previews use estimated timing.
 
 | Concept | Step-by-step solution |
 | --- | --- |
@@ -182,7 +210,7 @@ The pendulum and free fall use slow motion for teaching. Use the supplied quanti
 
 ### History, geography and astronomy
 
-Each row pairs a short story with a concept and a worked question. Open a title to edit the scene or its Turkish narration. All shapes, diagrams and 3D models are drawn in code.
+Each row pairs a short story with a concept and a worked question. Open a title to edit the scene or its English narration. All shapes, diagrams and 3D models are drawn in code.
 
 | Story | Explanation | Worked problem |
 | --- | --- | --- |
@@ -252,9 +280,9 @@ Edit the `cards` array. One entry supplies the spoken sentence, display text and
 
 #### A riddle for two speakers
 
-![Four moments in a Turkish riddle. The pilot asks what gets wetter as it dries, the cat guesses a sponge, the pilot reveals a towel and the cat replies.](assets/riddle-duet.jpg)
+![Four moments in an English riddle. The pilot asks what gets wetter as it dries, the cat guesses a sponge, the pilot reveals a towel and the cat replies.](assets/riddle-duet.jpg)
 
-[The Turkish riddle](skills/motion-craft/examples/riddle-duet.mjs) uses a single transcript. Each turn names the speaker and gives both characters a pose. Only the speaker’s mouth follows the words. The other character can think, blink or jump in surprise. Supply a recording of the whole exchange for voiced playback.
+[The towel riddle](skills/motion-craft/examples/riddle-duet.mjs) uses a single transcript. Each turn names the speaker and gives both characters a pose. Only the speaker’s mouth follows the words. The other character can think, blink or jump in surprise. Supply a recording of the whole exchange for voiced playback.
 
 Preview any one from the repository root, or rebuild just these five examples and their README previews with `sh assets/build.sh templates`. The MP4s go to `out/templates/`.
 
@@ -291,7 +319,7 @@ Watch what the camera reveals. In the birthday scene, the first shot hides two g
 | [A birthday wish · surprise reveal](skills/motion-craft/examples/birthday-cut.mjs) | [Kite rescue · tracking shot](skills/motion-craft/examples/kite-rescue.mjs) |
 | --- | --- |
 | ![A child looks at a birthday candle. The camera pulls back to reveal two friends and falling confetti](assets/birthday-cut.gif) | ![A gust takes a kite up the hill. A cat leaps from a wall, catches the string and flies the kite](assets/kite-rescue.gif) |
-| Cut from a worried face to the candle. Pull back on “Sürpriz!” so the guests arrive together. | Follow the loose string from the child to the cat. The Turkish captions stay in place as the camera moves. |
+| Cut from a worried face to the candle. Pull back on “Surprise!” so the guests arrive together. | Follow the loose string from the child to the cat. The captions stay in place as the camera moves. |
 | **[Match point · visual comedy](skills/motion-craft/examples/net-point.mjs)** | **[Hello, floe! · 3D duet](skills/motion-craft/examples/snow-hello.mjs)** |
 | ![Two players trade shots until the ball stops on the net. The camera zooms in, then shows both reactions](assets/net-point.gif) | ![Two penguins in knitted caps take turns bowing, lean in together and wave](assets/snow-hello.gif) |
 | Tie the hands, paddles and bounce to one beat. Hold the close-up just long enough to see where the ball stopped. | Two rigs share one ice floe. Delay the second bow and move closer when they lean in. |
@@ -310,7 +338,7 @@ const orbit = {
 const island = { type: "model", parts, orbit, size: 126, fade: 0 };
 ```
 
-Run `sh assets/build.sh director` to rebuild these GIFs and the six silent MP4s. The Turkish scenes use estimated speech timing until you add a voice track.
+Run `sh assets/build.sh director` to rebuild these GIFs and the six silent MP4s. The narrated scenes use estimated speech timing until you add a voice track.
 
 ### Walk cycles, dialogue and shared props
 
@@ -320,8 +348,8 @@ These six scenes use the same `build(T, kit)` entry point. Each title opens the 
 | --- | --- |
 | ![A walker in a mustard coat and red scarf crosses an autumn park](assets/park-walk.gif) | ![A runner accelerates past a moonlit skyline, lifting both feet between strides](assets/night-run.gif) |
 | The paths, trees and leaves move at different speeds. The planted foot moves with the path. | A shorter ground contact leaves time for both shoes to lift. Speed up the same track that moves the road. |
-| **[Moon radio · Turkish dialogue](skills/motion-craft/examples/radio-pair.mjs)** | **[Pass it on · handoff](skills/motion-craft/examples/relay-star.mjs)** |
-| ![Two radio hosts take turns speaking and look up at the moon as Turkish subtitles appear](assets/radio-pair.gif) | ![Two characters meet at the centre, pass a gold star and raise their free hands](assets/relay-star.gif) |
+| **[Moon radio · English dialogue](skills/motion-craft/examples/radio-pair.mjs)** | **[Pass it on · handoff](skills/motion-craft/examples/relay-star.mjs)** |
+| ![Two radio hosts take turns speaking and look up at the moon as English subtitles appear](assets/radio-pair.gif) | ![Two characters meet at the centre, pass a gold star and raise their free hands](assets/relay-star.gif) |
 | One transcript drives the subtitles, each speaker’s turn and a listener’s glance. The mouth rounds or widens with the written vowels. | Both palms follow the star at the exchange. Move the contact point to change where their hands meet. |
 | **[Snow line · 3D diorama](skills/motion-craft/examples/alpine-tram.mjs)** | **[Four hops · 3D toy](skills/motion-craft/examples/pocket-bot.mjs)** |
 | ![A red cable car crosses a lake between snowy mountains as the model turns](assets/alpine-tram.gif) | ![A toy robot with a spinning propeller hops across five coloured keys](assets/pocket-bot.gif) |

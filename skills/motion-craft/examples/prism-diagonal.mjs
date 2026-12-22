@@ -1,6 +1,6 @@
 // A rectangular prism. Both Pythagorean triangles use the same base diagonal.
-const lines = ["Bu dikdörtgenler prizmasının cisim köşegeni kaç santimetre?", "Önce tabana yukarıdan bakalım.", "Üçün ve dördün kareleri toplamı yirmi beş, karekökü beş.", "Şimdi beş ile on ikiyi dik kenar olarak kullanalım.", "Karekökü alalım, cisim köşegeni on üç santimetredir."];
-export const narration = {lang: "tr",text: lines.join(" ")};
+const lines = ["How long is the diagonal through this box?", "Look straight down at the base.", "Three squared plus four squared is twenty-five, whose square root is five.", "Use five and twelve as the legs of a right triangle.", "Take the square root to get a diagonal of thirteen centimetres."];
+export const narration = {lang: "en",text: lines.join(" ")};
 export function build(T, {font}) {
   const [,view,base,space,answer] = lines.map((s,i) => i ? T(s) : 0);
   const a = 3, b = 4, h = 12, d = Math.hypot(a,b), D = Math.hypot(d,h);
@@ -29,11 +29,11 @@ export function build(T, {font}) {
     [space,side,1.4],[space+1.4,end,T.end-space-1.4,"linear"]
   ];
   const scene = [
-    label("Cisim köşegeni kaç cm?",76,76,59,ink,{font: font.display}),
-    label("GEOMETRİ   /   3B MODEL",1202,77,23,ink,{font:font.mono,anchor:"end"}),
+    label("How long is the diagonal?",76,76,59,ink,{font: font.display}),
+    label("GEOMETRY   /   3D MODEL",1202,77,23,ink,{font:font.mono,anchor:"end"}),
     {type:"model",x:333,y:397,parts,fade:0,size:camera(36,78,35,37,30,104),
       orbit: {azimuth:camera(-23,0,-18,-38,-68),roll:camera(28,0,26,34,6),elevation:camera(17,90,16,2),distance:22,focal:22,target:[0,camera(h/2,0,h/2,h/2),0]}},
-    label(`Taban   ${a} cm × ${b} cm`,641,191,34,ink),label(`Yükseklik   ${h} cm`,641,248,34,ink),
+    label(`Base   ${a} cm × ${b} cm`,641,191,34,ink),label(`Height   ${h} cm`,641,248,34,ink),
   ];
   const steps = [[base,`d=\\sqrt{${a}^2+${b}^2}=\\sqrt{${d*d}}=${d}`,mint],
     [space,`D=\\sqrt{${d}^2+${h}^2}`,pink],[answer,`D=\\sqrt{${D**2}}=${D}\\,\\mathrm{cm}`,pink]];

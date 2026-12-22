@@ -1,12 +1,12 @@
 // A close-up radio play. The transcript drives mouth shapes, reaction shots and subtitles.
 export const theme = "night";
 const turns = [
-  { host: 0, text: "Ay neden bizi takip ediyor?" },
-  { host: 1, text: "Belki de radyoyu dinliyordur." },
-  { host: 0, text: "O zaman sıradaki şarkı..." },
-  { host: 1, text: "Ay'a gelsin!" },
+  { host: 0, text: "Why does the Moon follow us?" },
+  { host: 1, text: "Maybe it likes our show." },
+  { host: 0, text: "Then our next song..." },
+  { host: 1, text: "Goes out to the Moon!" },
 ];
-export const narration = { lang: "tr", text: turns.map(t => t.text).join(" ") };
+export const narration = { lang: "en", text: turns.map(t => t.text).join(" ") };
 export function build(T, { W, font }) {
   const ink = "#16152E", gold = "#FFBE49", paper = "#FFF0D8", pink = "#F9597B", sky = "#363161";
   const flat = { stroke: "none", fade: 0 };
@@ -35,7 +35,7 @@ export function build(T, { W, font }) {
   }
   scene.push({ type: "path", d: "M0 567H1280V720H0Z", fill: ink, ...flat },
     { type: "rect", x: 523, y: 491, w: 234, h: 77, rx: 15, fill: pink, ...flat },
-    { type: "text", text: "CANLI", x: 640, y: 532, anchor: "middle", tracking: 8, font: font.mono, size: 40, color: ink, ...flat });
+    { type: "text", text: "LIVE", x: 640, y: 532, anchor: "middle", tracking: 8, font: font.mono, size: 40, color: ink, ...flat });
   for (const [i,turn] of turns.entries()) scene.push({ type: "kinetic", text: turn.text, x: 640, y: 644, color: paper,
     anchor: "middle", size: 54, font: font.sans, by: "word", fx: "rise", sync: true, show: [start[i], start[i+1] ?? 1e9], fade: 0 });
   return { bg: sky, scene };

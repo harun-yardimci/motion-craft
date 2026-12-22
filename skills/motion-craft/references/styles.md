@@ -118,7 +118,7 @@ Start with a [mascot and its rig](scene-reference.md#cartoon-rigs-and-comic-pane
 | An anime character notices something | Move the near skyline faster than the distant one. Let the eyes follow a light, then lift the head and hand. | [Anime signal](../examples/anime-signal.mjs) |
 | A silent retro title | Use the same beat for step length, opposing arm swings and the arrival of letters. Hold the final pose clear of the title. | [Retro strut](../examples/retro-strut.mjs) |
 | A manga joke | Keep the setup visible. Change the clock, then replace the establishing shot with a cropped reaction. Save impact lines for the punchline. | [Manga page](../examples/manga-page.mjs) |
-| Two hosts trading lines | Give each turn a speaker and two poses. Derive `talk` ranges and bubble text from the same transcript so only one mouth moves. | [Turkish riddle](../examples/riddle-duet.mjs) |
+| Two hosts trading lines | Give each turn a speaker and two poses. Derive `talk` ranges and bubble text from the same transcript so only one mouth moves. | [Towel riddle](../examples/riddle-duet.mjs) |
 
 Check a planted foot, the highest hop, the widest hand gesture and the instant a panel changes. The panel clips its contents, so a bubble can be cut off even with clean canvas lint.
 
@@ -158,7 +158,27 @@ Start with the moment the viewer needs to see. Set the positions of the actors a
 | 3D performance | [Tempo](../examples/drum-bear.mjs) | Attach the mallet to the forearm. Check the contact frame against the drum skin from the side. |
 | Moving camera, still subject | [North Point](../examples/beacon-orbit.mjs) | Keep parts fixed. Sweep `orbit.azimuth`, raise `elevation` and pull away as the platform comes into view. |
 
+## 17. Film and animation techniques
+
+- [Anime portrait](../examples/anime-breeze.mjs) — At 24 fps, sample the hair and blink at 12 fps for a two-frame hold. Give long locks and cloth different pivot points and delays. Keep the camera on continuous time.
+- [Editorial caricature](../examples/pepper-pop.mjs) — Exaggerate one feature. Pivot the head and hat together, then give the hat a separate vertical track at the sneeze. Scrub either side of `hit` to check the eye change.
+- [Reflective objects](../examples/steel-cradle.mjs) — Combine radial gradients, curved dark shapes, narrow white reflections and a blurred image below the object. This is a stylized studio shot using idealized pendulum motion. The lighting is drawn in SVG.
+- [Noir](../examples/noir-crossing.mjs) — Track the background, platform and foreground at different speeds. Put the cut at the instant the post covers the character and shadow. Keep one spot color visible on either side of the cut.
+
+## 18. Online course formats
+
+Choose a format based on the action the learner should take. These are videos. Use the narration cues to leave thinking time before showing a solution.
+
+| Learner action | Starting scene | What to keep in sync |
+| --- | --- | --- |
+| Explain a formula | [Digital chalkboard](../examples/square-proof.mjs) | Match each colored region to one term. Show both cross terms before simplifying. |
+| Predict a change | [Wave lab](../examples/wave-lab.mjs) | Drive the curve, markers, guides and slider with one amplitude track. Keep wavelength fixed. |
+| Choose and justify | [Fraction quiz](../examples/fraction-quest.mjs) | Allow time to choose, count the remaining eighths, group by twos and then reveal the equivalent fraction. Update the script and labels together when changing the example. |
+| Count hidden objects | [Volume stack](../examples/volume-stack.mjs) | Start overhead, rotate to reveal depth and add the next layer in a different color. Check the answer against the final part count. |
+
 ## Choosing
+- A visual proof, virtual experiment, quiz or 3D counting activity → 18.
+- A close-up in anime, caricature, macro lighting or film noir → 17.
 - Multiple actors, changing shots or a perspective orbit → 16.
 - A whiteboard lesson, clay animation, toy, 3D landscape or assembly → 15.
 - A silhouette fable, pixel animation or visual puzzle → 14.

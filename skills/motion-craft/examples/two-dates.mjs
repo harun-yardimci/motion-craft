@@ -1,7 +1,7 @@
 // Ece is a fictional pupil. The dates on her classroom cards are historical milestones.
-const lines = ["Ece iki tarihi karıştırdı.", "Önce hangi olay yaşanmıştı?", "Meclis Ankara’da açıldı.", "Ardından Cumhuriyet ilan edildi.", "Ece kartları sıraya koydu!"];
+const lines = ["Ece mixed up two dates.", "Which event came first?", "The Grand National Assembly opened in Ankara.", "Then the Republic of Turkey was proclaimed.", "Ece put the cards in order!"];
 export const size = [1280,720], compat = 1.3;
-export const narration = {lang: "tr",text: lines.join(" ")};
+export const narration = {lang: "en",text: lines.join(" ")};
 export function build(T, {font}) {
   const cues = lines.map((s,i) => i ? T(s) : 0), [,ask,first,second,order] = cues;
   const cream = "#FFF1CF", ink = "#29203D", coral = "#D64436", teal = "#00695E", bg = "#C3DEDA";
@@ -19,8 +19,8 @@ export function build(T, {font}) {
     rig:{lookX:1,head:[[0,-9],[ask,16,0.32],[first,-6,0.46],[second,12,0.38],[order,-8,0.38]],
       armR:[[0,62],[first,121,0.4],[second,90,0.45],[order,135,0.35]]}});
   const entries = [
-    ["23 NİSAN","1920","Meclisin açılışı",teal,first],
-    ["29 EKİM","1923","Cumhuriyet’in ilanı",coral,second],
+    ["23 APRIL","1920","Assembly opens",teal,first],
+    ["29 OCTOBER","1923","Republic declared",coral,second],
   ];
   entries.forEach(([date,year,event,color,at],i) => {
     const side = i ? 1 : -1, dur = T.end-order;

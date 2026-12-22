@@ -1,7 +1,7 @@
 // Two lines, one solution. The same crossing drives the traces, guides and algebra.
 export const theme = "calm";
-const lines = ["Bu iki doğru nerede kesişir?", "Mavi doğru her adımda iki birim yükseliyor.", "Kırmızı doğruysa altıdan başlayıp birer birer iniyor.", "Kesişimde iki doğrunun yüksekliği eşit.", "Üç iks altıysa, iks iki olur.", "İki adım sağa, dört adım yukarı."];
-export const narration = { lang: "tr", text: lines.join(" ") };
+const lines = ["Where do these two lines meet?", "The blue line rises two units for every step to the right.", "The red line starts at six and drops one unit per step.", "At the intersection, the two heights are equal.", "Three times x is six, so x is two.", "Two steps right and four up."];
+export const narration = { lang: "en", text: lines.join(" ") };
 export function build(T, { font }) {
   const [,up,down,equal,solve,point] = lines.map((s,i) => i ? T(s) : 0);
   const ink = "#142B45", blue = "#2B50CA", red = "#CB4333", green = "#007558";
@@ -10,7 +10,7 @@ export function build(T, { font }) {
   const X = v => graph.x + v*graph.w/b, Y = v => graph.y + (b-v)*graph.h/b;
   const f = `${a}*x`, g = `${b}-x`;
   const scene = [
-    { type: "text", text: "İki doğru nerede kesişir?", x: 89,y: 90,size: 61,font: font.display,color: ink,fade: 0 },
+    { type: "text", text: "Where do the lines meet?", x: 89,y: 90,size: 61,font: font.display,color: ink,fade: 0 },
     { type: "plane", ...graph,step: 1,tickSize: 24,xlabel: "x",ylabel: "y",fade: 0,
       curves: [{ fn: f,color: blue,width: 7,draw: [[0,0],[up,1,down-up,"linear"]] },
         { fn: g,color: red,width: 7,draw: [[0,0],[down,1,equal-down,"linear"]] }],

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.14.0 (22 December 2026)
+
+- Switched recent gallery scenes to English, including narration, text, numeric formats, cues and previews. Localized projects can still set `narration.lang` and supply their own scripts.
+- Added original anime, caricature, macro lighting and film noir shorts with editable camera and character motion.
+- Added four English course videos covering an area proof, wave amplitude, equivalent fractions and volume. Run `sh assets/build.sh cinema` to rebuild all eight previews.
+
 ## 2.13.0 (22 December 2026)
 
 - Added nine Turkish lessons in history, geography and astronomy. Each subject has a story, an explanation and a worked problem. Run `sh assets/build.sh atlas` to rebuild the gallery.

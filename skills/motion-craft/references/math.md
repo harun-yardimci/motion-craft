@@ -4,7 +4,7 @@ For lessons and explainers where the mathematics itself is on screen: typeset fo
 
 ## Teaching patterns
 
-Start with one question. Show the evidence, leave a moment to reason and check the answer in a second way. The examples below use Turkish narration and the usual `build(T, kit)` entry point. Keep the data, on-screen wording and narration consistent when changing the problem. The engine renders the steps you supply. Check the reasoning before rendering.
+Start with one question. Show the evidence, leave a moment to reason and check the answer in a second way. The examples below use English narration and the usual `build(T, kit)` entry point. Keep the data, on-screen wording and narration consistent when changing the problem. The engine renders the steps you supply. Check the reasoning before rendering.
 
 | Teaching goal | What to edit | How to check the result |
 | --- | --- | --- |

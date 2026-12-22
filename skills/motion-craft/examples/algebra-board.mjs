@@ -1,19 +1,19 @@
 // Keep the working on the board. Each line arrives with its reason.
 const rows = [
-  ["Parantezli denklemi nasıl çözeriz?", "2(x+3)=14", "Denklemi yaz"],
-  ["Önce iki tarafı da ikiye bölelim.", "x+3=7", "İkiye böl"],
-  ["İki taraftan da üç çıkaralım.", "x=4", "Üç çıkar"],
-  ["Dördü yerine yazınca yine on dört çıktı.", "2(4+3)=14", "Kontrol et"],
+  ["How do we solve this equation?", "2(x+3)=14", "Write it down"],
+  ["First, divide both sides by two.", "x+3=7", "Divide by 2"],
+  ["Subtract three from both sides.", "x=4", "Subtract 3"],
+  ["Put four back in and we get fourteen.", "2(4+3)=14", "Check"],
 ];
-export const narration = { lang: "tr", text: rows.map(r => r[0]).join(" ") };
+export const narration = { lang: "en", text: rows.map(r => r[0]).join(" ") };
 export function build(T, { font }) {
   const board = "#103E3D", chalk = "#FFF8E0", lemon = "#FFDE70", mint = "#89E5C5";
   const flat = { fade: 0, stroke: "none" }, cues = rows.map(([line],i) => i ? T(line) : 0);
   const scene = [
     { type: "rect", x: 23, y: 23, w: 1234, h: 647, fill: board, ...flat },
     { type: "path", d: "M23 670H1257V685H23Z", fill: "#9A5837", ...flat },
-    { type: "text", text: "Bilinmeyeni bul", font: font.display, x: 87, y: 106, size: 64, color: chalk, fade: 0 },
-    { type: "text", text: "CEBİR    /    01", font: font.mono, x: 1180, y: 101, size: 26, anchor: "end", color: mint, fade: 0 },
+    { type: "text", text: "Find the unknown", font: font.display, x: 87, y: 106, size: 64, color: chalk, fade: 0 },
+    { type: "text", text: "ALGEBRA    /    01", font: font.mono, x: 1180, y: 101, size: 26, anchor: "end", color: mint, fade: 0 },
     { type: "path", d: "M86 161Q543 153 1192 161", stroke: mint, width: 4, fill: "none", draw: [[0,0],[0,1,cues[1]*0.8]], fade: 0 },
     { type: "mascot", kind: "human", x: 210, y: 681, size: 442, outfit: "studio", hair: "#382135", skin: "#B96E47",
       color: "#EF744D", accent: lemon, talk: [[0,T.end]], speech: "vowels", fade: 0, rig: { lookX: 1,

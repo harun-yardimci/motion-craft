@@ -2,12 +2,12 @@
 // Give each turn a unique sentence. The listener reacts without mouthing the other part.
 export const theme = "calm";
 const turns = [
-  { speaker: "pilot", line: "Kuruturken ıslanan şey nedir?", pilot: "explain", cat: "think" },
-  { speaker: "cat", line: "Bir sünger olabilir mi?", pilot: "idle", cat: "curious" },
-  { speaker: "pilot", line: "Cevap havlu!", pilot: "celebrate", cat: "surprised" },
-  { speaker: "cat", line: "Ben de tam onu diyecektim.", pilot: "wave", cat: "explain" },
+  { speaker: "pilot", line: "What gets wetter as it dries?", pilot: "explain", cat: "think" },
+  { speaker: "cat", line: "Could it be a sponge?", pilot: "idle", cat: "curious" },
+  { speaker: "pilot", line: "A towel!", pilot: "celebrate", cat: "surprised" },
+  { speaker: "cat", line: "I was about to say that!", pilot: "wave", cat: "explain" },
 ];
-export const narration = { lang: "tr", text: turns.map((r) => r.line).join(" ") };
+export const narration = { lang: "en", text: turns.map((r) => r.line).join(" ") };
 export function build(T, { W, H, font }) {
   const beats = turns.map((r, i) => i ? T(r.line) : 0);
   const host = (kind, x, flip, fill) => ({

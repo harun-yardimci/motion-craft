@@ -1,6 +1,6 @@
 // A story, a recall question, then a replay of the missing event.
-const lines = ["Misket bir tohum ekti.", "O gece yağmur yağdı.", "Günler sonra bir filiz çıktı.", "Derken ilk çiçek açtı!", "Filiz çıkmadan önce ne olmuştu?", "Yağmur yağmıştı."];
-export const narration = { lang: "tr",text: lines.join(" ") };
+const lines = ["Pip planted a seed.", "That night it rained.", "Days later a shoot appeared.", "Then the first flower opened!", "What happened before the shoot appeared?", "It rained."];
+export const narration = { lang: "en",text: lines.join(" ") };
 export function build(T, { font }) {
   const cues = lines.map((s,i) => i ? T(s) : 0);
   const [,rain,sprout,bloom,ask,replay] = cues;
@@ -45,7 +45,7 @@ export function build(T, { font }) {
     { type: "rect",x: 0,y: 591,w: 1280,h: 129,fill: ink,hud: true,...flat },
     { type: "text",text: lines.map((line,i)=>[cues[i],line]),x: 640,y: 657,font: font.sans,weight: 800,
       size: 51,anchor: "middle",color: cream,hud: true,fade: 0 });
-  const labels = ["Tohum","Yağmur","Filiz","Çiçek"];
+  const labels = ["Seed","Rain","Shoot","Flower"];
   labels.forEach((label,i) => {
     const show = [cues[i],1e9];
     scene.push({ type: "chip",x: 88+i*242,y: 65,text: i===1 ? [[0,label],[ask,"?"],[replay,label]] : label,

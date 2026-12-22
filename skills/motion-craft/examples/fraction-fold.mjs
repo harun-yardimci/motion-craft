@@ -1,12 +1,12 @@
 // Use two equal wholes. Repartition first, then move the pieces to a third strip.
-const lines = ["Yarım ile bir çeyreği toplayalım.", "Yarımı iki eş parçaya bölelim.", "Şimdi iki çeyrekle bir çeyreği birleştirelim.", "Toplam üç çeyrek eder."];
-export const narration = { lang: "tr", text: lines.join(" ") };
+const lines = ["Let’s add a half and a quarter.", "Split the half into two equal pieces.", "Now combine two quarters with one more quarter.", "That makes three quarters."];
+export const narration = { lang: "en", text: lines.join(" ") };
 export function build(T, { font }) {
   const [,cut,join,sum] = lines.map((s,i) => i ? T(s) : 0);
   const ink = "#222653", blue = "#4355D5", red = "#E74B21", paper = "#FFF9EC", start = 217, u = 135;
   const scene = [
-    { type: "text", text: "Yarım + çeyrek", x: 91, y: 98, size: 68, font: font.display, color: ink, fade: 0 },
-    { type: "text", text: "KESİRLER", x: 1189, y: 96, anchor: "end", font: font.mono, size: 26, color: ink, fade: 0 },
+    { type: "text", text: "Half plus a quarter", x: 91, y: 98, size: 68, font: font.display, color: ink, fade: 0 },
+    { type: "text", text: "FRACTIONS", x: 1189, y: 96, anchor: "end", font: font.mono, size: 26, color: ink, fade: 0 },
   ];
   const frac = (n,d) => `\\frac{${n}}{${d}}`;
   for (const [i,n] of [2,1,3].entries()) {

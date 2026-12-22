@@ -23,7 +23,7 @@ templates() {
   gif "$VIDEOS/anime-signal.mp4" "$A/anime-signal.gif" 520 "" 12 128
   gif "$VIDEOS/manga-page.mp4" "$A/manga-page.gif" 520 "" 12 48
   gif "$VIDEOS/idea-deck.mp4" "$A/idea-deck.gif" 282 "" 10 80
-  sheet riddle-duet 1.7,3.3,4.2,6.5
+  sheet riddle-duet 1.65,3.12,3.89,5.72
 }
 shorts() {
   for s in shadow-wing pixel-garden match-puzzle; do
@@ -69,10 +69,18 @@ atlas() {
     gif "$VIDEOS/$s.mp4" "$A/$s.gif" 560 "" 12 112
   done
 }
+cinema() {
+  for s in anime-breeze pepper-pop steel-cradle noir-crossing square-proof wave-lab fraction-quest volume-stack; do
+    render "$s"
+    colors=144
+    if [ "$s" = steel-cradle ]; then colors=192; fi
+    gif "$VIDEOS/$s.mp4" "$A/$s.gif" 520 "" 12 "$colors"
+  done
+}
 case "${1:-}" in
-  stories|templates|shorts|studio|cast|director|lessons|science|atlas) "$1"; exit 0 ;;
-  "") stories; templates; shorts; studio; cast; director; lessons; science; atlas ;;
-  *) echo "Usage: sh assets/build.sh [stories|templates|shorts|studio|cast|director|lessons|science|atlas]" >&2; exit 2 ;;
+  stories|templates|shorts|studio|cast|director|lessons|science|atlas|cinema) "$1"; exit 0 ;;
+  "") stories; templates; shorts; studio; cast; director; lessons; science; atlas; cinema ;;
+  *) echo "Usage: sh assets/build.sh [stories|templates|shorts|studio|cast|director|lessons|science|atlas|cinema]" >&2; exit 2 ;;
 esac
 
 # Animated: the intro (hero), a vertical short, an app walkthrough.

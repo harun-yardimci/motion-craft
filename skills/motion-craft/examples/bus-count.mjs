@@ -1,8 +1,8 @@
 // Every change in the word problem has a matching seat change on the bus.
-const lines = ["Otobüste dört yolcu vardı.", "Parkta üç yolcu bindi.", "Meydanda iki yolcu indi.", "Kaç yolcu kaldı?", "Camları sayalım.", "Beş yolcu kaldı!"];
-export const narration = { lang: "tr",text: lines.join(" ") };
+const lines = ["Four people were on the bus.", "Three got on at the park.", "Two got off in the square.", "How many are left?", "Count the windows.", "Five are still on board!"];
+export const narration = { lang: "en",text: lines.join(" ") };
 export function build(T, { font }) {
-  const [park,square,ask,count,answer] = ["Parkta","Meydanda","Kaç yolcu","Camları","Beş yolcu"].map(s => T(s));
+  const [park,square,ask,count,answer] = ["Three got on","Two got off","How many","Count the","Five are"].map(s => T(s));
   const initial = 4, on = 3, off = 2, seats = initial+on, left = seats-off;
   const ink = "#22254A", gold = "#FFBE29", red = "#EB5935", paper = "#FFF5DA", sky = "#ACDFEB";
   const flat = { stroke: "none",fade: 0 }, scene = [];

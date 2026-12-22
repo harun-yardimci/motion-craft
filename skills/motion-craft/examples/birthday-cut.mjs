@@ -1,6 +1,6 @@
 // Three actors share one set. Start too close to see the guests, cut to the candle, pull back.
-const lines = ["Kimse gelmedi mi?", "Mumumu tek başıma mı üfleyeceğim?", "Sürpriz!", "İyi ki doğdun!"];
-export const narration = { lang: "tr", text: lines.join(" ") };
+const lines = ["Did no one come?", "Do I blow it out alone?", "Surprise!", "Happy birthday!"];
+export const narration = { lang: "en", text: lines.join(" ") };
 export function build(T, { font }) {
   const [alone, candle, reveal, cheer] = lines.map((line,i) => i ? T(line) : 0);
   const ink = "#241A43", plum = "#643669", paper = "#FFF0D2", coral = "#FF6860", mint = "#64DED6", gold = "#FFBD37";

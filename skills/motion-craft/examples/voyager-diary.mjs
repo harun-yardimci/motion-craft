@@ -1,13 +1,13 @@
 // Voyager 1 mission milestones. A stylized spacecraft, with no archival photo or simulated camera footage.
 const events = [
-  [1977,"Yolculuk başladı","Voyager 1 Dünya’dan ayrıldı."],
-  [1979,"Jüpiter","Jüpiter’in yakınından geçti."],
-  [1980,"Satürn","Ardından Satürn’e ulaştı."],
-  [1990,"Dünya’ya bakış","Kamerasını geriye çevirdi."],
+  [1977,"Launch","Voyager 1 left Earth."],
+  [1979,"Jupiter","It flew past Jupiter."],
+  [1980,"Saturn","Then it reached Saturn."],
+  [1990,"Looking back","Its camera turned back towards Earth."],
 ];
-const last = "Dünya artık soluk mavi bir noktaydı.";
+const last = "Our planet was now a pale blue dot.";
 export const size = [1280,720], compat = 1.3;
-export const narration = {lang:"tr",text:[...events.map(e=>e[2]),last].join(" ")};
+export const narration = {lang:"en",text:[...events.map(e=>e[2]),last].join(" ")};
 export function build(T,{font}) {
   const cues = events.map((e,i)=>i?T(e[2]):0), dot = T(last);
   const bg = "#111734", white = "#FBF2DE", gold = "#FFBA4A", blue = "#8DE8FF", navy = "#49536F";
@@ -28,7 +28,7 @@ export function build(T,{font}) {
   box([-0.07,2.05,0],0.16,0.31,0.31,gold);
   for(let i=0; i<3; i++) parts.push({shape:"cylinder",at:[-0.35,-1.42-i*0.39,0],r:0.21,h:0.32,color:gold});
   scene.push(text("Voyager 1",73,82,68,white,{font:font.display}),
-    text("GÖREV GÜNLÜĞÜ   /   3B MODEL",1203,85,23,blue,{anchor:"end",font:font.mono}),
+    text("MISSION LOG   /   3D MODEL",1203,85,23,blue,{anchor:"end",font:font.mono}),
     {type:"model",x:343,y:357,parts,size:[[0,103],[0,92,cues[3]],[cues[3],67,T.end-cues[3]]],fade:0,
       orbit:{azimuth:[[0,29],[0,131,cues[3],"linear"],[cues[3],14,T.end-cues[3]]],
         elevation:15,roll:[[0,57],[0,127,T.end,"linear"]]}});

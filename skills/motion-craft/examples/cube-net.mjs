@@ -1,6 +1,6 @@
 // A hinged net in the XZ plane. The lid inherits the far wall's rotation.
-const lines = ["Altı eş kareden bir küp yapalım.", "Taban sabitken dört yan yüzü kaldıralım.", "Son kareyi üstüne kapatalım.", "Her yüzün alanı a kareyse toplam alan altı a karedir."];
-export const narration = {lang: "tr",text: lines.join(" ")};
+const lines = ["Let’s fold six equal squares into a cube.", "Keep the base still and lift the four sides.", "Fold the last square over the top.", "Each face has area a squared, so the total is six a squared."];
+export const narration = {lang: "en",text: lines.join(" ")};
 export function build(T, { font }) {
   const [,walls,close,area] = lines.map((s,i) => i ? T(s) : 0);
   const ink = "#202540", green = "#047B65", bg = "#FFF3DD", parts = [], bones = [];
@@ -20,13 +20,13 @@ export function build(T, { font }) {
   const label = (text,x,y,size,color,extra) => ({type: "text",text,x,y,size,color,font: font.sans,weight: 800,fade: 0,...extra});
   const target = [0,[[0,0],[walls,0.5,close-walls]],[[0,-0.5],[walls,0,close-walls]]];
   return {bg,scene: [
-    label("Küpün açınımı",79,80,65,ink,{font: font.display}),
-    label("GEOMETRİ   /   3B MODEL",1197,83,24,ink,{font: font.mono,anchor: "end"}),
+    label("A cube net",79,80,65,ink,{font: font.display}),
+    label("GEOMETRY   /   3D MODEL",1197,83,24,ink,{font: font.mono,anchor: "end"}),
     {type: "model",x: 352,y: 401,parts,bones,fade: 0,size: [[0,111],[walls,152,close-walls],[close,241,area-close]],
       orbit: {target,azimuth: [[0,0],[0,28,close],[close,122,T.end-close,"linear"]],
         elevation: [[0,90],[0,73,walls],[walls,19,close-walls],[close,37,T.end-close]],distance: 8}},
-    label([[0,"6 eş kare"],[walls,"4 yan yüz"],[close,"1 üst yüz"],[area,"Yüzey alanı"]],920,235,52,ink,{anchor:"middle"}),
-    label("Bir ayrıtın uzunluğu a",920,320,33,ink,{anchor:"middle"}),
+    label([[0,"6 equal squares"],[walls,"4 sides"],[close,"1 top face"],[area,"Surface area"]],920,235,52,ink,{anchor:"middle"}),
+    label("Each edge has length a",920,320,33,ink,{anchor:"middle"}),
     {type:"formula",x:920,y:431,tex:"A_{1}=a^2",size:66,color:green,show:[0,1e9],at:0,reveal:0.2},
     {type:"formula",x:920,y:556,tex:"A=6a^2",size:78,color:ink,show:[area,1e9],at:area,reveal:0.18},
   ]};

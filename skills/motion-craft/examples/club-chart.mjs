@@ -1,7 +1,7 @@
 // Fictional reading log. The grouped bars, difference and winning class share one dataset.
 const classes = [["5A",12,16],["5B",6,14],["5C",8,10]];
-const lines = ["En çok kitabı okuyan sınıf hangisi?", "Ekimdeki kitap sayılarını da ekleyelim.", "Ekimde on altı kitapla beş A önde.", "Peki en büyük artış hangi sınıfta?", "Beş B altıdan on dörde çıktı, tam sekiz kitaplık artış!"];
-export const narration = { lang: "tr",text: lines.join(" ") };
+const lines = ["Which class read the most books?", "Let’s add the October totals.", "Class five A leads with sixteen books.", "Which class made the biggest gain?", "Five B went from six to fourteen, up eight books!"];
+export const narration = { lang: "en",text: lines.join(" ") };
 export function build(T, { font }) {
   const [,next,top,ask,gain] = lines.map((s,i) => i ? T(s) : 0);
   const ink = "#162949", orange = "#FF8A51", blue = "#63DCCD", white = "#FFF9E8";
@@ -11,10 +11,10 @@ export function build(T, { font }) {
   const box = (x,y,w,h,fill,extra) => ({ type: "rect",x,y,w,h,fill,stroke: "none",fade: 0,...extra });
   const change = r => r[2]-r[1], best = fn => classes.reduce((a,b)=>fn(a)>fn(b)?a:b);
   const winner = best(r => r[2]), rising = best(change);
-  scene.push(text([[0,"Ekimde lider kim?"],[ask,"En büyük artış kimde?"]],85,89,62,white),
-    text("KİTAP SAYISI    /    ÖRNEK VERİ",1189,91,23,white,{ font: font.mono,anchor: "end" }));
+  scene.push(text([[0,"Who led in October?"],[ask,"Who gained the most?"]],85,89,62,white),
+    text("BOOKS READ    /    SAMPLE DATA",1189,91,23,white,{ font: font.mono,anchor: "end" }));
   for (let j=0; j<2; j++) scene.push(box(133+193*j,166,29,29,[blue,orange][j]),
-    text(["Eylül","Ekim"][j],179+193*j,181,30,white));
+    text(["Sept","Oct"][j],179+193*j,181,30,white));
   for (let k=0; k<=4; k++) {
     const y = baseline-k*76;
     scene.push(box(124,y,706,2,"#516079"),text(String(k*max/4),105,y,23,white,{anchor: "end"}));
@@ -28,8 +28,8 @@ export function build(T, { font }) {
         text(String(v),bx,baseline-v*scale-23,26,white,{anchor: "middle",show: [at+dur*0.94,1e9],fade: 0.28}));
     });
   });
-  for (const [row,from,to,label,result] of [[winner,top,ask,"Ekim lideri",`${winner[2]} kitap`],
-      [rising,gain,1e9,"En büyük artış",`${rising[2]} − ${rising[1]} = ${change(rising)}`]]) {
+  for (const [row,from,to,label,result] of [[winner,top,ask,"October leader",`${winner[2]} books`],
+      [rising,gain,1e9,"Biggest gain",`${rising[2]} − ${rising[1]} = ${change(rising)}`]]) {
     const show = [from,to], color = row === winner ? orange : blue;
     scene.push({ type: "mark",kind: "circle",x: x(classes.indexOf(row))-52,y: 581,w: 104,h: 50,color,width: 5,at: from,dur: 0.8,show },
       text(label,1036,278,31,white,{show,anchor: "middle",fade: 0.3}),

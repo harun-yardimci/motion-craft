@@ -1,6 +1,6 @@
 // The camera follows a lost kite up the hill, then comes home with it.
-const lines = ["Rüzgâr uçurtmamı kaptı!", "Tut onu, Zıpır!", "Bir sıçrayışta yakaladı.", "Şimdi sıra onda."];
-export const narration = { lang: "tr", text: lines.join(" ") };
+const lines = ["The wind took my kite!", "Catch it, Pip!", "One leap and he caught it.", "Now it’s his turn."];
+export const narration = { lang: "en", text: lines.join(" ") };
 export function build(T, { font }) {
   const [start,call,catchIt,home] = lines.map((line,i) => i ? T(line) : 0);
   const ink = "#24213C", sky = "#88D7E4", cream = "#FFF5D4", orange = "#FF6036", yellow = "#FFC536";

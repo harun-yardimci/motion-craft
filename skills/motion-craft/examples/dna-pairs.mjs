@@ -1,6 +1,6 @@
 // Illustrative double helix. The same pair table colors the rungs and their legend.
-const lines = ["DNA'nın iki zinciri birbirine dolanır.", "Adenin, timinle eşleşir.", "Guanin ise sitozinle eşleşir.", "Bu yüzden çift zincirde eşleşen bazların sayıları eşittir."];
-export const narration = { lang: "tr",text: lines.join(" ") };
+const lines = ["Two strands of DNA twist around each other.", "Adenine pairs with thymine.", "Guanine pairs with cytosine.", "Across both strands, matching bases occur in equal numbers."];
+export const narration = { lang: "en",text: lines.join(" ") };
 export function build(T, {font}) {
   const [,at,gc,equal] = lines.map((s,i) => i ? T(s) : 0);
   const ink = "#0D2441", white = "#FFF9E9", colors = {A:"#FCA355",T:"#65E9EB",G:"#EE7798",C:"#B1EB77"};
@@ -26,10 +26,10 @@ export function build(T, {font}) {
   }
   const label = (text,x,y,size,color,extra) => ({type: "text",text,x,y,size,color,font: font.sans,weight: 800,fade: 0,...extra});
   const scene = [
-    label("DNA’da eşleşme",69,80,62,white,{font: font.display}),
-    label("BİYOLOJİ   /   3B ŞEMA",1208,78,24,white,{font: font.mono,anchor: "end"}),
+    label("DNA base pairs",69,80,62,white,{font: font.display}),
+    label("BIOLOGY   /   3D MODEL",1208,78,24,white,{font: font.mono,anchor: "end"}),
     {type: "model",x: 336,y: 388,size: 112,roll: -28,spin: 32,pitch: 0,fade: 0,parts},
-    label("Çift sarmal",891,189,42,white,{anchor: "middle"}),
+    label("Double helix",891,189,42,white,{anchor: "middle"}),
   ];
   pairs.forEach(([a,b],i) => {
     const y = 301+164*i, cue = i ? gc : at;
@@ -38,7 +38,7 @@ export function build(T, {font}) {
       const x = 762+258*j, show = [cue+0.22*j,1e9];
       scene.push({type: "circle",x,y,r: 47,fill: colors[base],stroke: "none",show},
         label(base,x,y,48,ink,{anchor: "middle",show,fade: 0.32}),
-        label(({A:"Adenin",T:"Timin",G:"Guanin",C:"Sitozin"})[base],x,y+76,27,white,{anchor: "middle",show,fade: 0.3}));
+        label(({A:"Adenine",T:"Thymine",G:"Guanine",C:"Cytosine"})[base],x,y+76,27,white,{anchor: "middle",show,fade: 0.3}));
     });
   });
   scene.push(label("A = T    ·    G = C",891,636,48,white,{anchor: "middle",show: [equal,1e9],in: "rise"}));

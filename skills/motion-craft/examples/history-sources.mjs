@@ -1,14 +1,14 @@
 // Compare two kinds of evidence for one question. The objects are symbolic, with no invented quotations.
-const lines = ["Meclisin açılışını nasıl araştırırız?", "O günün oturum tutanağı birincil kaynaktır.", "Bu kayıtları yorumlayan tarih kitabı ikincil kaynaktır.", "İkisini de okurken yazarı, zamanı ve amacı sorgula."];
+const lines = ["How did the Assembly open?", "The minutes of that session are a primary source.", "A history book that interprets those records is a secondary source.", "For both, ask who wrote it, when and why."];
 export const size = [1280,720], compat = 1.3;
-export const narration = {lang:"tr",text:lines.join(" ")};
+export const narration = {lang:"en",text:lines.join(" ")};
 export function build(T,{font}) {
   const [,record,book,check] = lines.map((s,i) => i ? T(s) : 0);
   const ink = "#212843", red = "#AD332E", blue = "#235493", paper = "#FFF4D8";
   const text = (text,x,y,size,color,extra) => ({type:"text",text,x,y,size,color,anchor:"middle",font:font.sans,weight:800,fade:0,...extra});
-  const scene = [text("Meclisin açılışını nasıl araştırırız?",640,87,56,ink,{font:font.display}),
+  const scene = [text("How did the Assembly open?",640,87,56,ink,{font:font.display}),
     {type:"path",d:"M640 163V549",stroke:"#C1B696",width:3,fill:"none",fade:0}];
-  for (const [i,[title,kind,color,at]] of [["Oturum tutanağı","Birincil kaynak",red,record],["Tarihçinin incelemesi","İkincil kaynak",blue,book]].entries()) {
+  for (const [i,[title,kind,color,at]] of [["Session minutes","Primary source",red,record],["A historian’s account","Secondary source",blue,book]].entries()) {
     const x = 344+i*592, parts = [];
     const box = (at,w,h,d,color,rot) => parts.push({shape:"box",at,w,h,d,color,rot});
     if (i) {
@@ -29,7 +29,7 @@ export function build(T,{font}) {
       text(title,x,466,37,ink),
       text(kind,x,536,43,color,{show:[at,1e9],fade:0.28,in:"rise"}));
   }
-  scene.push(text([[0,"23 Nisan 1920"],[record,"O gün ne kaydedildi?"],[book,"Yazar nasıl yorumladı?"],[check,"Kim yazdı?   Ne zaman?   Neden?"]],640,642,40,ink),
-    text("3B ŞEMA",1182,640,22,ink,{font:font.mono}));
+  scene.push(text([[0,"23 April 1920"],[record,"What was recorded?"],[book,"What did it mean?"],[check,"Who wrote it?   When?   Why?"]],640,642,40,ink),
+    text("3D MODEL",1182,640,22,ink,{font:font.mono}));
   return {bg:paper,scene};
 }

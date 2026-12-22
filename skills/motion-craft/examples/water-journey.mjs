@@ -1,7 +1,7 @@
 // One possible path through the cycle. The gold marker follows water through each change of state.
-const lines = ["Denizdeki su güneşin etkisiyle buharlaştı.", "Soğuyan buhar yoğunlaştı ve bulut oluştu.", "Rüzgâr bulutu dağa taşıdı.", "Yağmur damlaları yamaca düştü.", "Bir damla dereye karışıp denize döndü."];
+const lines = ["Sunlight warmed the sea and water evaporated.", "As the vapour cooled, it condensed into a cloud.", "Wind carried the cloud towards a mountain.", "Rain fell on the slope.", "One drop joined a stream and returned to the sea."];
 export const size = [1280,720], compat = 1.3;
-export const narration = {lang:"tr",text:lines.join(" ")};
+export const narration = {lang:"en",text:lines.join(" ")};
 export function build(T,{font}) {
   const cues = lines.map((s,i)=>i ? T(s) : 0), [,cloud,wind,rain,flow] = cues;
   const ink = "#182D4A", cream = "#FFF7DB", sea = "#087BAE", gold = "#FFCA35";
@@ -44,7 +44,7 @@ export function build(T,{font}) {
     scene.push({type:"circle",x:0,y:0,r:18,fill:gold,stroke:ink,width:5,fade:0,
       show:[at,cues[i+1] ?? 1e9],along:{d},progress:[[0,0],[at,1,end-at,i===3?"inQuad":i===2?"inOutSine":"linear"]]});
   });
-  scene.push({type:"chip",text:["Buharlaşma","Yoğunlaşma","Rüzgâr","Yağış","Yüzey akışı"].map((s,i)=>[cues[i],s]),
+  scene.push({type:"chip",text:["Evaporation","Condensation","Wind","Rain","Runoff"].map((s,i)=>[cues[i],s]),
     x:80,y:66,size:31,fill:ink,color:cream,fade:0,hud:true},
     path("M0 607H1280V720H0Z",ink,{hud:true}),
     {type:"text",x:640,y:664,anchor:"middle",font:font.sans,weight:800,size:42,color:cream,fade:0,hud:true,

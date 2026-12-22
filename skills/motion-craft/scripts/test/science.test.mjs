@@ -83,7 +83,7 @@ test("history: the cursor and answer identify the same year and half-century", (
   const bar = scene.find(o => o.type === "rect");
   close(marker.tx.at(-1)[1],bar.x + bar.w*(year-first+0.5)/100);
   for (const bound of [first,first+99]) assert.ok(labels.some(o => o.text === String(bound)));
-  assert.equal(labels.at(-1).text.at(-1)[1],`${number}. yüzyılın ${half}. yarısı`);
+  assert.equal(labels.at(-1).text.at(-1)[1],`${number}th century, ${half===1?"first":"second"} half`);
 });
 
 test("geography: count intervals up to the contour that actually carries A", () => {
@@ -103,10 +103,55 @@ test("astronomy: the displayed distance and speed agree with the minutes and sec
   const scene = lesson(sunlight);
   const labels = scene.map(o => o.text).filter(t => typeof t === "string");
   const value = unit => Number(labels.find(t => t.endsWith(unit)).replace(/\D/g,""));
-  const d = value("milyon km")*1e6, v = value("km/s"), s = d/v;
+  const d = value("million km")*1e6, v = value("km/s"), s = d/v;
   const minutes = Math.floor(s/60), remainder = s%60;
   const steps = scene.find(o => o.type === "formula").steps;
   assert.deepEqual(steps.map(step => step[1]),["t=\\frac{d}{v}",`t=\\frac{${d}}{${v}}=${s}\\,\\mathrm{s}`]);
   assert.ok(labels.includes(`${s} = ${minutes} × 60 + ${remainder}`));
-  assert.ok(labels.includes(`≈ ${minutes} dk ${remainder} sn`));
+  assert.ok(labels.includes(`≈ ${minutes} min ${remainder} s`));
+});
+
+test("area proof: four non-overlapping regions tile the square and both rectangles contribute ab", async () => {
+  const scene = lesson(await import("../../examples/square-proof.mjs"));
+  const boxes = scene.filter(o => o.type === "rect");
+  const terms = scene.filter(o => o.type === "formula");
+  const regions = boxes.map(({x,y,w,h}) => {
+    // Undo the four-pixel inset on each edge.
+    const width = w+8, height = h.at(-1)[1]+8;
+    const term = terms.find(o => o.x === x-4+width/2 && o.y === y-4+height/2);
+    return [x-4,y-4,width,height,term.tex];
+  });
+  const [[x,y,a],[,,b]] = regions;
+  assert.deepEqual(regions,[
+    [x,y,a,a,"a^2"],[x+a,y+a,b,b,"b^2"],[x+a,y,b,a,"ab"],[x,y+a,a,b,"ab"]
+  ]);
+  assert.equal(terms.at(-1).tex,"=a^2+2ab+b^2");
+});
+
+test("fraction quiz: only the choice matching the visible slices gets a check", async () => {
+  const scene = lesson(await import("../../examples/fraction-quest.mjs"));
+  const sectors = scene.filter(o => o.dash).length;
+  const slices = scene.filter(o => o.type === "path" && o.fill === "#CB652A").length;
+  const choices = scene.filter(o => typeof o.text === "string" && /^\d+ \/ \d+$/.test(o.text));
+  const highlights = scene.filter(o => o.type === "rect" && o.fill === "none");
+  assert.deepEqual([sectors,slices,choices.length,highlights.length],[8,6,3,1]);
+  for (const choice of choices) {
+    const [p,q] = choice.text.split(" / ").map(Number);
+    const [box] = highlights;
+    assert.equal(choice.y > box.y && choice.y < box.y+box.h, p*sectors === q*slices);
+  }
+});
+
+test("prism: every position in the labelled volume has exactly one unit cube", async () => {
+  const scene = lesson(await import("../../examples/volume-stack.mjs"));
+  const {parts} = scene.find(o => o.type === "model");
+  const dimensions = [0,1,2].map(i => new Set(parts.map(p => p.at[i])).size);
+  assert.deepEqual(dimensions,[4,2,3]);
+  assert.equal(new Set(parts.map(p => p.at.join())).size,parts.length);
+  assert.equal(parts.length,dimensions.reduce((a,b)=>a*b));
+  assert.equal(scene.at(-1).text,parts.length+" unit cubes");
+  for (const p of parts) {
+    assert.equal(p.offset[1].at(-1)[1],0);
+    assert.equal(Array.isArray(p.opacity) ? p.opacity.at(-1)[1] : p.opacity,1);
+  }
 });

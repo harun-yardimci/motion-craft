@@ -1,7 +1,7 @@
 // Frictionless pendulum. Slow the demonstration to the narrator's beats.
 // A single angle drives the joint and both bars. Height is measured from the bottom.
-const lines = ["Sürtünmesiz bir sarkaç düşün.", "En altta hız en büyük değerine ulaşır.", "Diğer uçta sarkaç bir an durur.", "Hareket boyunca toplam mekanik enerji korunur."];
-export const narration = { lang: "tr", text: lines.join(" ") };
+const lines = ["Imagine a frictionless pendulum.", "It moves fastest at the bottom.", "At the other end it stops for an instant.", "Its total mechanical energy stays constant."];
+export const narration = { lang: "en", text: lines.join(" ") };
 export function build(T, { font }) {
   const [,bottom,far,back] = lines.map((s,i) => i ? T(s) : 0);
   const ink = "#162C49", teal = "#087D79", orange = "#D34C1E", metal = "#4C6990";
@@ -29,16 +29,16 @@ export function build(T, { font }) {
   ];
   const text = (text,x,y,size,color,extra) => ({ type: "text",text,x,y,size,color,font: font.sans,weight: 800,fade: 0,...extra });
   const scene = [
-    text("Sarkaçta enerji",73,81,64,ink,{font: font.display}),
-    text("FİZİK   /   3B MODEL",1205,81,24,ink,{anchor: "end",font: font.mono}),
+    text("Pendulum energy",73,81,64,ink,{font: font.display}),
+    text("PHYSICS   /   3D MODEL",1205,81,24,ink,{anchor: "end",font: font.mono}),
     { type: "model",x: 341,y: 363,size: 122,parts,fade: 0,
       bones: [{id: "pivot",at: [0,1.6,0],rot: [0,0,angle]}],
       orbit: {azimuth: [[0,-21],[0,23,T.end,"linear"]],elevation: 12,distance: 8.9} },
-    text([[0,"Alçalırken hızlanır"],[bottom,"En altta hız en yüksek"],[(bottom+far)/2,"Yükselirken yavaşlar"],
-      [far,"Uçta hız bir an sıfır"],[(far+back)/2,"Alçalırken hızlanır"],[back,"Toplam mekanik enerji sabit"]],
+    text([[0,"Speeds up as it falls"],[bottom,"Fastest at the bottom"],[(bottom+far)/2,"Slows as it rises"],
+      [far,"Stops for an instant"],[(far+back)/2,"Speeds up as it falls"],[back,"Total energy stays constant"]],
       640,649,44,ink,{anchor: "middle"}),
   ];
-  for (const [i,[name,color,w]] of [["Potansiyel",teal,potential],["Kinetik",orange,kinetic],["Toplam",ink,452]].entries()) {
+  for (const [i,[name,color,w]] of [["Potential",teal,potential],["Kinetic",orange,kinetic],["Total",ink,452]].entries()) {
     const y = 201+134*i;
     scene.push(text(name,704,y,34,color));
     for (const [width,fill] of [[452,"#CEDDE4"],[w,color]]) scene.push(

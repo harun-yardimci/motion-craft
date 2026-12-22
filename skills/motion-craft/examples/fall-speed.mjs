@@ -1,20 +1,20 @@
 // Free fall from rest. Track the centre of the ball over a 5 m drop in slow motion.
-const lines = ["İki kilogramlık topu beş metreden serbest bırakalım.", "Başlangıçtaki potansiyel enerji yüz joule.", "Hava direnci yoksa bu enerji kinetik enerjiye dönüşür.", "Kütleyi yerine koyunca hızın karesi yüz çıkar.", "Yere değmeden hemen önce sürat saniyede on metre."];
-export const narration = { lang: "tr", text: lines.join(" ") };
+const lines = ["Drop a two-kilogram ball from five metres.", "It starts with a hundred joules of potential energy.", "Without air resistance, all of it becomes kinetic energy.", "Substitute the mass to get a hundred for speed squared.", "Just before impact, the ball travels at ten metres per second."];
+export const narration = { lang: "en", text: lines.join(" ") };
 export function build(T, { font }) {
   const [,start,drop,square,result] = lines.map((s,i) => i ? T(s) : 0);
   const m = 2, h = 5, g = 10, E = m*g*h, v2 = 2*E/m;
   const ink = "#172948", gold = "#FFCF56", ice = "#E1F6FF", mint = "#76E8D3";
   const text = (text,x,y,size,color,extra) => ({ type: "text",text,x,y,size,color,font: font.sans,weight: 800,fade: 0,...extra });
   const scene = [
-    text("Çarpma anında sürat?",83,80,59,ice),
-    text("FİZİK   /   SERBEST DÜŞME",1191,79,23,mint,{anchor: "end",font: font.mono}),
-    text(`${m} kg   /   İlk hız sıfır`,364,161,33,gold,{anchor: "middle"}),
-    text(`g = ${g} m/s²`,710,161,33,ice),text("Hava direnci yok",1191,161,28,mint,{anchor: "end"}),
+    text("Speed at impact?",83,80,59,ice),
+    text("PHYSICS   /   FREE FALL",1191,79,23,mint,{anchor: "end",font: font.mono}),
+    text(`${m} kg   /   Starts at rest`,364,161,33,gold,{anchor: "middle"}),
+    text(`g = ${g} m/s²`,710,161,33,ice),text("No air resistance",1191,161,28,mint,{anchor: "end"}),
     { type: "path",d: "M151 242V582M116 623H534",stroke: ice,width: 5,fill: "none",fade: 0 },
     { type: "path",d: "M365 242V582",stroke: "#587195",width: 4,fill: "none",fade: 0 },
     { type: "circle",x: 365,y: [[0,242],[drop,582,square-drop,"inQuad"]],r: 41,fill: gold,stroke: "none",fade: 0 },
-    text("Ağır çekim",359,664,24,ice,{anchor: "middle",font: font.mono}),
+    text("Slow motion",359,664,24,ice,{anchor: "middle",font: font.mono}),
   ];
   for (let i=0; i<=h; i++) {
     const y = 582-340*i/h;
