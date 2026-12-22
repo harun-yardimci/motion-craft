@@ -140,6 +140,23 @@ Every preview below comes from an [example scene](skills/motion-craft/examples).
 
 Open a poster to watch the **MP4 with sound**. The scenes use local macOS voices, hand-coded character rigs and synthesized ambience. Each source file includes the cast and dialogue.
 
+#### Stories, lessons and worked problems
+
+Watch the listener as well as the speaker. A friend can raise an eyebrow, think through a problem or celebrate while someone else is talking. Each poster opens a video. The source links lead to standalone JavaScript scenes.
+
+| [Harbor Light · Play with sound](assets/harbor-light.mp4) | [First Beat · Play with sound](assets/first-beat.mp4) |
+| --- | --- |
+| [![Bea and Kit watch a boat turn away from the rocks as the beacon lights up](assets/harbor-light.jpg)](assets/harbor-light.mp4) | [![A lion, a bear and an alien play a wood block, drum and bell on stage](assets/first-beat.jpg)](assets/first-beat.mp4) |
+| [Story source](skills/motion-craft/examples/harbor-light.mjs) · The lighthouse goes dark. Watch Bea and Kit follow a boat with their eyes as they find a way to bring it home. | [Musical story source](skills/motion-craft/examples/first-beat.mjs) · Uma has stage fright. Her friends leave room for a drum in their rhythm. Each tap cues a hand movement, a note and a sound. |
+| **[Shadow Lab · Play with sound](assets/shadow-lab.mp4)** | **[Day and Night · Play with sound](assets/midnight-spin.mp4)** |
+| [![Two rays pass the edges of a block and mark its shadow on a screen](assets/shadow-lab.jpg)](assets/shadow-lab.mp4) | [![An alien and a teacher track a town on the dark side of a rotating Earth](assets/midnight-spin.jpg)](assets/midnight-spin.mp4) |
+| [Physics lesson source](skills/motion-craft/examples/shadow-lab.mjs) · Can the same block cast two different shadows? Ivy moves it toward a lamp while Gus traces the light rays. | [Astronomy lesson source](skills/motion-craft/examples/midnight-spin.mjs) · Follow a red dot from noon through midnight and sunrise. Earth turns beneath a fixed boundary between light and dark. |
+| **[The Mystery Box · Play with sound](assets/balance-box.mp4)** | **[Garden Border · Play with sound](assets/garden-border.mp4)** |
+| [![A box and three unit weights balance seven weights](assets/balance-box.jpg)](assets/balance-box.mp4) | [![A bear and a lion work out the dimensions of a flower bed inside a tiled border](assets/garden-border.jpg)](assets/garden-border.mp4) |
+| [Algebra problem source](skills/motion-craft/examples/balance-box.mjs) · How heavy is the box? Try it during the pause. Nia removes matching weights, then Max checks the answer. | [Geometry problem source](skills/motion-craft/examples/garden-border.mjs) · Fin counts the entire garden. May helps him subtract the flower bed to find how many tiles the path needs. |
+
+#### Short conversations
+
 | [Bubble School · Play with sound](assets/bubble-school.mp4) | [The Forest Mystery · Play with sound](assets/forest-echo.mp4) |
 | --- | --- |
 | [![An alien asks a striped fish why bubbles rise](assets/bubble-school.jpg)](assets/bubble-school.mp4) | [![A bear and a lion find the acorn that made a noise in the woods](assets/forest-echo.jpg)](assets/forest-echo.mp4) |
@@ -158,7 +175,7 @@ Render the [casting sheet](skills/motion-craft/examples/creature-casting.mjs) wi
 MC_KIND=alien node skills/motion-craft/scripts/motion.mjs skills/motion-craft/examples/creature-casting.mjs --frames 0.5
 ```
 
-Use the chosen seeds in a speaking scene.
+Use the chosen seeds in a speaking scene. Set `emotion` for the speaker and `reactions` for the listeners. Listeners hold their reactions through the pause. Only the speaker gets lip sync.
 
 ```js
 export const dialogue = {
@@ -167,8 +184,8 @@ export const dialogue = {
     sol: { kind: "bear", voice: "say:Daniel", speed: 0.95 },
   },
   turns: [
-    { speaker: "pip", text: "What was that?", emotion: "curious", pause: 0.4 },
-    { speaker: "sol", text: "Just the rain.", emotion: "calm" },
+    { speaker: "pip", text: "What was that?", emotion: "curious", pause: 0.4, reactions: { sol: "surprised" } },
+    { speaker: "sol", text: "Just the rain.", emotion: "calm", reactions: { pip: "happy" } },
   ],
 };
 export function build(T) {
@@ -186,7 +203,9 @@ From the repository root, run the following after installing the engine dependen
 node skills/motion-craft/scripts/motion.mjs skills/motion-craft/examples/bubble-school.mjs --timing
 # Speak both parts and export subtitles on macOS
 node skills/motion-craft/scripts/motion.mjs skills/motion-craft/examples/bubble-school.mjs --dub --subtitles
-# Rebuild all four videos and posters on macOS
+# Rebuild the six stories, lessons and worked problems on macOS
+sh assets/build.sh conversations
+# Rebuild all ten voiced videos and posters on macOS
 sh assets/build.sh voices
 ```
 

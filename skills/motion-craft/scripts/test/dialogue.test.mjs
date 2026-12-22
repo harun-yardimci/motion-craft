@@ -87,3 +87,66 @@ test("ambience presets render actual audio without external assets", () => {
     assert.ok(pcm.length && pcm.some(x=>x),name);
   }
 });
+
+test("listeners react through a pause, then take the floor without copying the other voice", async () => {
+  const lines = [{...turns[0],reactions:{b:"curious",c:"surprised"}},turns[1]];
+  const group = {...cast,c:{kind:"human"}};
+  const {timing} = await prepareDialogue({cast:group,turns:lines});
+  const [first,second] = timing.turns;
+  const listen = speaker => bindSpeech({type:"mascot",speaker},timing,group);
+  assert.deepEqual(listen("b").pose,[[0,"idle"],[0,"think"],[second.start,"celebrate"],[second.end,"idle"]]);
+  assert.deepEqual(listen("b").expressions,[[0,second.start,"curious"],[second.start,second.end,"excited"]]);
+  assert.deepEqual(listen("b").visemes,second.visemes);
+  assert.deepEqual(listen("c").expressions,[[first.start,second.start,"surprised"]]);
+  assert.deepEqual(listen("c").talk,[]);
+  assert.deepEqual(listen("c").visemes,[]);
+  assert.equal(bindSpeech({type:"mascot",speaker:"b",pose:"wave"},timing,group).pose,"wave");
+  for (const reactions of [null, [], {a:"angry"}, {ghost:"calm"}, {b:"oops"}])
+    await assert.rejects(prepareDialogue({cast, turns:[{...first,reactions}]},{dub:true}), /listener|reaction/);
+});
+
+async function conversation(name) {
+  const spec = await import("../../examples/"+name+".mjs");
+  const {timing} = await prepareDialogue(spec.dialogue);
+  const {scene,sounds} = spec.build({turns:timing.turns,end:timing.duration},{font:{}});
+  return {turns:timing.turns,scene,sounds};
+}
+
+test("first beat: every instrument strike lands in a gap between lines", async () => {
+  const {turns,scene,sounds} = await conversation("first-beat");
+  const players = scene.filter(o=>o.type==="mascot");
+  assert.equal(players.length,3);
+  assert.equal(sounds.length,12);
+  for (const {at} of sounds) {
+    assert.ok(turns.every(t=>at<t.start || at>t.end));
+    assert.equal(players.filter(o=>o.rig.armL.some(([time])=>time===at)).length,1);
+  }
+});
+
+test("balance box: remove equal pairs, leave four units and check the solution", async () => {
+  const {turns,scene} = await conversation("balance-box");
+  const units = scene.filter(o=>o.text==="1");
+  const pans = [units.filter(o=>o.x<640),units.filter(o=>o.x>640)];
+  assert.deepEqual(pans.map(p=>p.length),[3,7]);
+  const lifts = pans.map(p=>p.filter(o=>o.ty).map(o=>o.ty[1][0]));
+  assert.equal(lifts[0].length,3);
+  assert.deepEqual(lifts[0],lifts[1]);
+  assert.ok(lifts[0].every(t=>t>=turns[3].start && t<turns[3].end));
+  const equation = scene.find(o=>o.text?.[0]?.[1]==="x = ?").text;
+  assert.deepEqual(equation.slice(-2),[[turns[5].start,"x = 4"],[turns[6].start,"4 + 3 = 7"]]);
+});
+
+test("garden border: the revealed tiles cover the perimeter once after the thinking pause", async () => {
+  const {turns,scene} = await conversation("garden-border");
+  const tiles = scene.filter(o=>o.type==="rect" && o.in==="pop");
+  const final = turns.at(-1);
+  assert.ok(final.start-turns.at(-2).end>1.5);
+  assert.ok(tiles.every(o=>o.show[0]>=final.start));
+  const xs=[...new Set(tiles.map(o=>o.x))].sort((a,b)=>a-b);
+  const ys=[...new Set(tiles.map(o=>o.y))].sort((a,b)=>a-b);
+  assert.deepEqual([xs.length,ys.length,tiles.length],[8,5,22]);
+  for(const x of xs) for(const y of ys) {
+    const edge=x===xs[0] || x===xs.at(-1) || y===ys[0] || y===ys.at(-1);
+    assert.equal(tiles.filter(o=>o.x===x && o.y===y).length, Number(edge));
+  }
+});

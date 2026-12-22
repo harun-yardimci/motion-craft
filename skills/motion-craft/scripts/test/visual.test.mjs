@@ -102,6 +102,12 @@ const CASES = [
   ["forest-echo", [0.7, 2.4, 3.95, 4.3, 6.9], { style: 2, compat: 1.3 }],
   ["orbit-roll-call", [0.2, 1, 2.1, 4.6, 6.4], { style: 2, compat: 1.3 }],
   ["rain-check", [0.14, 2.3, 3.8, 5.5], { style: 2, compat: 1.3 }],
+  ["harbor-light", [0.8, 3.1, 5.2, 8.5, 9.5, 11.4], { style: 2, compat: 1.3 }],
+  ["first-beat", [0.6, 3.7, 6.8, 11.4, 13.9], { style: 2, compat: 1.3 }],
+  ["shadow-lab", [1, 3, 5.2, 7.6, 14.3], { style: 2, compat: 1.3 }],
+  ["midnight-spin", [3.7, 6, 9, 11, 16, 19.5], { style: 2, compat: 1.3 }],
+  ["balance-box", [3, 7.9, 9.5, 11, 14.3, 16.7], { style: 2, compat: 1.3 }],
+  ["garden-border", [2.2, 5, 7, 12, 14, 18.5, 20.6], { style: 2, compat: 1.3 }],
   ["creature-casting", [0.5, 1.5], { style: 2, compat: 1.3 }],
 ];
 const saved = existsSync(golden) ? JSON.parse(readFileSync(golden, "utf8")) : {}, now = {};

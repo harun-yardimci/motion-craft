@@ -27,6 +27,14 @@ function plan({cast, turns, gap = .25}) {
     const profile = cast[speaker];
     emotion ??= profile.emotion ?? "neutral";
     if (!Object.hasOwn(emotions, emotion)) throw new Error("Unknown emotion: " + emotion);
+    if (line.reactions !== undefined) {
+      if (!line.reactions || typeof line.reactions !== "object" || Array.isArray(line.reactions))
+        throw new Error("Dialogue reactions must map listeners to emotions");
+      for (const [id, mood] of Object.entries(line.reactions)) {
+        if (id === speaker || !Object.hasOwn(cast, id) || !cast[id]) throw new Error("Invalid listener: " + id);
+        if (typeof mood !== "string" || !Object.hasOwn(emotions, mood)) throw new Error("Unknown reaction: " + mood);
+      }
+    }
     const [tempo, shift, level, pose] = emotions[emotion];
     return { ...line, speaker, text, emotion, pose: line.pose ?? pose, voice: profile.voice,
       pause: range(pause ?? gap, 0, 30, "pause"),
@@ -70,7 +78,8 @@ export async function prepareDialogue(dialogue, {dub = false, outDir, name, spec
     const phones = dub && line.phonemes ? line.phonemes : inferPhones(take.words, dialogue.pronunciations, lang);
     const visemes = visemeTrack(phones, take.duration).map(([a,b,...shape]) => [start+a/speed, start+b/speed, ...shape]);
     timing.words.push(...words);
-    timing.turns.push({speaker, text, emotion, pose, start, end, visemes});
+    timing.turns.push({speaker, text, emotion, pose, start, end, visemes,
+      ...(line.reactions && {reactions:line.reactions})});
     timing.cues.push({text, start, end});
     timing.duration = end + (i === lines.length-1 ? 0 : pause);
     if (dub) {
@@ -98,10 +107,20 @@ export function bindSpeech(o, timing, cast) {
   if (o.speaker !== undefined) {
     if (!cast || !Object.hasOwn(cast, o.speaker) || !timing.turns) throw new Error("No dialogue for speaker: " + o.speaker);
     const own = timing.turns.filter(t => t.speaker === o.speaker);
-    const pose = [[0, "idle"]];
-    for (const t of own) pose.push([t.start, t.pose], [t.end, "idle"]);
+    const pose = [[0, "idle"]], expressions = [];
+    // A listener can react through the pause without borrowing the speaker's mouth track.
+    for (const [i, t] of timing.turns.entries()) {
+      const speaking = t.speaker === o.speaker;
+      if (!speaking && !Object.hasOwn(t.reactions ?? {}, o.speaker)) continue;
+      const mood = speaking ? t.emotion : t.reactions[o.speaker];
+      const end = speaking ? t.end : timing.turns[i+1]?.start ?? t.end;
+      const gesture = speaking ? t.pose : mood === "curious" ? "think" : mood === "happy" ? "idle" : emotions[mood][3];
+      if (pose.length > 1 && pose.at(-1)[0] === t.start) pose.pop();
+      pose.push([t.start, gesture], [end, "idle"]);
+      expressions.push([t.start, end, mood]);
+    }
     return {kind:cast[o.speaker].kind, ...o, pose:o.pose ?? pose,
-      expressions:own.map(t => [t.start,t.end,t.emotion]),
+      expressions,
       talk:own.map(t => [t.start,t.end]), visemes:own.flatMap(t => t.visemes)};
   }
   if (!o.phonemes && o.speech !== "phonemes") return o;

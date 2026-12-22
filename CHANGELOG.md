@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.16.0 (22 December 2026)
+
+- Added per-turn `reactions` for silent listeners. Their expressions and gestures follow the speaker through a pause while each character keeps a separate mouth track.
+- Added six voiced English scenes with two stories, two science lessons and two worked math problems. Run `sh assets/build.sh conversations` on macOS to rebuild their videos and posters.
+
 ## 2.15.0 (22 December 2026)
 
 - Added multi-speaker dialogue with cached voice profiles, recordings, eight performance presets, timed poses and subtitles. Use `--dub` to perform the lines.

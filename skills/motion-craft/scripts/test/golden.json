@@ -837,6 +837,53 @@
   "3.8": "eed403ea43d4673b",
   "5.5": "6085901fe0a6d407"
  },
+ "harbor-light · style 2 · compat 1.3": {
+  "0.8": "96000f0e679de99d",
+  "3.1": "93b7fbcd23e2408f",
+  "5.2": "e9a10de34955e605",
+  "8.5": "561627ad3dbd0e76",
+  "9.5": "2c35ccea4089a9df",
+  "11.4": "d5c6ab005346e6b9"
+ },
+ "first-beat · style 2 · compat 1.3": {
+  "0.6": "7b0ef4d2d4c3f2f2",
+  "3.7": "610a753586e3de25",
+  "6.8": "e2489fd4f4dfa933",
+  "11.4": "2890826919032848",
+  "13.9": "23757062fa994bbb"
+ },
+ "shadow-lab · style 2 · compat 1.3": {
+  "1": "17e7405efa36b61c",
+  "3": "67c0bca21b1623e3",
+  "5.2": "608f426857d1b172",
+  "7.6": "4fd202ebf623f140",
+  "14.3": "8b237856515314a2"
+ },
+ "midnight-spin · style 2 · compat 1.3": {
+  "6": "ed258c847d911f3c",
+  "9": "844010a66606d6a4",
+  "11": "7767f681cea2fb43",
+  "16": "d284d1320b9f0543",
+  "3.7": "fe832d06b0fa7c8a",
+  "19.5": "d64b1c8aff118bf2"
+ },
+ "balance-box · style 2 · compat 1.3": {
+  "3": "66dc396ef46a22b8",
+  "11": "5ff0b81270a7f574",
+  "7.9": "2b30fd36fa672ab8",
+  "9.5": "61c458091c444065",
+  "14.3": "1a479858dd4afe3a",
+  "16.7": "04ec9de5662783bd"
+ },
+ "garden-border · style 2 · compat 1.3": {
+  "5": "c5a862305882dacc",
+  "7": "3e36670eaa4285db",
+  "12": "ead05c9ecc37bf66",
+  "14": "2a01da8ffbeb535f",
+  "2.2": "3abb8495d056f6d0",
+  "18.5": "a0ddb6ad309db967",
+  "20.6": "7f9f24dcd7eba901"
+ },
  "creature-casting · style 2 · compat 1.3": {
   "0.5": "7147343bd08dcfce",
   "1.5": "ddc132c53ea4fdac"

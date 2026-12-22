@@ -70,20 +70,27 @@ atlas() {
   done
 }
 # Opt in on macOS. These scenes use local system voices, never a hosted service.
+voiced() {
+  node "$M" "$EX/$1.mjs" --dub --workers 2 --fps 24 --subtitles --out "$VIDEOS"
+  cp "$VIDEOS/$1.mp4" "$A/$1.mp4"
+  "$FF" -v error -y -ss "$2" -i "$A/$1.mp4" -vf scale=800:-2 -frames:v 1 -q:v 2 "$A/$1.jpg"
+}
+conversations() {
+  voiced balance-box 3.77
+  voiced garden-border 13.8
+  voiced first-beat 11.57
+  voiced harbor-light 8.6
+  voiced shadow-lab 7.1
+  voiced midnight-spin 10.2
+}
 voices() {
   MC_KIND="" node "$M" "$EX/creature-casting.mjs" --frames 0.5 --out "$VIDEOS"
   cp "$VIDEOS/creature-casting-frame-0.5.jpg" "$A/creature-casting.jpg"
-  for s in bubble-school forest-echo orbit-roll-call rain-check; do
-    node "$M" "$EX/$s.mjs" --dub --workers 2 --fps 24 --subtitles --out "$VIDEOS"
-    cp "$VIDEOS/$s.mp4" "$A/$s.mp4"
-    case "$s" in
-      bubble-school) at=5.1 ;;
-      forest-echo) at=5.6 ;;
-      orbit-roll-call) at=4.1 ;;
-      rain-check) at=4.9 ;;
-    esac
-    "$FF" -v error -y -ss "$at" -i "$A/$s.mp4" -vf scale=800:-2 -frames:v 1 -q:v 2 "$A/$s.jpg"
-  done
+  voiced bubble-school 5.1
+  voiced forest-echo 5.6
+  voiced orbit-roll-call 4.1
+  voiced rain-check 4.9
+  conversations
 }
 cinema() {
   for s in anime-breeze pepper-pop steel-cradle noir-crossing square-proof wave-lab fraction-quest volume-stack; do
@@ -94,9 +101,9 @@ cinema() {
   done
 }
 case "${1:-}" in
-  stories|templates|shorts|studio|cast|director|lessons|science|atlas|cinema|voices) "$1"; exit 0 ;;
+  stories|templates|shorts|studio|cast|director|lessons|science|atlas|cinema|voices|conversations) "$1"; exit 0 ;;
   "") stories; templates; shorts; studio; cast; director; lessons; science; atlas; cinema ;;
-  *) echo "Usage: sh assets/build.sh [stories|templates|shorts|studio|cast|director|lessons|science|atlas|cinema|voices]" >&2; exit 2 ;;
+  *) echo "Usage: sh assets/build.sh [stories|templates|shorts|studio|cast|director|lessons|science|atlas|cinema|voices|conversations]" >&2; exit 2 ;;
 esac
 
 # Animated: the intro (hero), a vertical short, an app walkthrough.
