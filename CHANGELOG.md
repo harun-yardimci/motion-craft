@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.18.0 (22 December 2026)
+
+- Added walking and running to `kit.stage3D` with articulated hips, knees, ankles, arm swings and timed footsteps.
+- Added two-link arm reaches that follow moving and rotating props, including two-handed catches and handoffs between actors.
+- Added six voiced English scenes, two synthesized drum sounds and a footstep effect. Run `sh assets/build.sh action3d` on macOS to rebuild the videos and posters.
+
 ## 2.17.0 (22 December 2026)
 
 - Added `kit.stage3D` for rigged humans, bears, rabbits and robots. Speech, reactions, camera cuts and prop close-ups follow the dialogue timeline.

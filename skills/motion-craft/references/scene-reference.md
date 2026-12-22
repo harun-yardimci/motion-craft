@@ -393,6 +393,37 @@ export function build(T, { stage3D }) {
 - Set `sky`, `floor`, `bar` and `highlight` to six-digit hex colors. Put decorative scene elements in `backdrop`. The title and optional `caption` accept text keyframes. Captions default to the current line.
 - Use `stretch: [x, y, z]` on any model part for animated multipliers of its local scale. Each axis takes a positive number or numeric keyframes. A cylinder grows along its local Y axis, even after rotation. [Inside a Seed](../examples/seed-window.mjs) offsets each growing segment by half its length to anchor one end. The 3D mouth uses the same mechanism for the width and opening of each viseme.
 
+### Walking, running and reaching
+
+Give a `stage3D` actor a fixed starting `at: [x,y,z]` and a sequence of `moves`. Each move sets the time interval, the destination `to: [x,z]` on the same horizontal plane, a `gait` of `"walk"` (default) or `"run"` and an optional final `face` angle in degrees. The actor turns toward the destination, travels at constant speed and turns back to its original yaw unless you set `face`. Leave a short gap between trips for the pivot. The trip duration controls speed and the distance determines the step count. A run has a flight phase. Set `steps: false` on the actor to mute its footfalls.
+
+A grip targets a point on a prop. Define the prop in `bones` and use its ID in `grips`. For example, this scene uses the two-speaker dialogue above. The rod moves exactly as far as the walker. Change the arrival time by editing the dialogue.
+
+```js
+export function build(T, { stage3D }) {
+  const start = 0, end = T.turns[1].start;
+  return stage3D(T, {
+    title: "Carry the light",
+    bones: [{ id: "rod", at: [[[0, -2.3], [start, -0.3, end-start, "linear"]], 1.4, 0.43] }],
+    parts: [{ bone: "rod", shape: "cylinder", r: 0.08, h: 0.72, color: "#FFC843" }],
+    actors: {
+      rue: {
+        kind: "rabbit", at: [-3, 0, 0], yaw: 90,
+        moves: [{ start, end, to: [-1, 0], gait: "walk" }],
+        grips: [{ side: -1, prop: "rod", start, end: T.end + 1.5 }],
+      },
+      moss: { kind: "bear", at: [1, 0, 0], yaw: -38 },
+    },
+    shots: [[0, 0, 9, 11, [-1, 1.7, 0]], [end, -15, 10, 10, [0, 1.65, 0]]],
+  });
+}
+```
+
+- `side` is the sign of the shoulder's local X coordinate, either `-1` or `1`. An optional `offset: [x,y,z]` is measured from the prop pivot in the prop's local axes. The shoulder and elbow aim the palm at this point on every frame. Keep the target within 0.858 units of the shoulder for full contact. The arm straightens at its limit.
+- The hand approaches before `start` and releases after `end`. Set `blend` to control each transition in seconds (default 0.22). Keep these windows separate for successive grips on the same hand. Different hands can hold the same prop. [Moon Mail](../examples/moon-mail.mjs) uses two handles. [Relay Clock](../examples/relay-clock.mjs) transfers the baton at a single instant.
+- The author animates the prop. A grip follows its position and rotation. For contact between characters, target one invisible bone with two small opposing offsets, as in [Island Steps](../examples/island-steps.mjs). Use `floor: false` to supply your own ground.
+- [Push and Coast](../examples/coast-cart.mjs) synchronizes wheel spin and travel. [The Runaway Ball](../examples/park-pass.mjs) uses a rolling ball and a parabolic pass. [Two Drums, Two Pitches](../examples/pitch-pals.mjs) shares hit times between arm targets and sound effects.
+
 ### 3D joints and camera orbits
 
 For a rigid character, list `bones` in parent-first order on a `model`. Each bone has a unique `id`, an optional `parent`, a pivot `at` in its parent’s coordinates and `rot` in degrees around local X, Y and Z. Each vector takes three numbers or numeric tracks. A root is relative to the model. A child’s pivot travels with the parent. Attach any number of parts to a joint by setting their `bone` field. Their `at` and `offset` then use that joint’s coordinates. Unattached parts stay in model space.

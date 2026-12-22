@@ -936,6 +936,56 @@
   "9.7": "3bb2ae11ea4a90b1",
   "17.9": "e9e4b5e8646d03b0"
  },
+ "moon-mail · style 2 · compat 1.3": {
+  "1": "3673e375530f47c9",
+  "2.61": "0e2c216486c4ad3a",
+  "3.48": "9fb88fa528aa1938",
+  "6.78": "5c6198e9b0e88de3",
+  "9.75": "7c7efc5f33fcad8d",
+  "14.16": "8624be2774773afe"
+ },
+ "park-pass · style 2 · compat 1.3": {
+  "0.63": "9fab78152c1c1313",
+  "2.06": "4a566b60babdadb9",
+  "5.38": "55133f90ca2f949f",
+  "6.36": "43b7b0fc730f327b",
+  "7.32": "bda6d40215e45343",
+  "10.5": "ca1e973ce596eaec"
+ },
+ "coast-cart · style 2 · compat 1.3": {
+  "1": "c08fe5791db23941",
+  "3.66": "dc1fd3ec65e2c7ae",
+  "5.4": "5c7fb93761d7c5a5",
+  "6.92": "f135f7563bb00a8f",
+  "12.56": "7a4e27166943a808",
+  "15.1": "732abb135036ef86"
+ },
+ "pitch-pals · style 2 · compat 1.3": {
+  "1.5": "1b5361d41524fa3e",
+  "3.08": "025a03952d7d2fec",
+  "4.28": "9f02a2bc5f379dc3",
+  "6.34": "f16af4266bbcb849",
+  "10.87": "f2ebf9843210f1f4",
+  "15.7": "0e167da68c64b855"
+ },
+ "island-steps · style 2 · compat 1.3": {
+  "5": "f1abc71600eda9a0",
+  "0.48": "1bbde4892e84319b",
+  "7.7": "18b8c849d0309cb2",
+  "9.24": "2b7b9a3722319a20",
+  "12.75": "d07e46ac5ab8a48f",
+  "14.8": "362e2fb17f0d9f9f",
+  "16.47": "3f54de14f58fffbd"
+ },
+ "relay-clock · style 2 · compat 1.3": {
+  "1": "1eda0acade0d03a4",
+  "5.36": "34cc10506686e7e5",
+  "6.6": "f5984c39bde1d792",
+  "7.1": "bd7972a1f85708db",
+  "9.8": "ca4fda9ff3b0f90e",
+  "12.47": "baf2795921caa9a9",
+  "16.46": "45402947953515f2"
+ },
  "creature-casting · style 2 · compat 1.3": {
   "0.5": "7147343bd08dcfce",
   "1.5": "ddc132c53ea4fdac"

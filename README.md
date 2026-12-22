@@ -51,6 +51,7 @@ There is **no image or video model** behind it. A scene is a JavaScript file in 
 - [One video, start to finish](#one-video-start-to-finish): a real run, from the request to the report
 - [What it makes](#what-it-makes)
   - [Talking characters and ambient sound](#talking-characters-and-ambient-sound)
+    - [Walking, running and passing objects in 3D](#walking-running-and-passing-objects-in-3d)
     - [3D dialogue and camera angles](#3d-dialogue-and-camera-angles)
   - [Film and animation techniques](#film-and-animation-techniques)
   - [Online course formats](#online-course-formats)
@@ -141,6 +142,28 @@ Every preview below comes from an [example scene](skills/motion-craft/examples).
 
 Open a poster to watch the **MP4 with sound**. The scenes use local macOS voices, hand-coded character rigs and synthesized ambience. Each source file includes the cast and dialogue.
 
+#### Walking, running and passing objects in 3D
+
+Open a poster to hear the dialogue and effects. Each scene uses the same [walking and reaching controls](skills/motion-craft/references/scene-reference.md#walking-running-and-reaching). The characters plant their feet, turn, swing their arms and reach for moving objects. Footsteps follow the landings.
+
+| [Moon Mail · Play with sound](assets/moon-mail.mp4) | [The Runaway Ball · Play with sound](assets/park-pass.mp4) |
+| --- | --- |
+| [![Pip delivers a glowing parcel to Sol on a dark runway](assets/moon-mail.jpg)](assets/moon-mail.mp4) | [![Nia sends a yellow ball through the air to Gus](assets/park-pass.jpg)](assets/park-pass.mp4) |
+| [Space story source](skills/motion-craft/examples/moon-mail.mjs) · A rabbit races to the moon port. A robot takes the parcel by its other handle and lights the runway for a lander. | [Park story source](skills/motion-craft/examples/park-pass.mjs) · Chase a rolling ball, kick it over the grass and catch it with two paws. The catch brings two new teammates together. |
+| **[Push and Coast · Play with sound](assets/coast-cart.mp4)** | **[Two Drums, Two Pitches · Play with sound](assets/pitch-pals.mp4)** |
+| [![Zoe walks with both hands on a cart while Max waits at the other end](assets/coast-cart.jpg)](assets/coast-cart.mp4) | [![Ray and Bea play two drums an octave apart](assets/pitch-pals.jpg)](assets/pitch-pals.mp4) |
+| [Physics lesson source](skills/motion-craft/examples/coast-cart.mjs) · Watch the striped wheels after Zoe lets go. The cart coasts, slows down and stops before Max pushes it back. | [Music lesson source](skills/motion-craft/examples/pitch-pals.mjs) · Hear 165 Hz and 330 Hz separately, then together. The same cues drive each hand strike and its synthesized note. |
+| **[Island Steps · Play with sound](assets/island-steps.mp4)** | **[Relay Clock · Play with sound](assets/relay-clock.mp4)** |
+| [![Ivy crosses the numbered stepping stones with a robot guide](assets/island-steps.jpg)](assets/island-steps.mp4) | [![Kai runs toward Mia with a gold relay baton](assets/relay-clock.jpg)](assets/relay-clock.mp4) |
+| [Number line problem source](skills/motion-craft/examples/island-steps.mjs) · Predict the landing spot. Walk four spaces right, turn back two and check the answer with a high five. | [Elapsed time problem source](skills/motion-craft/examples/relay-clock.mjs) · Time two runners and watch the baton change hands. Add the two split times during the thinking pause. |
+
+To render all six English videos and posters on macOS, run `sh assets/build.sh action3d`. For one scene, try the following commands from the repository root.
+
+```sh
+node skills/motion-craft/scripts/motion.mjs skills/motion-craft/examples/relay-clock.mjs --dub --fps 24 --subtitles
+node skills/motion-craft/scripts/motion.mjs skills/motion-craft/examples/park-pass.mjs --dub --frames 2.2,5.8,6.2,7.1
+```
+
 #### 3D dialogue and camera angles
 
 These six English shorts share a [3D stage](skills/motion-craft/references/scene-reference.md#talking-3d-characters). The characters, sets and props are WebGL geometry built in JavaScript. Every scene has a cast, a script and a camera plan. Change a voice and the cuts follow the new line timings.
@@ -223,7 +246,7 @@ node skills/motion-craft/scripts/motion.mjs skills/motion-craft/examples/bubble-
 node skills/motion-craft/scripts/motion.mjs skills/motion-craft/examples/bubble-school.mjs --dub --subtitles
 # Rebuild the six stories, lessons and worked problems on macOS
 sh assets/build.sh conversations
-# Rebuild all sixteen voiced videos and posters on macOS
+# Rebuild all twenty-two voiced videos and posters on macOS
 sh assets/build.sh voices
 ```
 

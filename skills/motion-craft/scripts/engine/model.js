@@ -24,15 +24,39 @@
   const zero = [0, 0, 0];
   const add = (a, b) => a.map((v, i) => v + b[i]);
   const track = (v, t) => (v ?? zero).map((k) => val(k, t));
+  // Aim a two-link arm at a socket on an earlier prop. Solve in shoulder space
+  // after locomotion and torso rotation, before the camera. Clamp to arm length.
+  function aim(g, pose, parent, origin, rot, t) {
+    const prop = pose.get(g.prop);
+    const target = add(prop.at, ap(prop.R, g.offset));
+    const delta = target.map((x, i) => x - origin[i]);
+    const [x, y, z] = parent ? ap(tr(parent.R), delta) : delta;
+    const { upper: a, lower: b } = g;
+    const d = Math.max(Math.abs(a-b), 1e-8, Math.min(a+b, Math.hypot(x,y,z)));
+    const acos = v => Math.acos(Math.max(-1, Math.min(1, v)));
+    const pitch = acos((a*a + d*d - b*b)/(2*a*d)) - Math.atan2(Math.hypot(x,z), -y);
+    const bend = -acos((d*d - a*a - b*b)/(2*a*b));
+    const u = g.blend ? clamp(1 + Math.min(t-g.start, g.end-t)/g.blend) : 1;
+    const w = u*u*(3-2*u);
+    const R = mul(ry(Math.atan2(x,z)*w), euler(rot.map((v,i) => (1-w)*v + (i===0 ? w*pitch*180/Math.PI : 0))));
+    return { R, bend, w };
+  }
   function poseBones(bones, t) {
     const pose = new Map();
     for (const b of bones ?? []) {
       const parent = pose.get(b.parent);
-      const local = euler(track(b.rot, t)), at = track(b.at, t);
-      pose.set(b.id, parent ? { R: mul(parent.R, local), at: add(parent.at, ap(parent.R, at)) } : { R: local, at });
+      const rot = track(b.rot, t), at = track(b.at, t);
+      const origin = parent ? add(parent.at, ap(parent.R, at)) : at;
+      const grip = b.reach?.find(g => t >= g.start-g.blend && t <= g.end+g.blend);
+      const arm = grip && aim(grip, pose, parent, origin, rot, t);
+      if (parent?.arm) rot[0] += (parent.arm.bend*180/Math.PI - rot[0])*parent.arm.w;
+      const local = arm ? arm.R : euler(rot);
+      pose.set(b.id, { R: parent ? mul(parent.R, local) : local, at: origin, arm });
     }
     return pose;
   }
+
+  MK.poseBones = poseBones;
 
   // Camera in model units. Positive azimuth moves the eye to the right. A fixed
   // focal length lets a dolly change both framing and relative depth.
@@ -53,6 +77,10 @@
       if (b.parent !== undefined && !ids.has(b.parent)) throw new Error(`model: define parent before bone "${b.id}"`);
       for (const field of ["at","rot"]) if (b[field] !== undefined && !vector(b[field]))
         throw new Error(`model: bone "${b.id}" needs three numeric tracks for ${field}`);
+      if (b.reach !== undefined && !(Array.isArray(b.reach) && b.reach.every(g =>
+        ids.has(g?.prop) && Array.isArray(g.offset) && g.offset.length === 3 && g.offset.every(Number.isFinite) &&
+        [g.start,g.end,g.blend,g.upper,g.lower].every(Number.isFinite) && g.start >= 0 && g.end > g.start &&
+        g.blend >= 0 && g.upper > 0 && g.lower > 0))) throw new Error("model: invalid reach target or arm dimensions");
       ids.add(b.id);
     }
     const c = o.orbit;

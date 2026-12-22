@@ -3,14 +3,16 @@
 The audio track is narration + optional music + optional sound effects, mixed by ffmpeg. With none of the extras, the narration passes through untouched.
 
 ## Sound effects
-Thirteen effects are synthesized by ffmpeg; no audio files ship with the skill: `whoosh, swish, impact, pop, tick, ding, glitch, riser, shimmer, thud, air, shutter, type`.
+FFmpeg synthesizes sixteen effects from code. Choose from `whoosh, swish, impact, pop, tick, ding, glitch, riser, shimmer, thud, air, shutter, type, step, lowDrum, highDrum`.
+
+The [3D action examples](scene-reference.md#walking-running-and-reaching) use `step` on each footfall. The `lowDrum` and `highDrum` effects use decaying tones with fundamentals of 165 Hz and 330 Hz. In [Two Drums, Two Pitches](../examples/pitch-pals.mjs), each impact uses the same time as the hand reaching the drumhead.
 
 - `sfx: true` in the `build` result gives every transition its own sound (calm transitions stay silent).
 - One transition: `transitions[].sfx: "impact"` (plays even without the global `sfx: true`), or `false` to silence it.
 - One element: `sfx: "pop"` (when it appears) or `{ name, at, gain }`.
 - Free placement: `sounds: [{ at, name }]`, or your own file `{ at, src, gain }`.
 
-Effects with a build-up (`whoosh`, `riser`) start early so their peak lands on the cut. Keep effects under the voice: one or two per scene at most.
+Effects with a build-up (`whoosh`, `riser`) start early so their peak lands on the cut. Keep effects under the voice. Use a lower gain for repeated cues such as footsteps.
 
 ## Music
 ```js
