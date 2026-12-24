@@ -1019,6 +1019,7 @@ node scripts/motion.mjs --help                                   # every option
 | `--voice`, `--rate` | speak the text: `say:Samantha` (macOS, free), `openai:alloy`, `elevenlabs:<voice id>`; cached, word times included |
 | `--duration` | exact length in seconds for a video without narration |
 | `--still video.mp4` | Measure how much of the finished video stands still. Exits with code 1 above the 18% threshold. |
+| `--listen voice.mp3 --text file` | Check that a recording or video says the text. Needs a local speech recognizer (setup in `engine/listen.py`). Exits with 1 when words differ, 2 when it could not be checked. |
 | `--preview`, `--lint`, `--frames` | the three checks; without them the video is rendered |
 | `--workers N` | capture on N browser pages in parallel |
 | `--subtitles` | also write `<name>.srt` |
@@ -1028,7 +1029,7 @@ node scripts/motion.mjs --help                                   # every option
 | `--lang` | narration language for case folding and number format (default `en`) |
 | `--out` | output directory (default `./out`) |
 
-The engine is also a library: `import { run, timingOf } from "./scripts/engine/index.mjs"`.
+The engine is also a library: `import { run, timingOf } from "./scripts/engine/index.mjs"`. It also exports the checks for finished videos: `stillness`, `readingIssues` and `checkSpeech`.
 
 **Tests.** `cd skills/motion-craft/scripts && npm test` runs the unit tests and a visual regression test that compares a hash of the SVG at 628 moments across the examples with `test/golden.json`. The record depends on the machine's fonts; after an intentional drawing change run `MK_GOLDEN=write npm test`.
 
@@ -1044,7 +1045,7 @@ skills/motion-craft/
     motion.mjs             the CLI
     sync.mjs               copy the engine into another project and check the copy
     engine/                runtime.js, human.js, toons.js, elements.js, explain.js, space.js, model.js, stage.js and fx.js (drawing, in the browser), core.mjs (capture and encode),
-                           timing.mjs, audio.mjs, themes.mjs, preview.js
+                           timing.mjs, audio.mjs, themes.mjs, preview.js, still.mjs, reading.mjs and listen.mjs (checks)
     test/                  unit tests and visual regression
   examples/                editable scenes with their images and a music loop
 assets/                    images in this README, all rendered by the engine (sh assets/build.sh)

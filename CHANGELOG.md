@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.19.0 (24 December 2026)
+
+- Added a voice check. `--listen voice.mp3 --text narration.txt` writes down what a recording or finished video says and names the words that differ. It runs on your machine with an optional recognizer; setup is described in `engine/listen.py`. English and Turkish numbers are compared as they are spoken.
+- Added `readingTime` and `readingIssues` to the library. They report on-screen text that leaves before it can be read.
+- The library now exports the stillness, reading and voice checks from `engine/index.mjs`.
+
 ## 2.18.0 (22 December 2026)
 
 - Added walking and running to `kit.stage3D` with articulated hips, knees, ankles, arm swings and timed footsteps.

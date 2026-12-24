@@ -35,6 +35,7 @@ node scripts/motion.mjs scene.mjs --size 1080x1920 --theme night --look cinema -
 node scripts/motion.mjs scene.mjs --duration 12                  # no narration: exactly 12 s (title card, music-led intro)
 node scripts/motion.mjs --list                                   # every theme, look, motion, transition, sound name
 node scripts/motion.mjs --still out/scene.mp4                    # does a finished video keep moving? (exit 1 if too still)
+node scripts/motion.mjs --listen vo.mp3 --text narration.txt     # does the voice say the text? (needs a local recognizer; exit 2 = not checked)
 ```
 Narration can also live in the scene: `export const narration = { text, audio, words, duration, lang }` (`words` is a `[[word, start, end]]` list or a path to a `.json`/`.srt` file). The scene file can live anywhere; call the CLI by its full path. Output goes to `./out` of the current directory unless `--out` is given. `--help` lists every option. `--lang` (default `en`) sets case folding and number format; pass `tr`, `de` and so on for other languages.
 

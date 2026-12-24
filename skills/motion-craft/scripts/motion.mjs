@@ -16,6 +16,7 @@ import { prepareDialogue, run, srtOf, timingOf, wordsFromSubtitles } from "./eng
 import { speak, wordsFromAudio } from "./engine/voice.mjs";
 import { catalog } from "./engine/catalog.mjs";
 import { stillness, stillLine } from "./engine/still.mjs";
+import { checkSpeech } from "./engine/listen.mjs";
 
 const USAGE = `usage: motion.mjs <scene.mjs> [mode] [options]
   mode (default: render the MP4)
@@ -24,6 +25,8 @@ const USAGE = `usage: motion.mjs <scene.mjs> [mode] [options]
     --frames 1,5,9       write a contact sheet <out>/<name>-frames.png (and one JPEG per time)
     --timing             print when every sentence and word is spoken, then stop (to choose times and offsets)
   motion.mjs --still video.mp4   check that a finished video keeps moving (also printed after every render); exit 1 if too still
+  motion.mjs --listen voice.mp3 --text narration.txt   check that a recording or video says the text (needs a local recognizer,
+                         see engine/listen.py); exit 1 if words differ, 2 if it could not be checked
   narration
     --text file          narration text (or narration.text in the scene)
     --audio file         voice-over recording (word times are found in it when --words is not given)
@@ -41,7 +44,7 @@ const USAGE = `usage: motion.mjs <scene.mjs> [mode] [options]
     --theme name         --look name        --style 1|2       --music file      --compat 1.1
   motion.mjs --list      every theme, look, motion, transition and sound name`;
 const VALUE = ["--text", "--audio", "--words", "--duration", "--frames", "--size", "--style", "--out", "--lang", "--max-mb", "--theme", "--look", "--fps", "--music", "--compat", "--workers", "--voice", "--rate"];
-const FLAG = ["--dub", "--lint", "--list", "--preview", "--subtitles", "--no-open", "--help", "--timing", "--still"];
+const FLAG = ["--dub", "--lint", "--list", "--preview", "--subtitles", "--no-open", "--help", "--timing", "--still", "--listen"];
 // Earlier (Turkish) option names → current names.
 const ALIAS = { "--metin": "--text", "--ses": "--audio", "--kelimeler": "--words", "--sure": "--duration", "--kareler": "--frames", "--boyut": "--size", "--stil": "--style", "--cikti": "--out", "--dil": "--lang", "--enbuyuk-mb": "--max-mb",
   "--ses-uret": "--voice", "--tema": "--theme", "--gorunum": "--look", "--muzik": "--music", "--uyum": "--compat", "--is": "--workers", "--denetle": "--lint", "--liste": "--list", "--onizle": "--preview", "--altyazi": "--subtitles", "--acma": "--no-open" };
@@ -65,6 +68,16 @@ if (o["--list"]) { for (const [k, v] of Object.entries(catalog)) console.log(`${
 if (rest.length !== 1) die(USAGE);
 // --still: the stillness check on a finished video (any MP4, not only one made here).
 if (o["--still"]) { const f = resolve(rest[0]); if (!existsSync(f)) die(`video not found: ${f}`); const s = stillness(f); console.log(stillLine(s)); if (s.tooStill) console.warn("TOO STILL: add motion in the still stretches (an object that keeps turning, a camera drift, a thing that acts)."); process.exit(s.tooStill ? 1 : 0); }
+// --listen: does a recording (or a finished video) say the text?
+if (o["--listen"]) {
+  const f = resolve(rest[0]); if (!existsSync(f)) die(`file not found: ${f}`); if (!o["--text"]) die("--listen needs --text"); const t = resolve(o["--text"]); if (!existsSync(t)) die(`--text: file not found: ${t}`);
+  const r = await checkSpeech([{ name: basename(f), file: f, text: readFileSync(t, "utf8") }], { lang: o["--lang"] ?? "en" });
+  if (r.status !== "checked") die(`NOT CHECKED: ${r.reason ?? "no speech recognizer; set MK_ASR_PYTHON (setup: engine/listen.py)"}`);
+  const x = r.results[0]; if (!x) die("--text: the file is empty");
+  console.log(`voice: ${(x.similarity * 100).toFixed(0)} % like the text`);
+  if (x.level === "error") console.log("DIFFERENT: the recording does not say the text."); if (x.suspects.length) console.log(`heard differently, listen to: ${x.suspects.join(", ")}`); if (x.level !== "ok") console.log(`heard: ${x.heard}`);
+  process.exit(x.level === "ok" ? 0 : 1);
+}
 if ([o["--lint"], o["--frames"], o["--preview"]].filter(Boolean).length > 1) die("--lint, --frames and --preview cannot be combined");
 const num = (k, def) => { if (o[k] === undefined) return def; const v = Number(o[k]); if (!Number.isFinite(v)) die(`${k} must be a number: "${o[k]}"`); return v; };
 const file = (k) => { if (o[k] === undefined) return undefined; const p = resolve(o[k]); if (!existsSync(p)) die(`${k}: file not found: ${p}`); return p; };

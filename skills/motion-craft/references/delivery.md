@@ -9,6 +9,8 @@
 | `--lint` | text off the canvas, overlapping text, text under a focus card, empty stretches over 3 s | bad crops, low contrast, faces under captions, half-transparent overlaps |
 | `--frames` | composition, crops, legibility, the look | motion and audio |
 | `still:` line after a render (or `--still video.mp4`) | a video that stops moving: the share of frames that barely differ from the frame half a second earlier (limit 18 %) and the still stretches | whether the motion means anything |
+| `--listen voice.mp3 --text narration.txt` | a recording that is cut off, garbled or says other words (optional local recognizer, about 1.6 GB; setup in `engine/listen.py`) | tone and stress; names are often misheard, so listen to the words it lists |
+| `readingIssues()` in the library | text that leaves the screen before it can be read (15 letters a second + 0.5 s is comfortable, 20 is the limit) | captions that follow the voice; it needs the start and end time of each text |
 | watching the MP4 | audio sync, effect levels, music ducking, pacing | - |
 
 **Outputs** land in `./out` of the directory you run from (or `--out`): `<name>.mp4`, `<name>-preview.html`, `<name>-frames.png` plus one `<name>-frame-<t>.jpg` per time, and `<name>.srt` with `--subtitles`. The contact sheet lists frames in the order given, two per row for landscape and four per row for vertical, without time labels: keep your list of times next to it. A frame taken in the middle of a `dip` or `flash` transition is a plain black or white cell; that is the transition, not a failure.
