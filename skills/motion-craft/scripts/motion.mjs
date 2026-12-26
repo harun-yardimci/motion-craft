@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // motion.mjs <scene.mjs> [--text narration.txt] [--audio narration.mp3] [--words words.json | subs.srt] [--duration 12]
-//            [--lint | --frames 1,5,9 | --preview] [--workers 4] [--subtitles] [--size 1080x1920] [--style 2] [--out dir]
+//            [--lint | --frames 1,5,9 | --preview | --storyboard] [--workers 4] [--subtitles] [--size 1080x1920] [--style 2] [--out dir]
 //            [--lang en] [--max-mb 9.5] [--theme night] [--look cinema] [--fps 30] [--music track.mp3] [--compat 1.1]
 //   motion.mjs --list   prints every theme, look, motion, transition and sound name.
 // A scene file can carry its own `narration = { text, audio?, words?, duration?, lang? }`; paths are relative to the scene.
@@ -23,6 +23,7 @@ const USAGE = `usage: motion.mjs <scene.mjs> [mode] [options]
     --preview            write <out>/<name>-preview.html and open it (--no-open: only write it)
     --lint               report overflowing, overlapping or covered text and empty stretches; exit 1 on issues
     --frames 1,5,9       write a contact sheet <out>/<name>-frames.png (and one JPEG per time)
+    --storyboard         write <out>/<name>-storyboard.png: a panel per shot and sentence with its time, words and camera move
     --timing             print when every sentence and word is spoken, then stop (to choose times and offsets)
   motion.mjs --still video.mp4   check that a finished video keeps moving (also printed after every render); exit 1 if too still
   motion.mjs --listen voice.mp3 --text narration.txt   check that a recording or video says the text (needs a local recognizer,
@@ -44,7 +45,7 @@ const USAGE = `usage: motion.mjs <scene.mjs> [mode] [options]
     --theme name         --look name        --style 1|2       --music file      --compat 1.1
   motion.mjs --list      every theme, look, motion, transition and sound name`;
 const VALUE = ["--text", "--audio", "--words", "--duration", "--frames", "--size", "--style", "--out", "--lang", "--max-mb", "--theme", "--look", "--fps", "--music", "--compat", "--workers", "--voice", "--rate"];
-const FLAG = ["--dub", "--lint", "--list", "--preview", "--subtitles", "--no-open", "--help", "--timing", "--still", "--listen"];
+const FLAG = ["--dub", "--lint", "--storyboard", "--list", "--preview", "--subtitles", "--no-open", "--help", "--timing", "--still", "--listen"];
 // Earlier (Turkish) option names → current names.
 const ALIAS = { "--metin": "--text", "--ses": "--audio", "--kelimeler": "--words", "--sure": "--duration", "--kareler": "--frames", "--boyut": "--size", "--stil": "--style", "--cikti": "--out", "--dil": "--lang", "--enbuyuk-mb": "--max-mb",
   "--ses-uret": "--voice", "--tema": "--theme", "--gorunum": "--look", "--muzik": "--music", "--uyum": "--compat", "--is": "--workers", "--denetle": "--lint", "--liste": "--list", "--onizle": "--preview", "--altyazi": "--subtitles", "--acma": "--no-open" };
@@ -78,7 +79,7 @@ if (o["--listen"]) {
   if (x.level === "error") console.log("DIFFERENT: the recording does not say the text."); if (x.suspects.length) console.log(`heard differently, listen to: ${x.suspects.join(", ")}`); if (x.level !== "ok") console.log(`heard: ${x.heard}`);
   process.exit(x.level === "ok" ? 0 : 1);
 }
-if ([o["--lint"], o["--frames"], o["--preview"]].filter(Boolean).length > 1) die("--lint, --frames and --preview cannot be combined");
+if ([o["--lint"], o["--frames"], o["--preview"], o["--storyboard"]].filter(Boolean).length > 1) die("--lint, --frames, --preview and --storyboard cannot be combined");
 const num = (k, def) => { if (o[k] === undefined) return def; const v = Number(o[k]); if (!Number.isFinite(v)) die(`${k} must be a number: "${o[k]}"`); return v; };
 const file = (k) => { if (o[k] === undefined) return undefined; const p = resolve(o[k]); if (!existsSync(p)) die(`${k}: file not found: ${p}`); return p; };
 const frames = o["--frames"]?.split(",").map((x) => (x.trim() === "" ? NaN : Number(x))) ?? null;
@@ -133,7 +134,7 @@ try {
   }
   // A video without narration is exactly as long as asked; a narrated one runs 1.5 s past the last word.
   const tail = spec.dialogue || text?.trim() || audio ? 1.5 : 0;
-  const mode = o["--lint"] ? "lint" : frames ? "frames" : o["--preview"] ? "preview" : "video";
+  const mode = o["--lint"] ? "lint" : frames ? "frames" : o["--preview"] ? "preview" : o["--storyboard"] ? "storyboard" : "video";
   if (o["--subtitles"] && mode === "video") { mkdirSync(outDir, { recursive: true }); const p = join(outDir, `${name}.srt`); writeFileSync(p, srtOf(timing)); console.log(p); }
   const r = await run({ spec, specPath, name, timing, audio, lang, outDir, mode: legacy ? { lint: "denetle", frames: "kareler", preview: "onizle" }[mode] ?? mode : mode, frames,
     style, size, maxMB, theme: o["--theme"], look: o["--look"], fps, music: musicFile, compat: compat ?? spec.compat ?? 1.3, workers, tail });

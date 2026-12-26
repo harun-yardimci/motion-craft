@@ -7,5 +7,6 @@ export { prepareDialogue, emotions } from "./dialogue.mjs";
 export { inferPhones, visemeTrack } from "./phonemes.mjs";
 export { AMBIENCE, SFX, TRANSITION_SFX, detectBeats, beatKit } from "./audio.mjs";
 export { stillness, stillLine, STILL } from "./still.mjs";
+export { cameraMove, panelsOf } from "./storyboard.mjs";
 export { READING, letters, readingTime, readingIssues } from "./reading.mjs";
 export { LISTEN, asrPython, checkSpeech, compareSpeech, numberWords, spokenWords, transcribe } from "./listen.mjs";

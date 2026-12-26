@@ -127,10 +127,14 @@
     const [ix, iy, dw, dh] = coverRect(o, t, x, y, w, h), n = imageNode(o);
     n.setAttribute("x", ix); n.setAttribute("y", iy); n.setAttribute("width", dw); n.setAttribute("height", dh); g.appendChild(n);
   }
+  // holdFps (2.20): an element drawn on a slower clock ("on twos"). Steps are counted from 0 for the whole scene, so separate parts of
+  // one drawing change together; nothing is drawn before its own start. A model has its own clock (model.js): its outer transform stays smooth.
+  const heldTime = (o, t) => (o.holdFps && o.type !== "model" ? Math.min(t, Math.max(o.show?.[0] ?? 0, Math.floor(t * o.holdFps + 1e-6) / o.holdFps)) : t);
   // The current screen position of point (u, v) on the photo (0–1, image ratio); camera and rotation included.
   function pointOn(id, u, v, t) {
     const o = window.MK_SCENE.find((x) => x.id === id);
     if (!o) throw new Error(`pin: no image with id "${id}"`);
+    t = heldTime(o, t);
     if (o.dyn) applyDyn(o, t);
     if (o.type === "screen") return MK.screenPoint(o, u, v, t);
     if (o.type === "disc") {
@@ -482,13 +486,15 @@
       if (o.show && (t < o.show[0] || t > o.show[1]) && !side) continue;
       // dyn: a JS body that computes properties from time (e.g. "const a = …; return { d: … }"); t, val, C, ease are available.
       // dyn runs before opacity: once dyn set opacity to 0, the element was never computed again (1.1).
-      if (o.dyn) applyDyn(o, t);
+      // h: the element's own clock (holdFps). Fades, transitions and the camera keep the scene clock t.
+      const h = heldTime(o, t);
+      if (o.dyn) applyDyn(o, h);
       const op = FX?.opacity(o, t, side) ?? opacityAt(o, t);
       if (op <= 0.001) continue;
       const parent = side ? FX.layer(side, o.hud ? hud : world, !o.hud) : o.hud ? hud : world;
-      const g = el("g", { opacity: op, transform: transformOf(o, t), filter: o.blur ? blurFilter(o.blur, defs) : o.glow ? "url(#mkglow)" : o.shadow ? "url(#mkshadow)" : window.MK_SKETCH && o.sketch !== false && !o.hud ? "url(#mksketch)" : null }, parent);
-      draw[o.type](o, t, g);
-      FX?.after(o, t, g, side);
+      const g = el("g", { opacity: op, transform: transformOf(o, h), filter: o.blur ? blurFilter(o.blur, defs) : o.glow ? "url(#mkglow)" : o.shadow ? "url(#mkshadow)" : window.MK_SKETCH && o.sketch !== false && !o.hud ? "url(#mksketch)" : null }, parent);
+      draw[o.type](o, h, g);
+      FX?.after(o, h, g, side);
     }
     FX?.finish(svg, defs, t, tr);
   };

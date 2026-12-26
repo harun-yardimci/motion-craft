@@ -160,7 +160,7 @@ Start with the moment the viewer needs to see. Set the positions of the actors a
 
 ## 17. Film and animation techniques
 
-- [Anime portrait](../examples/anime-breeze.mjs) — At 24 fps, sample the hair and blink at 12 fps for a two-frame hold. Give long locks and cloth different pivot points and delays. Keep the camera on continuous time.
+- [Anime portrait](../examples/anime-breeze.mjs) — At 24 fps, set `holdFps: 12` on the hair and blink for a two-frame hold ([held drawings](scene-reference.md#held-drawings)). Give long locks and cloth different pivot points and delays. Keep the camera on continuous time.
 - [Editorial caricature](../examples/pepper-pop.mjs) — Exaggerate one feature. Pivot the head and hat together, then give the hat a separate vertical track at the sneeze. Scrub either side of `hit` to check the eye change.
 - [Reflective objects](../examples/steel-cradle.mjs) — Combine radial gradients, curved dark shapes, narrow white reflections and a blurred image below the object. This is a stylized studio shot using idealized pendulum motion. The lighting is drawn in SVG.
 - [Noir](../examples/noir-crossing.mjs) — Track the background, platform and foreground at different speeds. Put the cut at the instant the post covers the character and shadow. Keep one spot color visible on either side of the cut.

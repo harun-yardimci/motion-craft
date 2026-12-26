@@ -20,7 +20,7 @@ export function build(T) {
       {dyn:"return {tx: 18*Math.sin(t*2+"+i+"),opacity:0.55+0.42*Math.cos(t*4+"+i+")}"});
   }
   // Wind catches the tips first. All three hair layers pivot at the skull.
-  const wave = (ox,oy,a,phase) => ({ox,oy,dyn:"const k=Math.floor(12*t)/12;return {rot:"+a+"*Math.sin(k*3+"+phase+")+2*Math.sin(k*6)}"});
+  const wave = (ox,oy,a,phase) => ({ox,oy,holdFps:12,dyn:"return {rot:"+a+"*Math.sin(t*3+"+phase+")+2*Math.sin(t*6)}"});
   path("M429 169Q295 374 -108 234Q-34 354 86 351L-61 381Q90 458 177 412Q99 471 -24 500Q172 570 323 500L211 590Q443 566 526 316Z",ink,wave(414,234,8,1));
   path("M447 176Q212 407 -68 286Q136 445 358 329L227 427Q403 371 447 176",plum,wave(414,234,7,1.2));
   path("M390 230Q203 447 -74 379M341 254Q147 357 -18 228","none",{stroke:ink,width:5,...wave(382,252,9,0.6)});
@@ -31,8 +31,8 @@ export function build(T) {
   path("M369 313Q355 117 548 111Q682 126 674 259L661 314L693 357L676 368L670 400Q648 421 652 436Q649 464 616 464L552 451L521 502L391 432Z","#FFDBB9",{stroke:ink,width:4});
   path("M404 225L544 194L657 259L626 177L478 133L354 260L388 410L512 484L548 448L462 377Z","#EE9B85");
   // Right-facing profile, two lash drawings and a stepped blink.
-  const blink = "const k=Math.floor(12*t)/12;const eye=Math.abs(k-1.9167)>0.09&&Math.abs(k-4.25)>0.09;";
-  const open={dyn:blink+"return {opacity:eye?1:0}"};
+  const blink = "const eye=Math.abs(t-1.9167)>0.09&&Math.abs(t-4.25)>0.09;";
+  const open={holdFps:12,dyn:blink+"return {opacity:eye?1:0}"};
   path("M550 300Q594 264 639 294Q640 349 585 339Z","#FFF9E9",open);
   orb(609,310,29,ink,open);
   orb(611,313,21,"#1CBBC5",open);
@@ -40,7 +40,7 @@ export function build(T) {
   orb(600,297,9,"#FFFDF3",open);
   orb(620,325,5,"#FFF8BD",open);
   path("M533 277L558 287Q601 263 640 292Q597 281 557 304L541 292L558 294Z",ink,open);
-  path("M549 307Q591 335 639 303Q585 350 549 307Z",ink,{dyn:blink+"return {opacity:eye?0:1}"});
+  path("M549 307Q591 335 639 303Q585 350 549 307Z",ink,{holdFps:12,dyn:blink+"return {opacity:eye?0:1}"});
   path("M535 251Q583 231 634 259Q585 244 535 251M622 390Q645 399 670 389Q644 404 622 390",ink);
   path("M556 361l10 -12m3 14l12 -15m4 13l10 -11","none",{stroke:"#EB8E80",width:3});
   path("M404 465Q227 309 351 150Q396 64 541 79L520 48Q706 104 705 272Q658 220 596 199L647 272L552 202L527 271L510 220Q495 402 441 466L438 383Z",ink);

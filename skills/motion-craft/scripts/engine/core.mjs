@@ -10,6 +10,7 @@ import { bindSpeech } from "./dialogue.mjs";
 import { ambienceOf, audioArgs, beatKit, collectSounds, detectBeats } from "./audio.mjs";
 import { audioDuration } from "./timing.mjs";
 import { texOf, texToSvg } from "./formula.mjs";
+import { BOARD_WIDTH, boardHtml, describeMove, moveSpan, panelLine, panelsOf, viewsAt } from "./storyboard.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 // Package folder: some packages do not expose package.json, so node_modules is searched upward instead of using require.resolve.
@@ -20,7 +21,7 @@ const LATIN = "U+0000-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2000-206F,U
 /**
  * @param spec    scene module (build(T) and optional size)
  * @param timing  output of timing.mjs · audio: audio file or null (silent draft)
- * @param mode    "video" | "lint" | "frames" (frames: seconds) | "preview" (preview page with sound) | "signature" (SVG digest at the frames times).
+ * @param mode    "video" | "lint" | "frames" (frames: seconds) | "preview" (preview page with sound) | "storyboard" (a labelled panel per sentence and shot) | "signature" (SVG digest at the frames times).
  *                The earlier names "denetle", "kareler", "onizle", "iz" still work and keep the earlier output file names.
  * @param tail    seconds the video runs past the end of the narration (default 1.5; 0 for a video of exact length)
  * @param workers number of parallel pages for video capture (only at compat 1.3+ or in a scene that does not use dyn)
@@ -33,7 +34,7 @@ const [W, H] = size ?? spec.size ?? [1280, 720];
 const bad = (m) => { throw new Error(m); };
 const LEGACY_MODES = { denetle: "lint", kareler: "frames", onizle: "preview", iz: "signature" }, legacy = mode in LEGACY_MODES;
 mode = LEGACY_MODES[mode] ?? mode;
-if (!["video", "lint", "frames", "preview", "signature"].includes(mode)) bad(`unknown mode: "${mode}" (video, lint, frames, preview, signature)`);
+if (!["video", "lint", "frames", "preview", "storyboard", "signature"].includes(mode)) bad(`unknown mode: "${mode}" (video, lint, frames, preview, storyboard, signature)`);
 if (!(Number.isInteger(workers) && workers >= 1 && workers <= 16)) bad(`invalid parallel page count: ${workers} (1–16)`);
 if (![W, H].every((v) => Number.isInteger(v) && v >= 16 && v <= 8192)) bad(`invalid size: ${W}x${H} (integers from 16 to 8192)`);
 if (mode === "video" && (W % 2 || H % 2)) bad(`size must be even (the video encoder rejects odd numbers): ${W}x${H}`);
@@ -310,6 +311,20 @@ if (lint) {
   for (const [k, t] of [...seen].sort((a, b) => a[1] - b[1])) console.log(`${t.toFixed(2).padStart(7)} s  ${k}`);
   console.log(seen.size ? `LINT: ${seen.size} issue(s)` : "LINT: clean");
   return { issues: [...seen] };
+}
+
+if (mode === "storyboard") {
+  const total = timing.duration + TAIL, panels = panelsOf({ timing, total, transitions: extras.transitions ?? [], camera: extras.camera, scene, transition: theme?.transition ?? "fade" });
+  for (const p of panels) {
+    p.img = `data:image/jpeg;base64,${(await shotOn(page, p.at)).toString("base64")}`;
+    const [a, b] = moveSpan(p); p.move = describeMove(await page.evaluate(viewsAt, a), await page.evaluate(viewsAt, b), [W, H]);
+  }
+  const board = await browser.newPage({ viewport: { width: BOARD_WIDTH, height: 200 } }), file = join(outDir, `${name}-storyboard.png`);
+  await board.setContent(boardHtml({ name, panels, size: [W, H], total, lang, draft: !!timing.draft }), { waitUntil: "load" });
+  await board.screenshot({ path: file, fullPage: true });
+  for (const p of panels) console.log(panelLine(p));
+  console.log(file);
+  return { storyboard: file, panels: panels.map(({ img, ...p }) => p) };
 }
 
 if (framesArg) {

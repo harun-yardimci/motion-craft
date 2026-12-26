@@ -1338,6 +1338,7 @@
   // Scene check: a misspelled name is reported at load time, not on the first frame.
   for (const o of window.MK_SCENE) {
     if (!draw[o.type]) throw new Error(`unknown element type: "${o.type}"`);
+    if (o.holdFps !== undefined && !(Number.isFinite(o.holdFps) && o.holdFps > 0)) throw new Error(`${o.type}: holdFps must be positive`);
     if (o.type === "focus") {
       const src = window.MK_SCENE.find((x) => x.id === o.on);
       if (!src || !src.img) throw new Error(`focus: no image with id "${o.on}" (give the source an id; it must be a photo, frame or disc)`);

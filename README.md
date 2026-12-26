@@ -897,6 +897,7 @@ What the toolbox does **not** have yet is written down too, per style, in [style
 
 | Check | Command | Catches |
 | --- | --- | --- |
+| **Storyboard** | `--storyboard` | The plan, before any polishing: a panel per shot and sentence with its time, words, transition and camera move |
 | **Preview** | `--preview` | Timing against the voice, pacing, transitions in motion. Plays in the browser with narration and music; the timeline shows sentences, transitions, beats and effects; arrow keys step by frame or by sentence; `G` shows the safe area |
 | **Lint** | `--lint` | Text off the canvas, overlapping text, text hidden under a focus card, empty stretches over three seconds. Exit code 1 on issues |
 | **Contact sheet** | `--frames 3,8,13` | Composition, crops, legibility: what lint cannot see. One frame per scene and one in the middle of each transition; looked at again after every fix |
@@ -1001,6 +1002,7 @@ The agent drives it, and you can too. Paths are relative to `skills/motion-craft
 
 ```bash
 node scripts/motion.mjs examples/showcase.mjs --preview          # play it in the browser with sound
+node scripts/motion.mjs examples/showcase.mjs --storyboard       # a panel per shot and sentence
 node scripts/motion.mjs examples/showcase.mjs --lint             # overflow, overlap, covered text, empty scene
 node scripts/motion.mjs examples/showcase.mjs --frames 3,8,13    # contact sheet
 node scripts/motion.mjs examples/showcase.mjs --workers 4        # render the MP4 (10 to 15 s for 24 s of video)
@@ -1020,7 +1022,7 @@ node scripts/motion.mjs --help                                   # every option
 | `--duration` | exact length in seconds for a video without narration |
 | `--still video.mp4` | Measure how much of the finished video stands still. Exits with code 1 above the 18% threshold. |
 | `--listen voice.mp3 --text file` | Check that a recording or video says the text. Needs a local speech recognizer (setup in `engine/listen.py`). Exits with 1 when words differ, 2 when it could not be checked. |
-| `--preview`, `--lint`, `--frames` | the three checks; without them the video is rendered |
+| `--storyboard`, `--preview`, `--lint`, `--frames` | the plan and the three checks; without them the video is rendered |
 | `--workers N` | capture on N browser pages in parallel |
 | `--subtitles` | also write `<name>.srt` |
 | `--size WxH`, `--fps`, `--max-mb` | canvas, frame rate, size cap (re-encodes once when exceeded) |

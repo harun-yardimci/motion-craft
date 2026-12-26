@@ -41,6 +41,7 @@ Coordinates are pixels on the canvas, origin top-left. Where `x, y` sits on an e
 | `along`, `progress`, `orient` | ride along a path, see motion-and-style.md |
 | `morph` | key that pairs this element with one in the next scene for a `morph` transition |
 | `shadow`, `glow`, `blur` | soft drop shadow, glow, blur in px |
+| `holdFps` | redraw the element only this many times a second, see [Held drawings](#held-drawings) |
 | `hud` | `true` keeps the element fixed on screen when a camera moves |
 | `sfx` | sound when the element appears, see audio.md |
 | `id` | lets `pin`, `spotlight` and `focus` attach to this element |
@@ -48,6 +49,21 @@ Coordinates are pixels on the canvas, origin top-left. Where `x, y` sits on an e
 **Keyframes.** Any numeric field can be `[[t0, v0], [t1, v1, duration, "easing"]]`: at `t1` the value starts moving from `v0` to `v1` over `duration` (default 0.6 s). Text fields take `[[t, "text"], …]` and switch in steps. Easing names: `--list`.
 
 **`dyn`.** A JS function body that returns fields for time `t`: `dyn: "return { x: 400 + 80 * Math.sin(t) }"`. `t`, `val`, `C` (palette) and `ease` are in scope. Return the same fields on every frame.
+
+### Held drawings
+Hand-drawn animation often keeps a drawing for two or three frames. Set `holdFps` on any element to get that look: its movement, `dyn`, mouth, loops, emphasis and `in` / `out` motion advance in steps, while the camera, fades and transitions stay smooth.
+
+```js
+{ type: "mascot", kind: "pilot", x: 640, y: 660, size: 400, holdFps: 12 }
+```
+
+- Render at a multiple of the rate. With `--fps 24`, 12 holds each drawing for two frames and 8 for three. At the default 30 fps use 15 or 10; 12 would alternate between two and three frames.
+- Give every part of one character the same rate. The steps are counted from the start of the video, so parts with different `show` times still change together.
+- Hold characters, hair, cloth and effects. Leave backgrounds, captions and photos on every frame.
+- Feet and ground must share a clock. If a held character walks over a ground that moves by keyframes, hold the ground too, or its feet slide.
+- A `model` counts its steps from its own `show[0]` and holds only its parts and angles; its `x`, `y` and entrance stay smooth.
+
+Example: `examples/anime-breeze.mjs` holds the hair, scarf and blink at 12.
 
 ## Photo layer
 | Type | Fields |

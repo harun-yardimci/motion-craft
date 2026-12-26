@@ -1,10 +1,11 @@
 # Delivery
 
 ## Order of work
-`--preview` to build → `--lint` clean → `--frames` (one per scene and one per transition) → fix → **look at the new sheet again** → render → watch once with sound.
+`--storyboard` to agree on the plan → `--preview` to build → `--lint` clean → `--frames` (one per scene and one per transition) → fix → **look at the new sheet again** → render → watch once with sound.
 
 | Check | Catches | Does not catch |
 | --- | --- | --- |
+| `--storyboard` | the plan: which picture goes with which sentence, shot order, camera moves, a shot that says nothing | motion, anything between the drawn moments |
 | `--preview` | timing against the voice, pacing, transitions in motion | sound effects (they are mixed only in the render) |
 | `--lint` | text off the canvas, overlapping text, text under a focus card, empty stretches over 3 s | bad crops, low contrast, faces under captions, half-transparent overlaps |
 | `--frames` | composition, crops, legibility, the look | motion and audio |
@@ -16,6 +17,31 @@
 **Outputs** land in `./out` of the directory you run from (or `--out`): `<name>.mp4`, `<name>-preview.html`, `<name>-frames.png` plus one `<name>-frame-<t>.jpg` per time, and `<name>.srt` with `--subtitles`. The contact sheet lists frames in the order given, two per row for landscape and four per row for vertical, without time labels: keep your list of times next to it. A frame taken in the middle of a `dip` or `flash` transition is a plain black or white cell; that is the transition, not a failure.
 
 Lint samples every 0.25 s. A value that changes (a counter) can be reported once per sampled value; it is one problem. Text inside a layer that is sliding during a transition is not counted as overflow, and the words of one kinetic or caption block are not counted as overlapping each other.
+
+## Storyboard
+`--storyboard` writes `<name>-storyboard.png` and prints the same list as text. A shot starts at a transition or at a camera cut (a keyframe with duration 0), and every sentence inside it gets a panel: shot 2 with three sentences is 2a, 2b, 2c. Each panel shows its time, the words, how the shot begins and what the camera does. It works on a rough scene: placeholders and draft timing are enough.
+
+Read it before anyone else does. Each panel should show what its sentence says, neighbouring panels should differ, and the first and last ones should carry the claim. A `camera` note names moves of the scene camera and of a model's `orbit`. Without one those stay still, but a photo or an element can still move on its own. A change of picture made only with `show` windows does not open a new shot.
+
+## Review loop
+Looking at a frame once and calling it good is the usual way a weak shot survives. Work in rounds, five at most:
+
+1. Draw the frames of the shot with `--frames`, the same times every round.
+2. Put them next to the reference (the user's picture, video or an approved example). Without a reference, use the brief and the approved storyboard, and say that there was none.
+3. Score each from 1 to 10, with one concrete observation per score:
+
+   | Score | Question |
+   | --- | --- |
+   | Subject | Is it recognisable at a glance, with the right shape and proportions? |
+   | Composition | One focal point, nothing cropped or crowded, safe areas free? |
+   | Legibility | Can all text be read at phone size, with enough contrast? |
+   | Style | Do color, light, line and level of detail match the reference and the other shots? |
+   | Story | Does the frame show what the sentence says, without the caption? |
+
+4. Fix the lowest score only, with one change. On a tie take the one that comes first in the table.
+5. Draw the frames again. Raise a score only when the picture changed. If another score fell, undo the change and try something else.
+
+Stop when every score is 8 or more, after five rounds, or when two rounds in a row bring no gain. Then report the rounds (lowest score, fix, new score) and what is still below 8. These are your own judgements, not measurements: they order the work and do not replace the user's eye. Motion and sound are outside the loop; check them in the preview and the final video.
 
 ## Composition checklist
 - Vertical: nothing important in the top 12% or bottom 22%. Turn on the safe-area overlay in the preview (`G`). Raise credits with `creditY`.

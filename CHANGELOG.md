@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.20.0 (26 December 2026)
+
+- Added `--storyboard`. It writes one sheet with a panel per shot and sentence, showing the time, the words, the transition and the camera move, so the plan can be approved before polishing.
+- `holdFps` now works on every element, not only on `model`. Characters can move in steps of 12 or 8 drawings a second while the camera stays smooth. `anime-breeze` uses it and draws the same frames as before.
+- Added a scored review loop to the delivery guide: compare with a reference, fix the weakest point, look again, five rounds at most. The final report now names skipped or simplified steps.
+
 ## 2.19.0 (24 December 2026)
 
 - Added a voice check. `--listen voice.mp3 --text narration.txt` writes down what a recording or finished video says and names the words that differ. It runs on your machine with an optional recognizer; setup is described in `engine/listen.py`. English and Turkish numbers are compared as they are spoken.
